@@ -32,9 +32,12 @@ import { Formula } from '../components/Formula.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { BookCoverPlate } from './BookCoverPlate.tsx';
 import { BookMethodologyAtlas } from './BookMethodologyAtlas.tsx';
+import { BookAntennaAtlas } from './BookAntennaAtlas.tsx';
 import { AcademicAppendices } from './AcademicAppendices.tsx';
 import { TeacherGuideSection } from './TeacherGuideSection.tsx';
 import { LearningDiagnosticsPanel } from './LearningDiagnosticsPanel.tsx';
+import { InversionAssessmentPanel } from '../components/InversionAssessmentPanel.tsx';
+import { PWAInstallButton } from '../components/PWAInstallButton.tsx';
 import {
   STUDY_TRACK_METAS,
   STUDY_TRACK_ORDER,
@@ -55,7 +58,7 @@ interface BookFrontMatterProps {
   readerState: BookReaderState;
   studyTrack: StudyTrackId;
   onChangeStudyTrack: (track: StudyTrackId) => void;
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
   onToggleBookmark: (ch: ActiveChapter) => void;
   onResetReaderState: () => void;
   onArchiveImported: (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => void;
@@ -194,6 +197,15 @@ export function BookFrontMatter({
               全书索引
             </a>
             <a
+              href="#assessment"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('assessment');
+              }}
+            >
+              反演考核
+            </a>
+            <a
               href="#appendix"
               onClick={(e) => {
                 e.preventDefault();
@@ -226,6 +238,7 @@ export function BookFrontMatter({
               <Presentation size={14} />
               <span>{presenterMode ? '演示中' : '演示'}</span>
             </button>
+            <PWAInstallButton compact />
             <button
               type="button"
               className="ibtn sm ghost"
@@ -644,7 +657,7 @@ export function BookFrontMatter({
                                     <button
                                       type="button"
                                       className={`pub-toc-sec-link is-tier-${tier}`}
-                                      onClick={() => onSelectChapter(ch.id)}
+                                      onClick={() => onSelectChapter(ch.id, sec.num)}
                                       title={`${sec.num} ${sec.title}（${activeTrackMeta.shortLabel}：${tierInfo.label}）`}
                                     >
                                       <span
@@ -671,6 +684,9 @@ export function BookFrontMatter({
             );
           })}
         </section>
+
+        {/* 3.5 Whole-Book Hardware Specimen & Scenario Atlas (12 Families · 24 Plates) */}
+        <BookAntennaAtlas onSelectChapter={onSelectChapter} />
 
         {/* 4. Full-Book Concept, Formula & Sandbox Index */}
         <section id="index" className="pub-section pub-ruled-section">
@@ -716,7 +732,7 @@ export function BookFrontMatter({
                   key={item.id}
                   type="button"
                   className="pub-index-card"
-                  onClick={() => onSelectChapter(item.chapter)}
+                  onClick={() => onSelectChapter(item.chapter, item.section)}
                 >
                   <div className="pub-index-card-meta">
                     <span>
@@ -749,6 +765,9 @@ export function BookFrontMatter({
             </div>
           )}
         </section>
+
+        {/* 4.5 Anti-AI Parameter-Randomized Constraint Inversion Assessment (T3.1) */}
+        <InversionAssessmentPanel onSelectChapter={onSelectChapter} />
 
         {/* 5. Appendix: CODATA Constants, Semantic Colors, GB Standards & Academic Appendices D-F */}
         <section id="appendix" className="pub-section pub-ruled-section">
@@ -891,6 +910,7 @@ export function BookFrontMatter({
               <h2>阅读进度与章节收藏</h2>
             </div>
             <div className="pub-archive-tools">
+              <PWAInstallButton />
               <button
                 type="button"
                 className="ibtn sm"

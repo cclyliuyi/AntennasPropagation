@@ -11,7 +11,7 @@ import { MathProse } from '../components/RichText.tsx';
 interface GlobalSearchModalProps {
   open: boolean;
   onClose: () => void;
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
 }
 
 const CAT_LABELS: Record<'all' | 'concept' | 'formula' | 'sandbox', string> = {
@@ -127,7 +127,7 @@ export function GlobalSearchModal({
                   className="pub-search-hit"
                   onClick={() => {
                     onClose();
-                    onSelectChapter(item.chapter);
+                    onSelectChapter(item.chapter, item.section);
                   }}
                 >
                   <div className="pub-search-hit-top">

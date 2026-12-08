@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Presentation,
+  ShieldCheck,
 } from 'lucide-react';
 import type { ActiveChapter } from '../data/bookCatalog.ts';
 import type { StudyTrackId } from '../data/studyTrackData.ts';
@@ -12,15 +15,19 @@ import {
   FLIPPED_DISCUSSION_TOPICS,
   getTeachingCalendar,
 } from '../data/teacherGuideData.ts';
+import {
+  verifyInversionToken,
+  type TeacherVerificationResult,
+} from '../utils/inversionAssessment.ts';
 
 interface TeacherGuideSectionProps {
   studyTrack: StudyTrackId;
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
   presenterMode: boolean;
   onTogglePresenterMode: () => void;
 }
 
-type GuideTab = 'calendar' | 'misconceptions' | 'discussion';
+type GuideTab = 'calendar' | 'misconceptions' | 'discussion' | 'verifier';
 
 export function TeacherGuideSection({
   studyTrack,
@@ -34,6 +41,8 @@ export function TeacherGuideSection({
     studyTrack === 'core48' ? 'h48' : 'h64'
   );
   const [activeMisconCh, setActiveMisconCh] = useState<ActiveChapter | 'all'>('all');
+  const [tokenInput, setTokenInput] = useState('');
+  const [verifyResult, setVerifyResult] = useState<TeacherVerificationResult | null>(null);
 
   const calendar = useMemo(
     () => getTeachingCalendar(calendarMode),
@@ -48,6 +57,10 @@ export function TeacherGuideSection({
     [activeMisconCh]
   );
 
+  const handleRunVerify = () => {
+    setVerifyResult(verifyInversionToken(tokenInput));
+  };
+
   return (
     <div
       className="pub-appendix-block pub-appendix-full t2-teacher-guide"
@@ -57,12 +70,12 @@ export function TeacherGuideSection({
       <div className="t2-teacher-head">
         <div>
           <span className="pub-sec-kicker">
-            APPENDIX F · 教师授课指南与大屏课堂演示工具
+            APPENDIX F · 教师授课指南、大屏演示与反演考核核验
           </span>
-          <h3>附录 F · 教师授课指南（16 周教学日历 · 迷思速查 · 翻转研讨）</h3>
+          <h3>附录 F · 教师授课指南（16 周日历 · 迷思速查 · 翻转研讨 · 考核校验器）</h3>
           <p className="pub-appendix-note" style={{ marginTop: 4 }}>
             面向任课教师的一站式教参：支持一键开启<strong>教师大屏演示模式</strong>（快捷键{' '}
-            <kbd>Alt+P</kbd>），自动放大正文与公式、收起侧栏并隐藏随堂预测答案以便课堂提问。
+            <kbd>Alt+P</kbd>），并内置本地确定性<strong>反演考核校验器</strong>以秒级核验学生提交的 8 位防篡改指纹。
           </p>
         </div>
 
@@ -116,6 +129,16 @@ export function TeacherGuideSection({
               onClick={() => setTab('discussion')}
             >
               AI 时代翻转课堂研讨题（8 题）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'verifier'}
+              className={tab === 'verifier' ? 'on' : ''}
+              onClick={() => setTab('verifier')}
+              data-testid="teacher-verifier-tab"
+            >
+              反演考核校验器（T3.1）
             </button>
           </div>
 
@@ -281,6 +304,59 @@ export function TeacherGuideSection({
                   </article>
                 ))}
               </div>
+            </div>
+          )}
+
+          {tab === 'verifier' && (
+            <div className="t2-teacher-panel t3-verifier-panel" data-testid="teacher-verifier-panel">
+              <p className="pub-appendix-note" style={{ marginTop: 0 }}>
+                粘贴学生在「反演考核台」复制的单行凭证（格式：<code>INV|学号|模板ID|模式|参数或定律|8位指纹</code>），系统将按学生学号离线复算原题约束并校验防篡改指纹。
+              </p>
+
+              <div className="t3-verifier-input-row">
+                <input
+                  type="text"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="例如：INV|20260101|INV-CH05|feasible|n=16,d=0.520,w=cheb25|EM5-XXXX-XXXX"
+                  className="t3-verifier-input num"
+                  aria-label="学生反演考核核验凭证"
+                />
+                <button
+                  type="button"
+                  className="ibtn pri"
+                  onClick={handleRunVerify}
+                  disabled={!tokenInput.trim()}
+                >
+                  <ShieldCheck size={15} /> 本地复算核验
+                </button>
+              </div>
+
+              {verifyResult && (
+                <div
+                  className={`t3-verifier-result ${verifyResult.valid ? 'is-valid' : 'is-invalid'}`}
+                  data-testid="teacher-verifier-result"
+                >
+                  <div className="t3-verifier-result-hd">
+                    {verifyResult.valid ? (
+                      <CheckCircle2 size={18} />
+                    ) : (
+                      <AlertTriangle size={18} />
+                    )}
+                    <strong>{verifyResult.valid ? '核验通过 · 真伪与物理约束均合法' : '核验不通过'}</strong>
+                  </div>
+                  <p>{verifyResult.reason}</p>
+                  {verifyResult.constraints && verifyResult.constraints.length > 0 && (
+                    <ul className="t3-verifier-checks num">
+                      {verifyResult.constraints.map((c) => (
+                        <li key={c.id} className={c.passed ? 'is-ok' : 'is-fail'}>
+                          [{c.passed ? 'PASS' : 'FAIL'}] {c.label}：{c.actualText}（要求 {c.targetText}）
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Cpu, Moon, Sun, X } from 'lucide-react';
 import {
@@ -401,6 +402,8 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
             <Formula tex="\mathbf H" /> 的奇异值分布。
           </p>
 
+          <AntennaShowcasePlate antennaId="massive-mimo" />
+
           <DerivationTheater
             spec={CH08_DERIVATIONS.D1}
             onSyncSandbox={handleSyncSandbox}
@@ -628,6 +631,8 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
             <strong>平面近场扫描</strong>则在离口径仅 3–5 个波长的地方，按 <Formula tex="\Delta \le \lambda/2" /> 测出一张复电场矩阵，
             再借用第 6 章的二维傅里叶对偶直接算出远场方向图！
           </p>
+
+          <AntennaShowcasePlate antennaId="anechoic-chamber" />
 
           <DerivationTheater
             spec={CH08_DERIVATIONS.D5}

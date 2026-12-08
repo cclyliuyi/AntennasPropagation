@@ -27,6 +27,11 @@ import { BookFrontMatter } from './publication/BookFrontMatter.tsx';
 import { ChapterFooter } from './publication/ChapterFooter.tsx';
 import { GlobalSearchModal } from './publication/GlobalSearchModal.tsx';
 import { PublicationContext } from './publication/PublicationContext.tsx';
+import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import {
+  findSectionElement,
+  scrollAndFlashSection,
+} from './utils/sectionAnchorResolver.ts';
 
 export type { ActiveChapter };
 
@@ -48,6 +53,11 @@ export default function App() {
   const [readerState, setReaderState] = useState<BookReaderState>(() => loadReaderState());
   const [studyTrack, setStudyTrack] = useState<StudyTrackId>(() => loadStudyTrack());
   const [presenterMode, setPresenterMode] = useState(false);
+  const [pendingAnchor, setPendingAnchor] = useState<{
+    chapter: ActiveChapter;
+    section: string;
+    seq: number;
+  } | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -102,7 +112,7 @@ export default function App() {
   }, []);
 
   const handleSelectChapter = useCallback(
-    (ch: ActiveChapter) => {
+    (ch: ActiveChapter, sectionNum?: string) => {
       setView(ch);
       updateReader((prev) => ({
         ...prev,
@@ -112,10 +122,55 @@ export default function App() {
           : [...prev.visitedChapters, ch],
         updatedAt: new Date().toISOString(),
       }));
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (sectionNum && sectionNum.trim()) {
+        setPendingAnchor({
+          chapter: ch,
+          section: sectionNum.trim(),
+          seq: Date.now(),
+        });
+      } else {
+        setPendingAnchor(null);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     },
     [updateReader],
   );
+
+  const handleAnchorHandled = useCallback(() => {
+    setPendingAnchor(null);
+  }, []);
+
+  // Scroll & briefly highlight the resolved target section for native React chapters (1–4, 6–12)
+  useEffect(() => {
+    if (!pendingAnchor || view !== pendingAnchor.chapter || pendingAnchor.chapter === 5) {
+      return;
+    }
+    let cancelled = false;
+    let attempts = 0;
+    let rafId = 0;
+
+    const tryJump = () => {
+      if (cancelled) return;
+      const el = findSectionElement(document, pendingAnchor.chapter, pendingAnchor.section);
+      if (el) {
+        scrollAndFlashSection(el);
+        setPendingAnchor(null);
+        return;
+      }
+      attempts += 1;
+      if (attempts < 8) {
+        rafId = requestAnimationFrame(tryJump);
+      } else {
+        setPendingAnchor(null);
+      }
+    };
+
+    rafId = requestAnimationFrame(tryJump);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [pendingAnchor, view]);
 
   const handleReturnToBook = useCallback((sectionAnchor?: string) => {
     setView('book');
@@ -252,6 +307,10 @@ export default function App() {
             theme={theme}
             onToggleTheme={handleToggleTheme}
             onSelectChapter={handleSelectChapter}
+            pendingSection={
+              pendingAnchor?.chapter === 5 ? pendingAnchor.section : null
+            }
+            onAnchorHandled={handleAnchorHandled}
           />
         );
       case 6:
@@ -342,6 +401,8 @@ export default function App() {
         onClose={() => setSearchOpen(false)}
         onSelectChapter={handleSelectChapter}
       />
+
+      <OfflineIndicator />
     </PublicationContext.Provider>
   );
 }

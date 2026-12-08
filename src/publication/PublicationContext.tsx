@@ -4,7 +4,7 @@ import { DEFAULT_STUDY_TRACK, type StudyTrackId } from '../data/studyTrackData.t
 
 export interface PublicationContextValue {
   onReturnToBook: (sectionAnchor?: string) => void;
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
   onOpenSearch: () => void;
   bookmarks: ActiveChapter[];
   completedChapters: ActiveChapter[];

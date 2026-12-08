@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -874,6 +875,11 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             </span>
           </p>
 
+          {/* Engineering Dual-Plate Showcase: Standard-Gain Pyramidal Horn */}
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="pyramidal-horn" />
+          </div>
+
           {/* S3 Horn Bench */}
           <div className="wide">
             <S3HornBench state={s3} onChange={(p) => setS3((prev) => ({ ...prev, ...p }))} />
@@ -968,6 +974,11 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
               下方 S4 的每一条光线都不是装饰线条，而是由计算引擎依据抛物面解析法线严格求解反射定律得到，出射平行度误差 <span className="num">&lt; 10⁻¹² rad</span>，勾选“标光程”可直接读出 <span className="num">2.0000 F</span>。
             </span>
           </p>
+
+          {/* Engineering Dual-Plate Showcase: Parabolic & Cassegrain Reflector */}
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="parabolic-dish" />
+          </div>
 
           {/* S4 Reflector Workbench */}
           <div className="wide">
@@ -1120,6 +1131,11 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             </span>
           </p>
 
+          {/* 实物与应用场景图版：§6.5 偏置抛物面零遮挡天线 */}
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="offset-parabolic" />
+          </div>
+
           {/* S6 Dual Reflector & Offset Ray Tracer */}
           <div className="wide">
             <S6DualReflector state={s6} onChange={(p) => setS6((prev) => ({ ...prev, ...p }))} />
@@ -1129,6 +1145,11 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           <p>
             在矩形波导宽边上每隔半个波导波长（<Formula tex="d = \lambda_{g0}/2" />，WR-90 @ 10 GHz 为 <span className="num">19.85 mm</span>）开一道纵缝，并用左右交替偏置补偿导内 <span className="num">180°</span> 反相，就能在中心频 <span className="num">10 GHz</span> 形成笔直的边射波束。一旦工作频率偏离 <Formula tex="f_0" />，波导色散改变 <Formula tex="\lambda_g" />，相邻缝隙出现线性相位差——由 6.2 节傅里叶频移定理立刻预言：波束自动左右偏转（<strong>频扫 / 波束斜视</strong>）。
           </p>
+
+          {/* 实物与应用场景图版：§6.5 WR-90 波导宽边纵缝阵 */}
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="slotted-waveguide" />
+          </div>
 
           {/* S7 Slot Waveguide */}
           <div className="wide">

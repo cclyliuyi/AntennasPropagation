@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -707,6 +708,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             </div>
           </div>
 
+          <AntennaShowcasePlate antennaId="microstrip-patch" />
+
           <DerivationTheater
             spec={CH07_DERIVATIONS.D1}
             onCheckpointPass={() => handlePassDeriv('D1')}
@@ -1220,6 +1223,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           <p className="prose">
             把 7.4 节的短路壁收窄成一根短路脚，就得到了统治手机二十年的<strong>平面倒 F 天线（PIFA）</strong>；把频率拉高十倍到 28 / 39 / 60 GHz，贴片缩到只有 3 毫米大小，干脆直接封装在射频芯片外壳上（<strong>AiP 封装天线</strong>）；再把大量亚波长微带贴片铺成一面可编程相位墙，就诞生了改写传统反射定律的<strong>电磁超表面（Metasurface）</strong>。在下方三合一前沿仿真实验里逐一调试：
           </p>
+
+          <AntennaShowcasePlate antennaId="pifa-terminal" />
 
           <div id="sb-S7">
             <S7TerminalFrontier state={s7} onChange={setS7} />

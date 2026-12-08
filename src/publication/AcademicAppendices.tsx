@@ -9,7 +9,7 @@ import {
 import { Formula } from '../components/Formula.tsx';
 
 interface AcademicAppendicesProps {
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
 }
 
 const REF_CAT_LABELS: Record<'all' | ReferenceItem['category'], string> = {
@@ -194,7 +194,7 @@ export function AcademicAppendices({ onSelectChapter }: AcademicAppendicesProps)
                     <button
                       type="button"
                       className="pub-ref-ch-btn"
-                      onClick={() => onSelectChapter(entry.chapter)}
+                      onClick={() => onSelectChapter(entry.chapter, entry.section)}
                     >
                       §{entry.section}
                       <ArrowRight size={11} />

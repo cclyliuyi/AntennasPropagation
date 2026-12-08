@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -704,6 +705,8 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
             <p>
               把短导线换成一个小电流环，要不要把刚才 D2 的十步推导再来一遍？不用。麦克斯韦方程有一种近乎完美的对称性——只要把 <Formula tex={String.raw`\mathbf E`} /> 和 <Formula tex={String.raw`\mathbf H`} /> 翻个牌，小环的全套解立刻到手。
             </p>
+
+            <AntennaShowcasePlate antennaId="dipole-loop" />
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D5}

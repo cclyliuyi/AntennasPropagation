@@ -6,8 +6,10 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  List,
   Presentation,
   Search,
+  X,
 } from 'lucide-react';
 import {
   BOOK_CHAPTERS,
@@ -35,20 +37,24 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
   } = usePublication();
 
   const [open, setOpen] = useState(false);
+  const [tocDrawerOpen, setTocDrawerOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const meta = getChapterMeta(currentChapter);
   const { prev, next } = getAdjacentChapters(currentChapter);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !tocDrawerOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setTocDrawerOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -56,7 +62,7 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, tocDrawerOpen]);
 
   return (
     <div className="pub-ch-nav" ref={containerRef}>
@@ -130,6 +136,21 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
         <span>{presenterMode ? '演示中' : '演示'}</span>
       </button>
 
+      <button
+        type="button"
+        className={`pub-ch-nav-search pub-mobile-toc-btn ${tocDrawerOpen ? 'on' : ''}`}
+        onClick={() => {
+          setOpen(false);
+          setTocDrawerOpen((v) => !v);
+        }}
+        aria-expanded={tocDrawerOpen}
+        aria-label="展开本章小节目录"
+        title="本章小节快速导航"
+      >
+        <List size={14} />
+        <span>本章目录</span>
+      </button>
+
       {open && (
         <div className="pub-ch-popover" role="menu" aria-label="全书 12 章目录">
           <div className="pub-ch-pop-head">
@@ -190,6 +211,52 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {tocDrawerOpen && (
+        <div
+          className="pub-mobile-toc-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`第 ${meta.id} 章小节目录`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTocDrawerOpen(false);
+          }}
+        >
+          <div className="pub-mobile-toc-sheet">
+            <div className="pub-mobile-toc-head">
+              <div>
+                <span className="pub-mobile-toc-kicker">第 {meta.id} 章 · 小节直达</span>
+                <strong>{meta.title}</strong>
+              </div>
+              <button
+                type="button"
+                className="ibtn sm ghost"
+                onClick={() => setTocDrawerOpen(false)}
+                aria-label="关闭本章目录"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <ul className="pub-mobile-toc-list">
+              {meta.sections.map((sec) => (
+                <li key={sec.num}>
+                  <button
+                    type="button"
+                    className="pub-mobile-toc-item"
+                    onClick={() => {
+                      setTocDrawerOpen(false);
+                      onSelectChapter(currentChapter, sec.num);
+                    }}
+                  >
+                    <span className="num">{sec.num}</span>
+                    <span>{sec.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

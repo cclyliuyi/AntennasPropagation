@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
@@ -858,6 +859,8 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
               这一原理直接揭示了 <Formula tex="\lambda/4" /> 单极子与 <Formula tex="\lambda/2" /> 偶极子的对应关系：单极子与其同向镜像共同在上半空间激发出与自由空间半波振子完全相同的场分布，但下半空间场强恒为零。在馈电电流相同的情况下，辐射总功率减半，因此输入阻抗精确减半为 <Formula tex="Z_{\mathrm{in}} = 36.54 + j21.26\,\Omega" />；同时能量全部集中在上半空间，最大方向性系数精确翻倍（提高 <Formula tex="3.01\,\mathrm{dB}" /> 至 <Formula tex="5.16\,\mathrm{dBi}" />）。先在下方 <b>S2</b> 中切换单极子与不同架设高度，或开启“波纹干涉”视图，直观观察实源与镜像源如何干涉形成仰角波瓣与辐射零点。
             </p>
 
+            <AntennaShowcasePlate antennaId="monopole-ground" />
+
             {/* Structure FIRST: S2 */}
             <S2GroundImage state={s2} onChange={patchS2} onJumpToLineage={() => jumpTo('s4-0')} />
 
@@ -987,6 +990,8 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
               控制电磁波定向传播的关键在于调节寄生杆的自身电抗 <Formula tex="X_{22}" /> 以改变感生电流相位：将后方寄生杆做得<strong>略长于半波谐振长度</strong>（<Formula tex="X_{22} > 0" />，呈感性），其感生电流相位滞后，再结合空间波程差，使二次辐射波在后向与主波反相抵消、在前向同相叠加，成为<strong>反射器</strong>；将前方寄生杆做得<strong>略短于谐振长度</strong>（<Formula tex="X_{22} < 0" />，呈容性），其感生电流相位超前，将电磁能量不断向前牵引聚焦，成为<strong>引向器</strong>。在下方旗舰设计台 <b>S5</b> 中拖动任一根杆的位置与长度，可实时观察每根杆下方的电流相量表盘与 E/H 面方向图的同步演化。
             </p>
 
+            <AntennaShowcasePlate antennaId="yagi-dipole" />
+
             {/* Structure FIRST: S5 Flagship Yagi Studio */}
             <S5YagiStudio state={s5} onChange={patchS5} onJumpToLineage={() => jumpTo('s4-0')} />
 
@@ -1085,6 +1090,8 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
               先在 <b>S6</b> 中转动 3D 螺旋并开启行波动画，对比“法向模（对讲机短弹簧）”与“轴向模（卫星测控大弹簧）”的本质区别。
             </p>
 
+            <AntennaShowcasePlate antennaId="helical-axial" />
+
             {/* Structure FIRST: S6 */}
             <S6HelixSandbox state={s6} onChange={(p) => setS6((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
 
@@ -1123,6 +1130,8 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <p>
               这一节直面带宽的两个极端。第一端：如何把工作带宽拉到 <code className="num">3:1</code> 甚至 <code className="num">10:1</code>？答案是让天线结构<b>自相似</b>——下方 <b>S7</b> 中把振子按等比因子 τ 排成队列并交叉馈电，点击“自动扫频”，直观看发光的“活动区”怎样从长端滑向短端！
             </p>
+
+            <AntennaShowcasePlate antennaId="log-periodic" />
 
             {/* Structure FIRST: S7 */}
             <S7LpdaScanner state={s7} onChange={(p) => setS7((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />

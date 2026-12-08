@@ -61,6 +61,7 @@ import { S7MmWaveRis } from '../components/ch12/S7MmWaveRis.tsx';
 import { S8EndToEndDesigner } from '../components/ch12/S8EndToEndDesigner.tsx';
 import { IsacTradeoffSandbox } from '../components/IsacTradeoffSandbox.tsx';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { Ch12Workshop } from '../components/ch12/Ch12Workshop.tsx';
 import { Ch12FullBookReview, type SupportedChapter } from '../components/ch12/Ch12FullBookReview.tsx';
 
@@ -770,6 +771,9 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
           </p>
 
           <WhatIfStrip items={CH12_WHATIFS} onApply={handleSyncSandbox} />
+
+          {/* 实物与应用场景图版：§12.5 可重构智能电磁超表面（RIS） */}
+          <AntennaShowcasePlate antennaId="ris-metasurface" />
 
           <S7MmWaveRis
             onWriteAtmoToBudget={({ lossDb, label, source }) => {

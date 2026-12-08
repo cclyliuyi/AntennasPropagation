@@ -15,6 +15,10 @@ import { ChapterMethodologyBridge } from '../components/ChapterMethodologyBridge
 import { UnifiedReviewCards } from '../components/UnifiedReviewCards.tsx';
 import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
+import {
+  AntennaShowcasePlate,
+  ensureAntennaPlateStyles,
+} from '../components/AntennaShowcasePlate.tsx';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 import { splitInlineMath } from '../utils/inlineMath.ts';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
@@ -22,7 +26,9 @@ import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
 interface Chapter05Props {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
+  pendingSection?: string | null;
+  onAnchorHandled?: () => void;
 }
 
 const CH05_LINES = [
@@ -32,7 +38,7 @@ const CH05_LINES = [
 ] as const;
 
 const CH05_SKIP_SELECTOR =
-  '.katex, .katex-html, .katex-mathml, .inline-math, svg, canvas, script, style, noscript, code, pre, input, textarea, select, option, .topbar, [data-no-math="true"], [data-unified-kg], [data-unified-srs], [data-methodology-bridge]';
+  '.katex, .katex-html, .katex-mathml, .inline-math, svg, canvas, script, style, noscript, code, pre, input, textarea, select, option, .topbar, [data-no-math="true"], [data-unified-kg], [data-unified-srs], [data-methodology-bridge], [data-antenna-plate]';
 
 /**
  * Upgrade plain-text inline formulas inside the legacy static Chapter 5 iframe
@@ -88,8 +94,15 @@ function upgradeCh05IframeMath(doc: Document, root: Node): void {
   }
 }
 
-export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Props) {
+export function Chapter05({
+  theme,
+  onToggleTheme,
+  onSelectChapter,
+  pendingSection,
+  onAnchorHandled,
+}: Chapter05Props) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const iframeReadyRef = useRef(false);
   const observerRef = useRef<MutationObserver | null>(null);
   const rafRef = useRef<number | null>(null);
   const {
@@ -107,6 +120,8 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
   const [methodHost, setMethodHost] = useState<HTMLElement | null>(null);
   const [kgHost, setKgHost] = useState<HTMLElement | null>(null);
   const [srsHost, setSrsHost] = useState<HTMLElement | null>(null);
+  const [antennaHost, setAntennaHost] = useState<HTMLElement | null>(null);
+  const [iframeDoc, setIframeDoc] = useState<Document | null>(null);
 
   const isBookmarked = bookmarks.includes(5);
   const ch05Bundle = ALL_CHAPTER_REVIEW_BUNDLES[5];
@@ -176,6 +191,34 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
     return () => window.removeEventListener('message', onMessage);
   }, [onReturnToBook, onSelectChapter, onOpenSearch]);
 
+  const dispatchCh05SectionJump = useCallback(
+    (section: string) => {
+      const win = iframeRef.current?.contentWindow;
+      const doc = iframeRef.current?.contentDocument;
+      if (win) {
+        win.postMessage({ type: 'em-scroll-section', section }, '*');
+      } else if (doc) {
+        const clean = section.replace(/^§\s*/, '').split(/[\s–—\-/,]+/)[0] ?? '';
+        const targetId = clean.startsWith('s') ? clean : `s${clean.replace('.', '-')}`;
+        const el =
+          doc.getElementById(targetId) ??
+          doc.querySelector<HTMLElement>(`section[data-n="${clean}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [],
+  );
+
+  // If iframe is already loaded and a new pendingSection arrives (e.g. Ctrl+K jump within Ch05)
+  useEffect(() => {
+    if (!pendingSection || !iframeReadyRef.current) return;
+    const t = window.setTimeout(() => {
+      dispatchCh05SectionJump(pendingSection);
+      onAnchorHandled?.();
+    }, 40);
+    return () => window.clearTimeout(t);
+  }, [pendingSection, dispatchCh05SectionJump, onAnchorHandled]);
+
   const handleNavigateCh05Section = useCallback((sec: string, sectionId?: string) => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
@@ -184,10 +227,15 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
     const el = doc.getElementById(targetId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.classList.remove('anchor-flash');
+      void el.offsetWidth;
+      el.classList.add('anchor-flash');
+      window.setTimeout(() => el.classList.remove('anchor-flash'), 1850);
     }
   }, []);
 
   const handleFrameLoad = () => {
+    iframeReadyRef.current = true;
     const win = iframeRef.current?.contentWindow;
     const doc = iframeRef.current?.contentDocument;
     if (win) {
@@ -195,16 +243,25 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
       win.postMessage({ type: 'em-study-track', studyTrack }, '*');
       win.postMessage({ type: 'em-presenter', enabled: presenterMode }, '*');
     }
+    if (pendingSection) {
+      window.setTimeout(() => {
+        dispatchCh05SectionJump(pendingSection);
+        onAnchorHandled?.();
+      }, 120);
+    }
     if (!doc || !doc.body) return;
     if (doc.documentElement) {
       doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
     }
 
-    // Inject unified Knowledge Graph, Review Cards & Methodology Studio styles into Chapter 5 iframe document
+    // Inject unified Knowledge Graph, Review Cards, Methodology Studio & Antenna Showcase styles into Chapter 5 iframe document
     ensureUnifiedReviewStyles(doc);
+    ensureAntennaPlateStyles(doc);
+    setIframeDoc(doc);
     setMethodHost(doc.getElementById('ch05-unified-method-root'));
     setKgHost(doc.getElementById('ch05-unified-kg-root'));
     setSrsHost(doc.getElementById('ch05-unified-srs-root'));
+    setAntennaHost(doc.getElementById('ch05-antenna-gallery-root'));
 
     observerRef.current?.disconnect();
     const target = doc.querySelector('main') ?? doc.body;
@@ -376,6 +433,15 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
             onNavigateSection={handleNavigateCh05Section}
           />,
           srsHost
+        )}
+
+      {antennaHost &&
+        createPortal(
+          <AntennaShowcasePlate
+            antennaId="phased-array"
+            portalDocument={iframeDoc ?? undefined}
+          />,
+          antennaHost
         )}
     </div>
   );

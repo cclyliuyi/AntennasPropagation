@@ -19,7 +19,7 @@ import { RichText } from '../components/RichText.tsx';
 import { ensureUnifiedReviewStyles } from '../components/UnifiedKnowledgeGraph.tsx';
 
 interface BookMethodologyAtlasProps {
-  onSelectChapter: (ch: ActiveChapter) => void;
+  onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
 }
 
 export function BookMethodologyAtlas({
@@ -205,7 +205,9 @@ export function BookMethodologyAtlas({
                           key={spec.chapter}
                           type="button"
                           className="bma-ch-card"
-                          onClick={() => onSelectChapter(spec.chapter)}
+                          onClick={() =>
+                            onSelectChapter(spec.chapter, primaryCase.chapterSection)
+                          }
                         >
                           <div className="bma-ch-top">
                             <span className="num">
@@ -280,7 +282,9 @@ export function BookMethodologyAtlas({
                           key={spec.chapter}
                           type="button"
                           className="bma-ch-card"
-                          onClick={() => onSelectChapter(spec.chapter)}
+                          onClick={() =>
+                            onSelectChapter(spec.chapter, matching.chapterSection)
+                          }
                         >
                           <div className="bma-ch-top">
                             <span className="num">
@@ -316,7 +320,7 @@ export function BookMethodologyAtlas({
         <button
           type="button"
           className="ibtn sm pri"
-          onClick={() => onSelectChapter(8)}
+          onClick={() => onSelectChapter(8, '8.4b')}
         >
           进入第 8 章实验台
           <ArrowRight size={13} />

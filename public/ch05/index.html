@@ -327,6 +327,7 @@
     <p>线阵只在一个方向上"聚焦"。在另一个方向上再排一遍：如果权值能写成"行权值 × 列权值"，二重求和就拆成两个线阵阵因子之积。前面学的每一条，都原样再用一次。</p>
     <span data-badge="T2" data-cap="又一次乘积。"></span>
   </div>
+  <div class="wide" id="ch05-antenna-gallery-root" data-no-math="true"></div>
   <div class="hasnote"><div data-deriv="D10"></div><span data-badge="T3" data-cap="又一次换变量：可见区从一段线变成一个圆。"></span></div>
   <div data-predict="P8"></div>
   <div class="wide" data-sb="S7"></div>
@@ -540,6 +541,24 @@
     if (saved) applyTheme(saved);
   } catch (e) {}
 
+  if (!document.getElementById("em-anchor-flash-style")) {
+    var flashStyle = document.createElement("style");
+    flashStyle.id = "em-anchor-flash-style";
+    flashStyle.textContent =
+      "@keyframes emAnchorFlash{0%{outline:2px solid var(--c-beam,#1D5C96);outline-offset:6px;background:color-mix(in srgb,var(--c-beam,#1D5C96) 11%,transparent)}100%{outline:2px solid transparent;outline-offset:6px;background:transparent}}" +
+      ".anchor-flash{border-radius:8px;animation:emAnchorFlash 1.8s ease-out both}";
+    (document.head || document.documentElement).appendChild(flashStyle);
+  }
+
+  function flashScrollEl(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("anchor-flash");
+    void el.offsetWidth;
+    el.classList.add("anchor-flash");
+    setTimeout(function () { el.classList.remove("anchor-flash"); }, 1850);
+  }
+
   window.addEventListener("message", function (ev) {
     if (!ev.data || typeof ev.data !== "object") return;
     if (ev.data.type === "em-theme") {
@@ -548,7 +567,16 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (ev.data.type === "em-scroll-hash" && ev.data.hash) {
       var target = document.getElementById(ev.data.hash.replace(/^#/, ""));
-      if (target) target.scrollIntoView({ behavior: "smooth" });
+      flashScrollEl(target);
+    } else if (ev.data.type === "em-scroll-section" && ev.data.section) {
+      var raw = String(ev.data.section).trim().replace(/^§+\s*/, "");
+      var tok = raw.split(/[\s–—\-/,、]+/)[0] || raw;
+      var idCand = /^s\d+-/.test(tok) ? tok : "s" + tok.replace(".", "-");
+      var secEl =
+        document.getElementById(idCand) ||
+        document.querySelector('section[data-n="' + tok + '"]') ||
+        document.getElementById("s5-0");
+      flashScrollEl(secEl);
     }
   });
 
