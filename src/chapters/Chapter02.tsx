@@ -660,6 +660,22 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <S5FieldZones externalPreset={s5Preset} />
 
+            <div className="t2-cross-link-bar">
+              <div>
+                <strong>6G 前沿延伸 · 当远场边界 <Formula tex="2D^2/\lambda" /> 膨胀至数十米</strong>
+                <span>
+                  在 28 GHz、64 元超大规模阵列（XL-MIMO）下，终端普遍落入辐射近场，传统平面波波束成形将在 2 m 处损失 7.70 dB。
+                </span>
+              </div>
+              <button
+                type="button"
+                className="ibtn sm"
+                onClick={() => onSelectChapter(8)}
+              >
+                前往第 8 章 §8.1 体验近场球面聚焦 →
+              </button>
+            </div>
+
             <div className="row" style={{ gap: 8, margin: '12px 0' }}>
               <span className="tag-badge">▶ 前向预告：第 5 章 S9 会让你直观看到 2D_a²/λ 处那 22.5° 的边缘相位误差</span>
             </div>

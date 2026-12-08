@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { ActiveChapter } from '../data/bookCatalog.ts';
+import { DEFAULT_STUDY_TRACK, type StudyTrackId } from '../data/studyTrackData.ts';
 
 export interface PublicationContextValue {
   onReturnToBook: (sectionAnchor?: string) => void;
@@ -10,6 +11,10 @@ export interface PublicationContextValue {
   visitedChapters: ActiveChapter[];
   onToggleBookmark: (ch: ActiveChapter) => void;
   onToggleCompleted: (ch: ActiveChapter) => void;
+  studyTrack: StudyTrackId;
+  onChangeStudyTrack: (track: StudyTrackId) => void;
+  presenterMode: boolean;
+  onTogglePresenterMode: () => void;
 }
 
 const noop = () => {};
@@ -23,6 +28,10 @@ export const PublicationContext = createContext<PublicationContextValue>({
   visitedChapters: [],
   onToggleBookmark: noop,
   onToggleCompleted: noop,
+  studyTrack: DEFAULT_STUDY_TRACK,
+  onChangeStudyTrack: noop,
+  presenterMode: false,
+  onTogglePresenterMode: noop,
 });
 
 export function usePublication(): PublicationContextValue {

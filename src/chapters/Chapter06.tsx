@@ -51,6 +51,8 @@ import { S7SlotWaveguide, S7SlotState } from '../components/ch06/S7SlotWaveguide
 import { Ch06Workshop } from '../components/ch06/Ch06Workshop.tsx';
 import { Ch06KnowledgeGraph } from '../components/ch06/Ch06KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
+import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 
 const STORAGE_KEY = 'em_ch06_progress_v1';
 
@@ -1025,6 +1027,23 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
               onChange={(p) => setS5((prev) => ({ ...prev, ...p }))}
               s4EtaSpill={s4Metrics.etaS}
               s4EtaIllum={s4Metrics.etaT}
+            />
+          </div>
+
+          {/* Engineering Case E3: FAST 500m Spherical Radio Telescope (300m Active Paraboloid) */}
+          <div className="wide">
+            <EngineeringCaseCard
+              spec={ENGINEERING_CASES.E3}
+              onApplyPreset={() => {
+                setS5((prev) => ({
+                  ...prev,
+                  diameterM: 300,
+                  epsMm: 5.0,
+                  freqGhz: 3.0,
+                  blockRatio: 0.04,
+                }));
+                scrollToEl('sb-S5');
+              }}
             />
           </div>
 

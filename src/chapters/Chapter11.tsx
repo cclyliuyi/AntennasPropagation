@@ -63,11 +63,13 @@ import { S2DispersionIonosonde } from '../components/ch11/S2DispersionIonosonde.
 import { S3RayTraceSandbox } from '../components/ch11/S3RayTraceSandbox.tsx';
 import { S4MufLufWindow } from '../components/ch11/S4MufLufWindow.tsx';
 import { S5FaradayViewer } from '../components/ch11/S5FaradayViewer.tsx';
-import { S6GnssDualFreq } from '../components/ch11/S6GnssDualFreq.tsx';
+import { S6GnssDualFreq, type GnssBandPair } from '../components/ch11/S6GnssDualFreq.tsx';
 import { S7Scintillation } from '../components/ch11/S7Scintillation.tsx';
 import { Ch11Workshop } from '../components/ch11/Ch11Workshop.tsx';
 import { Ch11KnowledgeGraph } from '../components/ch11/Ch11KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
+import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 
 const STORAGE_KEY = 'em_ch11_progress_v1';
 
@@ -179,6 +181,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
   const [s6Preset, setS6Preset] = useState<{
     vtecTecu?: number;
     elevDeg?: number;
+    bandPair?: GnssBandPair;
     showNoise?: boolean;
     applyIf?: boolean;
     seq?: number;
@@ -986,6 +989,23 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
 
             <div className="wide">
               <S6GnssDualFreq globalVtecTecu={globalVtecTecu} externalPreset={s6Preset} />
+            </div>
+
+            {/* Engineering Case E5: BeiDou-3 B1C + B2a Dual-Frequency Ionosphere-Free Combination */}
+            <div className="wide">
+              <EngineeringCaseCard
+                spec={ENGINEERING_CASES.E5}
+                onApplyPreset={() => {
+                  setS6Preset({
+                    bandPair: 'B1CB2a',
+                    vtecTecu: 50,
+                    elevDeg: 90,
+                    applyIf: true,
+                    seq: Date.now(),
+                  });
+                  scrollToEl('sandbox-S6');
+                }}
+              />
             </div>
 
             <div className="prose">

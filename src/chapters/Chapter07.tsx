@@ -48,8 +48,11 @@ import { S5CircularPolTuner, S5State } from '../components/ch07/S5CircularPolTun
 import { S6BroadbandCoupled, S6State } from '../components/ch07/S6BroadbandCoupled.tsx';
 import { S7TerminalFrontier, S7State } from '../components/ch07/S7TerminalFrontier.tsx';
 import { Ch07Workshop } from '../components/ch07/Ch07Workshop.tsx';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch07KnowledgeGraph } from '../components/ch07/Ch07KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
+import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 
 const STORAGE_KEY = 'em_ch07_progress_v1';
 
@@ -1222,6 +1225,11 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             <S7TerminalFrontier state={s7} onChange={setS7} />
           </div>
 
+          {/* Engineering Case E4: Smartphone Terminal Hand/Head Loading & SAR Safety */}
+          <div style={{ marginTop: 18 }}>
+            <EngineeringCaseCard spec={ENGINEERING_CASES.E4} />
+          </div>
+
           <div style={{ marginTop: 16 }}>
             <MisconceptionCard
               item={CH07_MISCONCEPTIONS.find((m) => m.id === 'M9')!}
@@ -1254,6 +1262,38 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           <Ch07Workshop
             challengeScores={progress.challengeScores}
             onRecordChallenge={handleChallengeScore}
+          />
+
+          <LabExportToolbar
+            report={{
+              labId: 'ch07',
+              chapterNum: 7,
+              sectionLabel: '§7.W',
+              labTitle: '矩形微带贴片天线腔模综合与凹槽馈电设计',
+              scenarioName: `${s1.f0Ghz.toFixed(2)} GHz · ε_r = ${s1.epsR.toFixed(2)} · h = ${s1.hMm.toFixed(2)} mm`,
+              objective: '综合确定 TM₁₀ 模微带贴片宽度 W、边缘场延伸 ΔL、谐振长度 L 及 50 Ω 凹槽馈电点 y₀，定量权衡基板介电常数对尺寸与带宽的影响。',
+              formulaTex: 'L = \\frac{c_0}{2f_0\\sqrt{\\varepsilon_{\\mathrm{eff}}}} - 2\\Delta L,\\qquad R_{\\mathrm{in}}(y_0) = R_{\\mathrm{edge}}\\cos^2\\!\\left(\\frac{\\pi y_0}{L}\\right)',
+              parameters: [
+                { name: '目标谐振频率', symbolTex: 'f_0', value: s1.f0Ghz.toFixed(3), unit: 'GHz' },
+                { name: '基板相对介电常数', symbolTex: '\\varepsilon_r', value: s1.epsR.toFixed(2), unit: '—' },
+                { name: '基板厚度', symbolTex: 'h', value: s1.hMm.toFixed(3), unit: 'mm' },
+                { name: '馈电特征阻抗', symbolTex: 'Z_0', value: '50.0', unit: 'Ω' },
+              ],
+              metrics: [
+                { name: '综合参考宽度', symbolTex: 'W', value: s1.manualWMm.toFixed(2), unit: 'mm', status: 'info', note: '随 ε_r 增大而缩小' },
+                { name: '综合参考长度', symbolTex: 'L', value: s1.manualLMm.toFixed(2), unit: 'mm', status: 'pass', note: '计入两端 2ΔL 边缘场延伸' },
+              ],
+              numericParams: {
+                freqGhz: s1.f0Ghz,
+                er: s1.epsR,
+                hMm: s1.hMm,
+                z0: 50,
+              },
+              conclusionNotes: [
+                '矩形微带贴片 TM₁₀ 模由两端相距约半介质波长的辐射缝隙同相辐射，边缘输入电阻高达数百欧姆，须通过凹槽内移或 λ/4 变换器匹配至 50 Ω。',
+                '高介电常数基板能显著缩小贴片物理尺寸，但同时增大腔体储能 Q 值、收窄阻抗带宽并加剧表面波损耗。',
+              ],
+            }}
           />
         </section>
 

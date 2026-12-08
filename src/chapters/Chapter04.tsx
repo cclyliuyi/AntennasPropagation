@@ -52,6 +52,7 @@ import { S5YagiStudio, type S5State } from '../components/ch04/S5YagiStudio.tsx'
 import { S6HelixSandbox, type S6State } from '../components/ch04/S6HelixSandbox.tsx';
 import { S7LpdaScanner, type S7State } from '../components/ch04/S7LpdaScanner.tsx';
 import { S8ChuLimitChart, type S8State } from '../components/ch04/S8ChuLimitChart.tsx';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch04Workshop } from '../components/ch04/Ch04Workshop.tsx';
 import { Ch04Challenges } from '../components/ch04/Ch04Challenges.tsx';
 import { Ch04KnowledgeGraph, type AllActiveChapterId } from '../components/ch04/Ch04KnowledgeGraph.tsx';
@@ -1202,6 +1203,51 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <div style={{ display: 'grid', gap: 20 }}>
               <Ch04Workshop />
               <Ch04Challenges />
+              <LabExportToolbar
+                report={{
+                  labId: 'ch04',
+                  chapterNum: 4,
+                  sectionLabel: '§4.W',
+                  labTitle: '线天线选型与 Chu–McLean 物理极限综合设计',
+                  scenarioName: `${s8.calcFreqMhz.toFixed(1)} MHz · 电尺寸 ka = ${s8.ka.toFixed(2)}（效率 ${(s8.etaRad * 100).toFixed(0)}%）`,
+                  objective: '基于电尺寸 ka 与辐射效率 η_rad 量化单模电小天线的最小品质因数 Q_min 与最大可达相对带宽，对照半波振子 73.08 Ω CODATA 精确基准。',
+                  formulaTex: 'Q_{\\mathrm{Chu}} = \\frac{1}{(ka)^3} + \\frac{1}{ka},\\qquad \\mathrm{FBW} \\le \\frac{\\mathrm{VSWR}-1}{\\eta_{\\mathrm{rad}} Q_{\\mathrm{Chu}}\\sqrt{\\mathrm{VSWR}}}',
+                  parameters: [
+                    { name: '工作频率', symbolTex: 'f', value: s8.calcFreqMhz.toFixed(2), unit: 'MHz' },
+                    { name: '电尺寸', symbolTex: 'ka', value: s8.ka.toFixed(3), unit: 'rad' },
+                    { name: '辐射效率', symbolTex: '\\eta_{\\mathrm{rad}}', value: `${(s8.etaRad * 100).toFixed(0)}%`, unit: '—' },
+                    { name: '驻波比上限', symbolTex: '\\mathrm{VSWR}', value: '2.0', unit: '—' },
+                  ],
+                  metrics: [
+                    {
+                      name: '单模 Chu 最小品质因数',
+                      symbolTex: 'Q_{\\mathrm{Chu}}',
+                      value: (1 / s8.ka ** 3 + 1 / s8.ka).toFixed(2),
+                      unit: '—',
+                      status: 'info',
+                      note: '无源无耗单模刚性下限',
+                    },
+                    {
+                      name: '半波振子标准辐射电阻',
+                      symbolTex: 'R_{\\mathrm{r}}',
+                      value: '73.08',
+                      unit: 'Ω',
+                      status: 'pass',
+                      note: 'CODATA η₀ = 376.730 Ω 基准',
+                    },
+                  ],
+                  numericParams: {
+                    freqMhz: s8.calcFreqMhz,
+                    ka: s8.ka,
+                    etaRad: s8.etaRad,
+                    vswrMax: 2.0,
+                  },
+                  conclusionNotes: [
+                    '当电尺寸 ka 减小时，近场无功储能按 1/(ka)³ 急剧膨胀，物理上刚性压缩天线相对带宽。',
+                    '引入欧姆损耗（降低 η_rad）虽可在表观上展宽 S₁₁ 带宽，却以牺牲实际辐射效率为沉重代价。',
+                  ],
+                }}
+              />
             </div>
           </section>
 

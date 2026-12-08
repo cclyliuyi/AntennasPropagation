@@ -13,6 +13,9 @@ import {
 } from '../components/UnifiedKnowledgeGraph.tsx';
 import { ChapterMethodologyBridge } from '../components/ChapterMethodologyBridge.tsx';
 import { UnifiedReviewCards } from '../components/UnifiedReviewCards.tsx';
+import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
+import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 import { splitInlineMath } from '../utils/inlineMath.ts';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
 
@@ -94,6 +97,8 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
     onOpenSearch,
     bookmarks,
     onToggleBookmark,
+    studyTrack,
+    presenterMode,
   } = usePublication();
 
   const [whereText, setWhereText] = useState('5.0 开篇');
@@ -117,13 +122,31 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
     };
   }, []);
 
-  // Sync theme down to Chapter 5 iframe whenever theme changes
+  // Sync theme & studyTrack down to Chapter 5 iframe whenever they change
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
     if (win) {
       win.postMessage({ type: 'em-theme', theme }, '*');
     }
   }, [theme]);
+
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage({ type: 'em-study-track', studyTrack }, '*');
+    }
+  }, [studyTrack]);
+
+  useEffect(() => {
+    const win = iframeRef.current?.contentWindow;
+    const doc = iframeRef.current?.contentDocument;
+    if (doc?.documentElement) {
+      doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
+    }
+    if (win) {
+      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, '*');
+    }
+  }, [presenterMode]);
 
   // Listen for navigation, search shortcut, and live reading metadata from Chapter 5
   useEffect(() => {
@@ -169,8 +192,13 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
     const doc = iframeRef.current?.contentDocument;
     if (win) {
       win.postMessage({ type: 'em-theme', theme }, '*');
+      win.postMessage({ type: 'em-study-track', studyTrack }, '*');
+      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, '*');
     }
     if (!doc || !doc.body) return;
+    if (doc.documentElement) {
+      doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
+    }
 
     // Inject unified Knowledge Graph, Review Cards & Methodology Studio styles into Chapter 5 iframe document
     ensureUnifiedReviewStyles(doc);
@@ -287,11 +315,40 @@ export function Chapter05({ theme, onToggleTheme, onSelectChapter }: Chapter05Pr
 
       {methodHost &&
         createPortal(
-          <ChapterMethodologyBridge
-            chapter={5}
-            onSelectChapter={onSelectChapter}
-            onNavigateSection={handleNavigateCh05Section}
-          />,
+          <>
+            <LabExportToolbar
+              report={{
+                labId: 'ch05',
+                chapterNum: 5,
+                sectionLabel: '§5.11',
+                labTitle: '均匀相控阵波束扫描与栅瓣抑制设计',
+                scenarioName: capsuleText ? `当前阵列胶囊：${capsuleText}` : '16 元 X 波段（10 GHz）相控阵 30° 扫描',
+                objective: '应用空间采样定理校核无栅瓣阵元间距上限，量化扫描角与加权窗函数对主瓣宽度和副瓣电平的联合影响。',
+                formulaTex: '\\frac{d}{\\lambda} \\le \\frac{1}{1 + |\\sin\\theta_0|},\\qquad \\mathrm{AF}(u) = \\sum_{n=0}^{N-1} w_n \\mathrm{e}^{\\mathrm{j}2\\pi n (d/\\lambda)(u - u_0)}',
+                parameters: [
+                  { name: '阵元规模', symbolTex: 'N', value: '16', unit: '元' },
+                  { name: '归一化间距', symbolTex: 'd/\\lambda', value: '0.50', unit: 'λ' },
+                  { name: '最大扫描角', symbolTex: '\\theta_0', value: '30', unit: '°' },
+                  { name: '工作频率', symbolTex: 'f', value: '10.0', unit: 'GHz' },
+                ],
+                metrics: [
+                  { name: '无栅瓣间距上限', symbolTex: 'd_{\\max}/\\lambda', value: '0.667', unit: 'λ', status: 'pass', note: '当前 0.50λ 留有充足安全余量' },
+                  { name: '均匀加权第一副瓣', symbolTex: '\\mathrm{SLL}', value: '−13.2', unit: 'dB', status: 'info', note: '采用汉宁/切比雪夫加权可进一步压低' },
+                ],
+                numericParams: { nElements: 16, dLambda: 0.5, scanDeg: 30, freqGhz: 10 },
+                conclusionNotes: [
+                  '为确保在 ±30° 扫描范围内可见空间不出现寄生栅瓣，阵元间距须严格满足 d/λ ≤ 1/(1 + |sin θ₀|) = 0.667。',
+                  '幅度加权（泰勒/切比雪夫）压低副瓣必然伴随主瓣展宽与口径效率轻微下降，符合空域傅里叶不确定性权衡。',
+                ],
+              }}
+            />
+            <EngineeringCaseCard spec={ENGINEERING_CASES.E2} />
+            <ChapterMethodologyBridge
+              chapter={5}
+              onSelectChapter={onSelectChapter}
+              onNavigateSection={handleNavigateCh05Section}
+            />
+          </>,
           methodHost
         )}
 

@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Moon,
+  Presentation,
   Printer,
   RotateCcw,
   Search,
@@ -31,14 +32,33 @@ import { Formula } from '../components/Formula.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { BookCoverPlate } from './BookCoverPlate.tsx';
 import { BookMethodologyAtlas } from './BookMethodologyAtlas.tsx';
+import { AcademicAppendices } from './AcademicAppendices.tsx';
+import { TeacherGuideSection } from './TeacherGuideSection.tsx';
+import { LearningDiagnosticsPanel } from './LearningDiagnosticsPanel.tsx';
+import {
+  STUDY_TRACK_METAS,
+  STUDY_TRACK_ORDER,
+  type StudyTrackId,
+} from '../data/studyTrackData.ts';
+import {
+  formatSectionTierGlyph,
+  getChapterTrackHours,
+  getSectionTier,
+  getTrackSummaryStats,
+} from '../utils/studyTrack.ts';
 
 interface BookFrontMatterProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  presenterMode: boolean;
+  onTogglePresenterMode: () => void;
   readerState: BookReaderState;
+  studyTrack: StudyTrackId;
+  onChangeStudyTrack: (track: StudyTrackId) => void;
   onSelectChapter: (ch: ActiveChapter) => void;
   onToggleBookmark: (ch: ActiveChapter) => void;
   onResetReaderState: () => void;
+  onArchiveImported: (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => void;
   onOpenSearch: () => void;
 }
 
@@ -52,10 +72,15 @@ const INDEX_CAT_LABELS: Record<'all' | 'concept' | 'formula' | 'sandbox', string
 export function BookFrontMatter({
   theme,
   onToggleTheme,
+  presenterMode,
+  onTogglePresenterMode,
   readerState,
+  studyTrack,
+  onChangeStudyTrack,
   onSelectChapter,
   onToggleBookmark,
   onResetReaderState,
+  onArchiveImported,
   onOpenSearch,
 }: BookFrontMatterProps) {
   const [volumeFilter, setVolumeFilter] = useState<'all' | BookVolumeId>('all');
@@ -63,6 +88,9 @@ export function BookFrontMatter({
   const [indexQuery, setIndexQuery] = useState('');
   const [indexCategory, setIndexCategory] = useState<'all' | 'concept' | 'formula' | 'sandbox'>('all');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const activeTrackMeta = STUDY_TRACK_METAS[studyTrack];
+  const trackSummary = useMemo(() => getTrackSummaryStats(studyTrack), [studyTrack]);
 
   const chapterStats = useMemo(() => {
     const map = new Map<ActiveChapter, ReturnType<typeof readChapterActivity>>();
@@ -186,6 +214,17 @@ export function BookFrontMatter({
             >
               <Search size={14} />
               <span>检索</span>
+            </button>
+            <button
+              type="button"
+              className={`ibtn sm ${presenterMode ? 'pri' : 'ghost'} pub-topbar-presenter`}
+              onClick={onTogglePresenterMode}
+              aria-pressed={presenterMode}
+              title={presenterMode ? '退出演示模式（Alt+P）' : '教师大屏演示模式（Alt+P）'}
+              aria-label="切换教师大屏演示模式"
+            >
+              <Presentation size={14} />
+              <span>{presenterMode ? '演示中' : '演示'}</span>
             </button>
             <button
               type="button"
@@ -326,7 +365,15 @@ export function BookFrontMatter({
                 </div>
                 <div>
                   <dt>参考学时</dt>
-                  <dd>48 — 64 学时（本科高年级 / 研究生）</dd>
+                  <dd>
+                    {trackSummary.totalHours > 0 ? (
+                      <>
+                        当前选定 <span className="num">{trackSummary.totalHours}</span> 学时（{activeTrackMeta.label}）· 适配 48 / 64 学时
+                      </>
+                    ) : (
+                      <>当前选定：{activeTrackMeta.label}（{activeTrackMeta.targetHours} · 适配 48 / 64 学时）</>
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>快捷键</dt>
@@ -379,34 +426,77 @@ export function BookFrontMatter({
               <span className="pub-sec-kicker">CONTENTS · 两篇十二章总目录</span>
               <h2>全书目录</h2>
             </div>
-            <div className="pub-seg" role="tablist" aria-label="按篇幅筛选目录">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={volumeFilter === 'all'}
-                className={volumeFilter === 'all' ? 'on' : ''}
-                onClick={() => setVolumeFilter('all')}
-              >
-                全书 12 章
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={volumeFilter === 'antenna'}
-                className={volumeFilter === 'antenna' ? 'on' : ''}
-                onClick={() => setVolumeFilter('antenna')}
-              >
-                上篇 · 天线篇（1–8）
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={volumeFilter === 'propagation'}
-                className={volumeFilter === 'propagation' ? 'on' : ''}
-                onClick={() => setVolumeFilter('propagation')}
-              >
-                下篇 · 传播篇（9–12）
-              </button>
+            <div className="pub-toc-controls">
+              <div className="pub-seg" role="tablist" aria-label="选择分层学习路径">
+                {STUDY_TRACK_ORDER.map((trackId) => (
+                  <button
+                    key={trackId}
+                    type="button"
+                    role="tab"
+                    aria-selected={studyTrack === trackId}
+                    className={studyTrack === trackId ? 'on' : ''}
+                    onClick={() => onChangeStudyTrack(trackId)}
+                  >
+                    {STUDY_TRACK_METAS[trackId].shortLabel}
+                  </button>
+                ))}
+              </div>
+              <div className="pub-seg" role="tablist" aria-label="按篇幅筛选目录">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={volumeFilter === 'all'}
+                  className={volumeFilter === 'all' ? 'on' : ''}
+                  onClick={() => setVolumeFilter('all')}
+                >
+                  全书 12 章
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={volumeFilter === 'antenna'}
+                  className={volumeFilter === 'antenna' ? 'on' : ''}
+                  onClick={() => setVolumeFilter('antenna')}
+                >
+                  上篇 · 天线篇（1–8）
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={volumeFilter === 'propagation'}
+                  className={volumeFilter === 'propagation' ? 'on' : ''}
+                  onClick={() => setVolumeFilter('propagation')}
+                >
+                  下篇 · 传播篇（9–12）
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="pub-track-banner" role="region" aria-label="当前学时路径导学说明">
+            <div className="pub-track-banner-main">
+              <div className="pub-track-banner-title">
+                <strong>{activeTrackMeta.label}</strong>
+                <span className="pub-track-audience">{activeTrackMeta.audience}</span>
+              </div>
+              <p className="pub-track-banner-desc">{activeTrackMeta.guidanceNote}</p>
+            </div>
+            <div className="pub-track-banner-stats">
+              <span className="num">
+                {trackSummary.totalHours > 0
+                  ? `全书 ${trackSummary.totalHours} 学时`
+                  : activeTrackMeta.targetHours}
+              </span>
+              <span className="pub-track-sep" aria-hidden="true">·</span>
+              <span className="pub-tier-legend is-required">
+                ● 必学 <b className="num">{trackSummary.requiredSections}</b> 节
+              </span>
+              <span className="pub-tier-legend is-recommended">
+                ◐ 推荐 <b className="num">{trackSummary.recommendedSections}</b> 节
+              </span>
+              <span className="pub-tier-legend is-optional">
+                ○ 选学 <b className="num">{trackSummary.optionalSections}</b> 节
+              </span>
             </div>
           </div>
 
@@ -470,6 +560,13 @@ export function BookFrontMatter({
                             <p className="pub-toc-polaris">{ch.polarisQuestion}</p>
 
                             <div className="pub-toc-meta">
+                              <span className="pub-toc-hours num">
+                                {(() => {
+                                  const hrs = getChapterTrackHours(ch.id, studyTrack);
+                                  return hrs > 0 ? `建议 ${hrs} 学时` : '工程专题速查';
+                                })()}
+                              </span>
+                              <span className="pub-toc-meta-sep">·</span>
                               <span>
                                 {ch.sectionCount} 节 · {ch.sandboxCount} 仿真 ·{' '}
                                 {ch.derivationCount} 推导 · 约 {ch.readMinutes} 分钟
@@ -539,18 +636,30 @@ export function BookFrontMatter({
                               <span>叙事形态：{ch.narrativeType}</span>
                             </div>
                             <ul className="pub-toc-sec-grid">
-                              {ch.sections.map((sec) => (
-                                <li key={sec.num}>
-                                  <button
-                                    type="button"
-                                    className="pub-toc-sec-link"
-                                    onClick={() => onSelectChapter(ch.id)}
-                                  >
-                                    <span className="num">{sec.num}</span>
-                                    <span>{sec.title}</span>
-                                  </button>
-                                </li>
-                              ))}
+                              {ch.sections.map((sec) => {
+                                const tier = getSectionTier(ch.id, sec.num, studyTrack);
+                                const tierInfo = formatSectionTierGlyph(tier);
+                                return (
+                                  <li key={sec.num}>
+                                    <button
+                                      type="button"
+                                      className={`pub-toc-sec-link is-tier-${tier}`}
+                                      onClick={() => onSelectChapter(ch.id)}
+                                      title={`${sec.num} ${sec.title}（${activeTrackMeta.shortLabel}：${tierInfo.label}）`}
+                                    >
+                                      <span
+                                        className={`pub-sec-tier-glyph is-${tier}`}
+                                        aria-label={tierInfo.label}
+                                      >
+                                        {tierInfo.glyph}
+                                      </span>
+                                      <span className="num">{sec.num}</span>
+                                      <span className="pub-toc-sec-title">{sec.title}</span>
+                                      <span className="pub-sec-tier-text">{tierInfo.label}</span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
                             </ul>
                           </div>
                         )}
@@ -641,11 +750,11 @@ export function BookFrontMatter({
           )}
         </section>
 
-        {/* 5. Appendix: CODATA Constants & Unified Semantic Color System */}
+        {/* 5. Appendix: CODATA Constants, Semantic Colors, GB Standards & Academic Appendices D-F */}
         <section id="appendix" className="pub-section pub-ruled-section">
           <div className="pub-section-head">
-            <span className="pub-sec-kicker">APPENDIX · 书后附录与全书统一规范</span>
-            <h2>物理常数基准与视觉语义色总表</h2>
+            <span className="pub-sec-kicker">APPENDIX A–F · 书后附录、参考文献、术语表与教师授课指南</span>
+            <h2>物理常数、规范标准、参考文献、术语总表与教师指南</h2>
           </div>
 
           <div className="pub-appendix-grid">
@@ -763,6 +872,15 @@ export function BookFrontMatter({
               </table>
             </div>
           </div>
+
+          <AcademicAppendices onSelectChapter={onSelectChapter} />
+
+          <TeacherGuideSection
+            studyTrack={studyTrack}
+            onSelectChapter={onSelectChapter}
+            presenterMode={presenterMode}
+            onTogglePresenterMode={onTogglePresenterMode}
+          />
         </section>
 
         {/* 6. Study Archive & Reading Progress */}
@@ -880,6 +998,13 @@ export function BookFrontMatter({
               );
             })}
           </div>
+
+          <LearningDiagnosticsPanel
+            readerState={readerState}
+            studyTrack={studyTrack}
+            onSelectChapter={onSelectChapter}
+            onArchiveImported={onArchiveImported}
+          />
         </section>
       </main>
       </MathProse>

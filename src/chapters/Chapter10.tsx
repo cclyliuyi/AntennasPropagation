@@ -82,6 +82,7 @@ import {
   type S6Gate3Status,
 } from '../components/ch10/S6AvailabilityMargin';
 import { Ch10Workshop } from '../components/ch10/Ch10Workshop';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch10KnowledgeGraph } from '../components/ch10/Ch10KnowledgeGraph';
 import { MathProse } from '../components/RichText.tsx';
 
@@ -1182,6 +1183,46 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
               setBudgetOpen(true);
             }}
           />
+
+          <div style={{ marginTop: 20 }}>
+            <LabExportToolbar
+              report={{
+                labId: 'ch10',
+                chapterNum: 10,
+                sectionLabel: '§10.W',
+                labTitle: 'Ka/Ku 波段卫星下行降雨衰减与可用度预算设计',
+                scenarioName: `${g3State.fGhz} GHz 卫星下行 · 设定雨衰余量 ${g3State.marginDb.toFixed(1)} dB`,
+                objective: '联立 ITU-R P.838 降雨幂律比衰减与雨介质 275 K 黑体热噪声温升模型，核算卫星下行链路总 C/N 劣化与 99.9% 年可用度余量。',
+                formulaTex: '\\gamma_{\\mathrm{R}} = k R^\\alpha,\\qquad \\Delta(C/N)_{\\mathrm{dB}} = A_{\\mathrm{rain}} + 10\\lg\\!\\left(1 + \\frac{T_{\\mathrm{m}}(1 - 10^{-A_{\\mathrm{rain}}/10})}{T_{\\mathrm{clear}}}\\right)',
+                parameters: [
+                  { name: '卫星下行频率', symbolTex: 'f', value: String(g3State.fGhz), unit: 'GHz' },
+                  { name: '地面站仰角', symbolTex: '\\theta_{\\mathrm{el}}', value: '40.0', unit: '°' },
+                  { name: '0.01% 年降雨率', symbolTex: 'R_{0.01}', value: '50.0', unit: 'mm/h' },
+                  { name: '晴空系统噪声温度', symbolTex: 'T_{\\mathrm{clear}}', value: '120.0', unit: 'K' },
+                ],
+                metrics: [
+                  {
+                    name: '当前设定链路雨衰余量',
+                    symbolTex: 'M_{\\mathrm{rain}}',
+                    value: g3State.marginDb.toFixed(1),
+                    unit: 'dB',
+                    status: g3State.passed ? 'pass' : 'warn',
+                    note: g3State.passed ? '已覆盖信号衰减与噪声温升双重劣化' : '需同步计入雨致天线噪声温升',
+                  },
+                ],
+                numericParams: {
+                  freqGhz: g3State.fGhz,
+                  elevDeg: 40,
+                  rainRateMmH: 50,
+                  tClearK: 120,
+                },
+                conclusionNotes: [
+                  '高于 10 GHz 时降雨既吸收散射信号（A_rain），又以约 275 K 等效物理温度向低噪放辐射热噪声，下行链路必须合并核算两项劣化。',
+                  '仰角越低斜距越长，穿透雨层的有效路径按 1/sin(θ_el) 增长，工程设计常辅以自适应编码调制（ACM）兼顾晴空速率与雨天连通性。',
+                ],
+              }}
+            />
+          </div>
         </div>
       </section>
 

@@ -305,6 +305,23 @@ export function BookMethodologyAtlas({
           </>
         )}
       </div>
+
+      <div className="t2-atlas-ai-strip">
+        <div>
+          <strong>AI 时代方法论实证实验 · 第 8 章 §8.4b</strong>
+          <span>
+            亲手对比“物理引导阵流形反演”与“无约束黑箱多项式拟合”在窄角噪声外推下的性能分化与功率守恒校验。
+          </span>
+        </div>
+        <button
+          type="button"
+          className="ibtn sm pri"
+          onClick={() => onSelectChapter(8)}
+        >
+          进入第 8 章实验台
+          <ArrowRight size={13} />
+        </button>
+      </div>
     </section>
   );
 }

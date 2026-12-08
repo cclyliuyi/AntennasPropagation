@@ -52,6 +52,14 @@ export const CH08_SECTIONS: Ch08SectionMeta[] = [
     duration: '约 9 分钟',
   },
   {
+    id: 's8-4b',
+    num: '8.4b',
+    shortTitle: 'AI 物理反演',
+    title: 'AI 时代的电磁代理模型：为什么物理先验与正则化不可替代？',
+    mainline: 'simulate',
+    duration: '约 8 分钟',
+  },
+  {
     id: 's8-5',
     num: '8.5',
     shortTitle: 'VNA 与增益',

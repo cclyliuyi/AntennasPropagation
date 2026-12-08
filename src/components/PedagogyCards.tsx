@@ -1,8 +1,38 @@
-import { useState } from 'react';
-import { CheckCircle2, AlertTriangle, Sparkles, ArrowRight, RotateCcw } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { CheckCircle2, AlertTriangle, Sparkles, ArrowRight, RotateCcw, Eye } from 'lucide-react';
 import { MisconceptionItem, MicroCheckSpec, WhatIfItem } from '../data/ch01Data.ts';
 import { dipolePattern, solveYagi } from '../kernel/wire/index.ts';
 import { MathProse } from './RichText.tsx';
+import { usePublication } from '../publication/PublicationContext.tsx';
+
+function PresenterAnswerShield({
+  label = '揭晓物理真相与解析',
+  children,
+}: {
+  label?: string;
+  children: ReactNode;
+}) {
+  const { presenterMode } = usePublication();
+  const [revealed, setRevealed] = useState(false);
+
+  if (!presenterMode || revealed) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="t2-presenter-shield">
+      <button
+        type="button"
+        className="ibtn sm pri"
+        onClick={() => setRevealed(true)}
+      >
+        <Eye size={13} />
+        {label}
+      </button>
+      <span>大屏演示模式已遮挡答案，点击向全班揭晓</span>
+    </div>
+  );
+}
 
 interface GateCardProps {
   id: 'G1' | 'G2' | 'G3' | 'G4';
@@ -101,10 +131,12 @@ export function MisconceptionCard({ item, onTryPreset }: MisconceptionCardProps)
         <p className="myth" style={{ fontFamily: 'var(--f-body)', fontSize: 16, margin: '0 0 8px', fontWeight: 600 }}>
           {item.myth}
         </p>
-        <p className="truth" style={{ margin: '0 0 8px', color: 'var(--c-ink2)', fontSize: 14, lineHeight: '24px' }}>
-          <strong style={{ color: 'var(--c-ink)' }}>物理真相：</strong>
-          {item.truth}
-        </p>
+        <PresenterAnswerShield label="揭晓物理真相">
+          <p className="truth" style={{ margin: '0 0 8px', color: 'var(--c-ink2)', fontSize: 14, lineHeight: '24px' }}>
+            <strong style={{ color: 'var(--c-ink)' }}>物理真相：</strong>
+            {item.truth}
+          </p>
+        </PresenterAnswerShield>
         <p style={{ margin: '0 0 12px', color: 'var(--c-ink3)', fontSize: 13, lineHeight: '20px' }}>
           反证思考：{item.question}
         </p>
@@ -299,9 +331,11 @@ function SingleMicroCheck({
           })}
         </div>
         {picked && (
-          <p className={`fb ${isCorrect ? 'ok' : 'no'}`}>
-            {spec.feedback?.[picked] ?? spec.explanation}
-          </p>
+          <PresenterAnswerShield label="揭晓随堂自测解析">
+            <p className={`fb ${isCorrect ? 'ok' : 'no'}`}>
+              {spec.feedback?.[picked] ?? spec.explanation}
+            </p>
+          </PresenterAnswerShield>
         )}
       </div>
     );

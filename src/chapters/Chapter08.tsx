@@ -38,6 +38,9 @@ import { S5AnechoicChamber, S5Preset } from '../components/ch08/S5AnechoicChambe
 import { S6NearFieldTransform, S6Preset } from '../components/ch08/S6NearFieldTransform.tsx';
 import { S7VnaCalBench } from '../components/ch08/S7VnaCalBench.tsx';
 import { Ch08Workshop } from '../components/ch08/Ch08Workshop.tsx';
+import { NearFieldFocusingSandbox } from '../components/NearFieldFocusingSandbox.tsx';
+import { PhysicsGuidedInversionSandbox } from '../components/PhysicsGuidedInversionSandbox.tsx';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch08KnowledgeGraph } from '../components/ch08/Ch08KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
 
@@ -453,6 +456,16 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
             <MisconceptionCard item={CH08_MISCONCEPTIONS[2]} onTryPreset={handleSyncSandbox} />
           </div>
 
+          <h3>6G 前沿延伸：超大规模阵列（XL-MIMO）与近场球面波束聚焦</h3>
+          <p>
+            当 5G/6G 将工作频段推向毫米波与太赫兹、同时把基站阵列扩充到数十乃至上百个阵元时，第 2 章建立的夫琅禾费远场边界{' '}
+            <Formula tex="R_{\mathrm{ff}} = 2D^2/\lambda" /> 不再是几厘米，而是骤然膨胀到二三十米甚至上百米——室内外用户几乎全部落在<strong>辐射近场（菲涅耳区）</strong>内。
+            此时球面波阵面的二次弯曲相位不可再忽略：一方面，继续使用传统远场平面波权值会造成严重的失焦增益塌陷；另一方面，利用精确球面波相位共轭却可以把能量汇聚到三维空间的特定焦点{' '}
+            <Formula tex="(r_0, \theta_0)" />，首次在同一方向角上按“距离”区分不同用户。
+          </p>
+
+          <NearFieldFocusingSandbox />
+
           <MicroCheckGroup
             section="8.1"
             checks={checksBySec('8.1')}
@@ -650,6 +663,37 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
           />
         </section>
 
+        {/* ================= §8.4b AI-Era Physics-Guided Inversion ================= */}
+        <section className="sec" id="s8-4b">
+          <div className="sec-h">
+            <span className="sec-num num" data-l="simulate">8.4b</span>
+            <div>
+              <h2>AI 时代的电磁代理模型：为什么物理先验与正则化不可替代？</h2>
+              <div className="sec-meta">
+                <span>主线：仿真与反演</span>
+                <span>约 8 分钟</span>
+                <span className="echo-pill">↩ 5.2 空间采样阵流形</span>
+                <span className="echo-pill">↩ T7 物理约束反演</span>
+              </div>
+            </div>
+          </div>
+
+          <p>
+            随着人工智能与神经网络代理模型（Surrogate Model）广泛进入天线优化与暗室快速测试，一个直击本质的问题摆在每位电子信息工程师面前：
+            <strong>如果只靠少量稀疏采样数据去训练一个“纯数据驱动黑箱”，会发生什么？</strong>
+            当暗室扫描窗口受限于机械转台或遮挡（仅测得 <Formula tex="[-\theta_{\mathrm{obs}}, +\theta_{\mathrm{obs}}]" /> 内的含噪数据）时，
+            无约束的高阶多项式或黑箱代理模型往往在训练角域内拟合得极为漂亮，一旦跨入未测盲区外推便剧烈发散，甚至给出超过主瓣 <Formula tex="+6\,\mathrm{dB}" />、公然违背总辐射功率守恒的伪峰值。
+          </p>
+
+          <p>
+            相反，若将第 5 章麦克斯韦空间采样导出的<strong>阵列流形矩阵</strong> <Formula tex="\boldsymbol{A}" /> 作为物理先验硬约束嵌入反演，并引入 Tikhonov 正则化求解{' '}
+            <Formula tex="\hat{\boldsymbol{w}} = \left(\tfrac{1}{M}\boldsymbol{A}^{\mathrm{H}}\boldsymbol{A} + \lambda_{\mathrm{reg}}\boldsymbol{I}\right)^{-1}\tfrac{1}{M}\boldsymbol{A}^{\mathrm{H}}\boldsymbol{y}" />，
+            解空间就被严格锁定在物理可实现的有限口径辐射流形之内。拖动下方四个控制量，亲眼验证“物理引导”与“无约束黑箱”在盲区外推和功率守恒上的根本分野。
+          </p>
+
+          <PhysicsGuidedInversionSandbox />
+        </section>
+
         {/* ================= §8.5 VNA Calibration, Gain Measurement & Uncertainty ================= */}
         <section className="sec" id="s8-5">
           <div className="sec-h">
@@ -721,6 +765,35 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
           </p>
 
           <Ch08Workshop onChallengeScore={handleChallengeScore} />
+
+          <LabExportToolbar
+            report={{
+              labId: 'ch08',
+              chapterNum: 8,
+              sectionLabel: '§8.W',
+              labTitle: 'MIMO 互耦、物理引导反演与暗室测量规划',
+              scenarioName: '28 GHz 64 元阵列近场聚焦与暗室远场验证',
+              objective: '综合评估大口径高频阵列夫琅禾费远场距离、无耗 S 参数 ECC 陷阱，以及稀疏角度采样下的物理引导阵流形反演稳定性。',
+              formulaTex: 'R_{\\mathrm{ff}} = \\frac{2D^2}{\\lambda},\\qquad \\hat{\\boldsymbol{w}} = \\left(\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{A}+\\lambda_{\\mathrm{reg}}\\boldsymbol{I}\\right)^{-1}\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{y}',
+              parameters: [
+                { name: '工作频率', symbolTex: 'f', value: '28.0', unit: 'GHz' },
+                { name: '阵列口径（64 元半波长）', symbolTex: 'D', value: '0.337', unit: 'm' },
+                { name: '反演观测信噪比', symbolTex: '\\mathrm{SNR}', value: '20.0', unit: 'dB' },
+                { name: 'Tikhonov 正则化参数', symbolTex: '\\lambda_{\\mathrm{reg}}', value: '0.01', unit: '—' },
+              ],
+              metrics: [
+                { name: '夫琅禾费远场距离', symbolTex: 'R_{\\mathrm{ff}}', value: '21.25', unit: 'm', status: 'info', note: '室内常规暗室需采用紧缩场或平面近场扫描' },
+                { name: '2.0 m 处平面波失配损耗', symbolTex: '\\Delta G_{\\mathrm{ff}}', value: '−7.70', unit: 'dB', status: 'warn', note: '必须采用近场球面波聚焦权值' },
+                { name: '物理引导功率守恒校验', symbolTex: '\\hat{P}_{\\mathrm{rad}}/P_{\\mathrm{true}}', value: '≈ 1.00', unit: '—', status: 'pass', note: '显著抑制黑箱盲区发散' },
+              ],
+              numericParams: { freqGhz: 28, apertureM: 0.337, snrDb: 20, lambdaReg: 0.01 },
+              conclusionNotes: [
+                '当口径电尺寸增大进入 6G XL-MIMO 体制时，2D²/λ 远场门槛可达数十米，暗室测试应优先采用平面近场扫描或紧缩场。',
+                '终端紧凑 MIMO 天线存在导体/介质损耗时，严禁直接套用无耗 S 参数公式计算 ECC，必须基于实测三维方向图积分核验。',
+                '将麦克斯韦阵流形先验与 Tikhonov 正则化结合，可在窄角稀疏含噪观测下稳定外推全空域方向图并严格守恒辐射总功率。',
+              ],
+            }}
+          />
         </section>
 
         {/* ================= 8.R Review & Antenna Volume Finale ================= */}

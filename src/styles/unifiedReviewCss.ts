@@ -1324,4 +1324,236 @@ export const UNIFIED_REVIEW_CSS = `
   color: var(--c-ink);
   font-weight: 500;
 }
+
+/* =========================================================
+   Editorial Engineering Case Card (.eng-case-*)
+   Shared into Chapter 5 iframe portal for visual parity
+   ========================================================= */
+.eng-case-card {
+  margin: 20px 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--c-rule);
+  border-radius: 10px;
+  background: var(--c-panel);
+  color: var(--c-ink);
+  font-family: var(--f-ui);
+}
+
+.eng-case-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--c-rule);
+}
+
+.eng-case-kicker {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--c-ink3);
+}
+
+.eng-case-title {
+  margin: 0 0 8px;
+  font-family: var(--f-head, var(--f-ui));
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--c-ink);
+}
+
+.eng-case-prose {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--c-ink2);
+}
+
+.eng-case-prose strong {
+  color: var(--c-ink);
+}
+
+.eng-case-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.eng-case-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--c-rule);
+  border-radius: 7px;
+  background: var(--c-sunk);
+  min-width: 0;
+}
+
+.eng-case-metric-lb {
+  font-size: 11px;
+  color: var(--c-ink3);
+  line-height: 1.35;
+}
+
+.eng-case-metric-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+  line-height: 1.35;
+}
+
+.eng-case-formula {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--c-rule);
+  border-radius: 7px;
+  background: var(--c-paper);
+  overflow-x: auto;
+}
+
+.eng-case-ethics {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--c-rule);
+  font-size: 13px;
+  line-height: 1.68;
+  color: var(--c-ink2);
+}
+
+.eng-case-ethics strong {
+  color: var(--c-ink);
+}
+
+.t2-lab-export {
+  margin: 18px 0 8px;
+  border: 1px solid var(--c-rule2);
+  border-radius: 10px;
+  background: var(--c-panel);
+  overflow: hidden;
+}
+
+.t2-lab-export-bar {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.t2-lab-export-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 260px;
+}
+
+.t2-lab-export-kicker {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--c-beam);
+}
+
+.t2-lab-export-meta strong {
+  font-size: 14.5px;
+  color: var(--c-ink);
+}
+
+.t2-lab-export-meta small {
+  font-size: 12px;
+  color: var(--c-ink3);
+}
+
+.t2-lab-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.t2-student-drawer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--c-rule);
+  background: var(--c-paper);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.t2-inline-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--c-ink2);
+}
+
+.t2-inline-input input {
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--c-rule2);
+  border-radius: 6px;
+  background: var(--c-panel);
+  color: var(--c-ink);
+  font-size: 12.5px;
+  width: 148px;
+}
+
+.t2-code-drawer {
+  border-top: 1px solid var(--c-rule);
+  background: var(--c-sunk);
+}
+
+.t2-code-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--c-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--c-ink2);
+}
+
+.t2-code-pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--f-mono);
+  font-size: 12.2px;
+  line-height: 1.62;
+  color: var(--c-ink);
+  background: var(--c-paper);
+}
+
+html[data-presenter="on"] .rail,
+html[data-presenter="on"] aside {
+  display: none !important;
+}
+
+html[data-presenter="on"] main,
+html[data-presenter="on"] .col,
+html[data-presenter="on"] .wide {
+  max-width: 1320px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+html[data-presenter="on"] p,
+html[data-presenter="on"] li {
+  font-size: 1.15rem !important;
+  line-height: 1.8 !important;
+}
+
+html[data-presenter="on"] .katex {
+  font-size: 1.22em !important;
+}
 `;

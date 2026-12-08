@@ -52,6 +52,8 @@ import {
 import { WorkshopSection } from '../components/WorkshopSection.tsx';
 import { KnowledgeGraph } from '../components/KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
+import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 
 const STORAGE_KEY = 'em_ch01_progress_v1';
 
@@ -1261,6 +1263,11 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
 
           {/* Misconception M1 */}
           <MisconceptionCard item={MISCONCEPTIONS.M1} onTryPreset={handleSyncSandbox} />
+
+          {/* Engineering Case E1: GB 8702 Electromagnetic Safety & Ethics */}
+          <div className="wide">
+            <EngineeringCaseCard spec={ENGINEERING_CASES.E1} />
+          </div>
 
           {/* What-If Strip (5 extreme thought experiments) */}
           <div className="wide">

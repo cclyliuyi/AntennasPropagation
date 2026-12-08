@@ -59,6 +59,8 @@ import { S5ChannelQuadrants } from '../components/ch12/S5ChannelQuadrants.tsx';
 import { S6AntiFadingToolbox } from '../components/ch12/S6AntiFadingToolbox.tsx';
 import { S7MmWaveRis } from '../components/ch12/S7MmWaveRis.tsx';
 import { S8EndToEndDesigner } from '../components/ch12/S8EndToEndDesigner.tsx';
+import { IsacTradeoffSandbox } from '../components/IsacTradeoffSandbox.tsx';
+import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch12Workshop } from '../components/ch12/Ch12Workshop.tsx';
 import { Ch12FullBookReview, type SupportedChapter } from '../components/ch12/Ch12FullBookReview.tsx';
 
@@ -789,10 +791,56 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             <MisconceptionCard item={CH12_MISCONCEPTIONS.M9} onTryPreset={handleSyncSandbox} />
           </div>
 
+          <h3 style={{ marginTop: 26, marginBottom: 10 }}>6G 通感一体化（ISAC）：通信香农容量与雷达测距精度的联合权衡</h3>
+          <p className="prose">
+            在 6G 无线网络中，毫米波基站不再只负责传输比特——同一副相控阵和同一段宽带频谱同时承担环境目标感知（车联网、低空无人机监管）。
+            但两项任务背后受制于截然不同的电磁物理律：通信链路遵循单程 Friis <Formula tex="1/R_{\mathrm{c}}^2" /> 衰减与对数香农容量 <Formula tex="C(\rho)=B\log_2(1+\mathrm{SNR}_{\mathrm{c}})" />，
+            而单站雷达回波服从双程 <Formula tex="1/R_{\mathrm{t}}^4" /> 衰减，其测距理论精度由 Gabor 均方根带宽 <Formula tex="B_{\mathrm{rms}}=B/\sqrt{12}" /> 与回波信噪比共同锁定在克拉美—罗下界{' '}
+            <Formula tex="\sigma_R = \frac{c_0}{4\pi B_{\mathrm{rms}}\sqrt{2\,\mathrm{SNR}_{\mathrm{echo}}}}" />。在下方实验台中调节功率配比 <Formula tex="\rho" /> 与带宽 <Formula tex="B" />，对比共享波形与传统正交 TDMA 的帕累托前沿。
+          </p>
+
+          <IsacTradeoffSandbox />
+
           <S8EndToEndDesigner
             onSyncWaterfall={(slots) => {
               setWaterfallSlots(slots);
               setWaterfallOpen(true);
+            }}
+          />
+
+          <LabExportToolbar
+            report={{
+              labId: 'ch12',
+              chapterNum: 12,
+              sectionLabel: '§12.5 / S8',
+              labTitle: '端到端无线系统与 6G 通感一体化（ISAC）总设计',
+              scenarioName: '28 GHz 400 MHz 毫米波通信与单站感知联合链路',
+              objective: '贯通自由空间传播、热噪声底、衰落余量与通感一体化香农容量—雷达测距 CRLB 权衡，构建全书端到端无线系统设计闭环。',
+              formulaTex: 'C(\\rho) = B\\log_2\\!\\left(1+\\mathrm{SNR}_{\\mathrm{c}}(\\rho)\\right),\\qquad \\sigma_R(\\rho) = \\frac{c_0}{4\\pi B_{\\mathrm{rms}}\\sqrt{2\\,\\mathrm{SNR}_{\\mathrm{echo}}(\\rho)}}',
+              parameters: [
+                { name: '系统载频', symbolTex: 'f', value: '28.0', unit: 'GHz' },
+                { name: '系统带宽', symbolTex: 'B', value: '400', unit: 'MHz' },
+                { name: '总发射功率', symbolTex: 'P_{\\mathrm{t}}', value: '30.0', unit: 'dBm' },
+                { name: '基站阵列增益', symbolTex: 'G_{\\mathrm{t}}', value: '24.0', unit: 'dBi' },
+                { name: '通信用户距离', symbolTex: 'R_{\\mathrm{c}}', value: '120', unit: 'm' },
+              ],
+              metrics: [
+                { name: 'Gabor 有效均方根带宽', symbolTex: 'B_{\\mathrm{rms}}', value: '115.5', unit: 'MHz', status: 'info', note: '平谱信号 B/√12' },
+                { name: '自由空间传输损耗（120 m）', symbolTex: '\\mathrm{FSPL}', value: '103.0', unit: 'dB', status: 'info', note: '单程 1/R² 扩散' },
+                { name: '共享波形相对 TDMA 速率增益', symbolTex: '\\Delta C', value: '> 35%', unit: '—', status: 'pass', note: '源于对数香农容量凹性' },
+              ],
+              numericParams: {
+                freqGhz: 28,
+                bandwidthMhz: 400,
+                txPowerDbm: 30,
+                commRangeM: 120,
+                txGainDbi: 24,
+              },
+              conclusionNotes: [
+                '单站雷达回波受 1/R⁴ 严苛惩罚（目标距离翻倍，回波 SNR 骤降 12.04 dB），高阵列增益与相干积累增益对感知覆盖至关重要。',
+                '全时段共享波形的功率分割 ISAC 前沿严格位于正交 TDMA 基线右上方，体现了硬件与频谱复用的本质信息论增益。',
+                '端到端无线系统必须同时校核天线增益、大气雨衰、多径衰落余量与接收机热噪底，避免单一模块指标脱离系统约束。',
+              ],
             }}
           />
 

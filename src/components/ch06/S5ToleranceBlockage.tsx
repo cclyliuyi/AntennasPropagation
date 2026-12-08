@@ -413,7 +413,7 @@ export function S5ToleranceBlockage({
           <input
             type="range"
             min={0}
-            max={3}
+            max={10}
             step={0.05}
             value={state.epsMm}
             onChange={(e) => onChange({ epsMm: Number(e.target.value) })}
@@ -441,7 +441,7 @@ export function S5ToleranceBlockage({
           <input
             type="range"
             min={0.5}
-            max={70}
+            max={300}
             step={0.5}
             value={state.diameterM}
             onChange={(e) => onChange({ diameterM: Number(e.target.value) })}
@@ -462,7 +462,7 @@ export function S5ToleranceBlockage({
           />
         </label>
 
-        <div className="row" style={{ gap: 6 }}>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           <button
             type="button"
             className="ibtn sm"
@@ -476,6 +476,13 @@ export function S5ToleranceBlockage({
             onClick={() => onChange({ diameterM: 70, epsMm: 0.6, freqGhz: 32, blockRatio: 0.11 })}
           >
             70m 深空站 Ka
+          </button>
+          <button
+            type="button"
+            className="ibtn sm"
+            onClick={() => onChange({ diameterM: 300, epsMm: 5.0, freqGhz: 3.0, blockRatio: 0.04 })}
+          >
+            FAST 300m @ 3GHz
           </button>
         </div>
       </div>

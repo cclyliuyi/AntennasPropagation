@@ -21,6 +21,8 @@ import {
   type BookReaderState,
   type PublicationView,
 } from './data/bookCatalog.ts';
+import type { StudyTrackId } from './data/studyTrackData.ts';
+import { loadStudyTrack, saveStudyTrack } from './utils/studyTrack.ts';
 import { BookFrontMatter } from './publication/BookFrontMatter.tsx';
 import { ChapterFooter } from './publication/ChapterFooter.tsx';
 import { GlobalSearchModal } from './publication/GlobalSearchModal.tsx';
@@ -44,6 +46,8 @@ export default function App() {
   const [view, setView] = useState<PublicationView>('book');
   const [searchOpen, setSearchOpen] = useState(false);
   const [readerState, setReaderState] = useState<BookReaderState>(() => loadReaderState());
+  const [studyTrack, setStudyTrack] = useState<StudyTrackId>(() => loadStudyTrack());
+  const [presenterMode, setPresenterMode] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -55,6 +59,10 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
+  }, [presenterMode]);
+
+  useEffect(() => {
     if (view === 'book') {
       document.title = `《${BOOK_IMPRINT.title}》 · 交互式数字教材（全十二章）`;
       return;
@@ -63,12 +71,15 @@ export default function App() {
     document.title = `第 ${meta.id} 章 ${meta.title}：${meta.subtitle} · 《${BOOK_IMPRINT.title}》数字教材`;
   }, [view]);
 
-  // Global Ctrl+K / Cmd+K shortcut for full-book search
+  // Global Ctrl+K / Cmd+K (search) and Alt+P (teacher presenter mode) shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setPresenterMode((v) => !v);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -154,6 +165,23 @@ export default function App() {
     setReaderState(fresh);
   }, []);
 
+  const handleChangeStudyTrack = useCallback((track: StudyTrackId) => {
+    setStudyTrack(track);
+    saveStudyTrack(track);
+  }, []);
+
+  const handleArchiveImported = useCallback(
+    (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => {
+      setReaderState(next.readerState);
+      setStudyTrack(next.studyTrack);
+    },
+    [],
+  );
+
+  const handleTogglePresenterMode = useCallback(() => {
+    setPresenterMode((v) => !v);
+  }, []);
+
   const pubContextValue = useMemo(
     () => ({
       onReturnToBook: handleReturnToBook,
@@ -164,6 +192,10 @@ export default function App() {
       visitedChapters: readerState.visitedChapters,
       onToggleBookmark: handleToggleBookmark,
       onToggleCompleted: handleToggleCompleted,
+      studyTrack,
+      onChangeStudyTrack: handleChangeStudyTrack,
+      presenterMode,
+      onTogglePresenterMode: handleTogglePresenterMode,
     }),
     [
       handleReturnToBook,
@@ -173,6 +205,10 @@ export default function App() {
       readerState.visitedChapters,
       handleToggleBookmark,
       handleToggleCompleted,
+      studyTrack,
+      handleChangeStudyTrack,
+      presenterMode,
+      handleTogglePresenterMode,
     ],
   );
 
@@ -283,7 +319,12 @@ export default function App() {
         <BookFrontMatter
           theme={theme}
           onToggleTheme={handleToggleTheme}
+          presenterMode={presenterMode}
+          onTogglePresenterMode={handleTogglePresenterMode}
           readerState={readerState}
+          studyTrack={studyTrack}
+          onChangeStudyTrack={handleChangeStudyTrack}
+          onArchiveImported={handleArchiveImported}
           onSelectChapter={handleSelectChapter}
           onToggleBookmark={handleToggleBookmark}
           onResetReaderState={handleResetReaderState}

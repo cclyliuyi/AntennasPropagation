@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { GNSS_FREQS_MHZ, evalGnssLink } from '../../kernel/propIono/index.ts';
 import { MathProse } from '../RichText.tsx';
 
+export type GnssBandPair = 'L1L2' | 'L1L5' | 'B1CB2a';
+
 interface S6GnssDualFreqProps {
   globalVtecTecu: number;
   externalPreset?: {
     vtecTecu?: number;
     elevDeg?: number;
+    bandPair?: GnssBandPair;
     showNoise?: boolean;
     applyIf?: boolean;
     seq?: number;
@@ -17,7 +20,7 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
   const [vtecTecu, setVtecTecu] = useState(50);
   const [useGlobalVtec, setUseGlobalVtec] = useState(false);
   const [elevDeg, setElevDeg] = useState(90);
-  const [bandPair, setBandPair] = useState<'L1L2' | 'L1L5'>('L1L2');
+  const [bandPair, setBandPair] = useState<GnssBandPair>('L1L2');
   const [sigmaCodeM, setSigmaCodeM] = useState(0.3);
   const [applyIf, setApplyIf] = useState(true);
   const [showNoise, setShowNoise] = useState(false);
@@ -29,6 +32,7 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
       setVtecTecu(externalPreset.vtecTecu);
     }
     if (externalPreset.elevDeg !== undefined) setElevDeg(externalPreset.elevDeg);
+    if (externalPreset.bandPair !== undefined) setBandPair(externalPreset.bandPair);
     if (externalPreset.showNoise !== undefined) setShowNoise(externalPreset.showNoise);
     if (externalPreset.applyIf !== undefined) setApplyIf(externalPreset.applyIf);
   }, [externalPreset]);
@@ -36,7 +40,13 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
   const activeVtec = useGlobalVtec ? globalVtecTecu : vtecTecu;
   const f1Mhz = GNSS_FREQS_MHZ.L1;
   const f2Mhz = bandPair === 'L1L2' ? GNSS_FREQS_MHZ.L2 : GNSS_FREQS_MHZ.L5;
-  const f2Label = bandPair === 'L1L2' ? 'L2 (1227.60 MHz)' : 'L5 (1176.45 MHz)';
+  const f1Short = bandPair === 'B1CB2a' ? 'B1C' : 'L1';
+  const f2Label =
+    bandPair === 'L1L2'
+      ? 'L2 (1227.60 MHz)'
+      : bandPair === 'B1CB2a'
+        ? 'B2a (1176.45 MHz)'
+        : 'L5 (1176.45 MHz)';
 
   const evalRes = useMemo(
     () =>
@@ -82,6 +92,9 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
           </button>
           <button type="button" aria-pressed={bandPair === 'L1L5'} onClick={() => setBandPair('L1L5')}>
             L1 / L5
+          </button>
+          <button type="button" aria-pressed={bandPair === 'B1CB2a'} onClick={() => setBandPair('B1CB2a')}>
+            北斗 B1C / B2a
           </button>
         </div>
       </div>
@@ -188,8 +201,8 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
               真实距离 ρ (0 m)
             </text>
 
-            {/* L1 Code (+right) and Phase (-left) */}
-            <text x={8} y={40} fontSize={10.5} fontWeight={600} fill="var(--c-ink2)">L1 码 / 相位</text>
+            {/* L1/B1C Code (+right) and Phase (-left) */}
+            <text x={8} y={40} fontSize={10.5} fontWeight={600} fill="var(--c-ink2)">{f1Short} 码 / 相位</text>
             <line x1={165} y1={48} x2={mapRulerX(evalRes.f1.codeDelayM)} y2={48} stroke="var(--c-amp)" strokeWidth={5} strokeLinecap="round" />
             <text x={mapRulerX(evalRes.f1.codeDelayM) + 4} y={52} fontSize={10} fill="var(--c-amp)" fontFamily="var(--f-mono)">
               +{evalRes.f1.codeDelayM.toFixed(2)}m
@@ -242,7 +255,7 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
             </text>
           </svg>
           <div style={{ fontSize: 11.5, color: 'var(--c-ink2)' }}>
-            L1 码相分歧：<strong className="num">{evalRes.f1.codePhaseDivergenceM.toFixed(2)} m</strong>（群时延 <strong className="num">{evalRes.f1.codeDelayNs.toFixed(1)} ns</strong>，相位超前 <strong className="num">{evalRes.f1.phaseCycles.toFixed(1)} 周</strong>）
+            {f1Short} 码相分歧：<strong className="num">{evalRes.f1.codePhaseDivergenceM.toFixed(2)} m</strong>（群时延 <strong className="num">{evalRes.f1.codeDelayNs.toFixed(1)} ns</strong>，相位超前 <strong className="num">{evalRes.f1.phaseCycles.toFixed(1)} 周</strong>）
           </div>
         </div>
 

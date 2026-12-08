@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Presentation,
   Search,
 } from 'lucide-react';
 import {
@@ -29,6 +30,8 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
     bookmarks,
     completedChapters,
     visitedChapters,
+    presenterMode,
+    onTogglePresenterMode,
   } = usePublication();
 
   const [open, setOpen] = useState(false);
@@ -113,6 +116,18 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
       >
         <Search size={13} />
         <span>索引</span>
+      </button>
+
+      <button
+        type="button"
+        className={`pub-ch-nav-search pub-presenter-btn ${presenterMode ? 'on' : ''}`}
+        onClick={onTogglePresenterMode}
+        aria-pressed={presenterMode}
+        title={presenterMode ? '退出演示模式（Alt+P）' : '教师大屏演示模式（Alt+P）'}
+        aria-label="切换教师大屏演示模式"
+      >
+        <Presentation size={13} />
+        <span>{presenterMode ? '演示中' : '演示'}</span>
       </button>
 
       {open && (
