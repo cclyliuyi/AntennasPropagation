@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from 'lucide-react';
+import {
+  BOOK_CHAPTERS,
+  BOOK_VOLUMES,
+  getAdjacentChapters,
+  getChapterMeta,
+  type ActiveChapter,
+} from '../data/bookCatalog.ts';
+import { usePublication } from './PublicationContext.tsx';
+
+interface ChapterNavControlProps {
+  currentChapter: ActiveChapter;
+}
+
+export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
+  const {
+    onReturnToBook,
+    onSelectChapter,
+    onOpenSearch,
+    bookmarks,
+    completedChapters,
+    visitedChapters,
+  } = usePublication();
+
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const meta = getChapterMeta(currentChapter);
+  const { prev, next } = getAdjacentChapters(currentChapter);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="pub-ch-nav" ref={containerRef}>
+      <button
+        type="button"
+        className="pub-ch-nav-home"
+        onClick={() => onReturnToBook('toc')}
+        title="返回《天线与电波传播》封面与全书总目录"
+      >
+        <BookOpen size={13} />
+        <span>总目录</span>
+      </button>
+
+      <div className="pub-ch-stepper" role="navigation" aria-label="章节切换">
+        <button
+          type="button"
+          className="pub-ch-step-btn"
+          disabled={!prev}
+          onClick={() => prev && onSelectChapter(prev.id)}
+          title={prev ? `上一章：第 ${prev.id} 章 ${prev.title}` : '已是第 1 章'}
+          aria-label="上一章"
+        >
+          <ChevronLeft size={14} />
+        </button>
+
+        <button
+          type="button"
+          className={`pub-ch-picker-btn ${open ? 'open' : ''}`}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          title="展开全书 12 章目录快速跳转"
+        >
+          <span className="num">{meta.numStr}</span>
+          <span className="pub-ch-picker-title">{meta.title}</span>
+          <ChevronDown size={13} className="pub-ch-caret" />
+        </button>
+
+        <button
+          type="button"
+          className="pub-ch-step-btn"
+          disabled={!next}
+          onClick={() => next && onSelectChapter(next.id)}
+          title={next ? `下一章：第 ${next.id} 章 ${next.title}` : '已是第 12 章'}
+          aria-label="下一章"
+        >
+          <ChevronRight size={14} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        className="pub-ch-nav-search"
+        onClick={onOpenSearch}
+        title="全书术语、公式与仿真实验检索（Ctrl+K）"
+        aria-label="全书检索"
+      >
+        <Search size={13} />
+        <span>索引</span>
+      </button>
+
+      {open && (
+        <div className="pub-ch-popover" role="menu" aria-label="全书 12 章目录">
+          <div className="pub-ch-pop-head">
+            <span>全书十二章快速跳转</span>
+            <button
+              type="button"
+              className="pub-ch-pop-link"
+              onClick={() => {
+                setOpen(false);
+                onReturnToBook('cover');
+              }}
+            >
+              返回封面与扉页 →
+            </button>
+          </div>
+          <div className="pub-ch-pop-cols">
+            {BOOK_VOLUMES.map((vol) => (
+              <div key={vol.id} className="pub-ch-pop-vol">
+                <div className="pub-ch-pop-vol-hd">
+                  <strong>{vol.roman} · {vol.title}</strong>
+                  <span>{vol.rangeLabel}</span>
+                </div>
+                <div className="pub-ch-pop-list">
+                  {BOOK_CHAPTERS.filter((c) => c.volume === vol.id).map((ch) => {
+                    const isCur = ch.id === currentChapter;
+                    const isDone = completedChapters.includes(ch.id);
+                    const isVisited = visitedChapters.includes(ch.id);
+                    const isBookmarked = bookmarks.includes(ch.id);
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        role="menuitem"
+                        className={`pub-ch-pop-item ${isCur ? 'on' : ''}`}
+                        onClick={() => {
+                          setOpen(false);
+                          onSelectChapter(ch.id);
+                        }}
+                      >
+                        <span className="num pub-ch-pop-num">{ch.numStr}</span>
+                        <span className="pub-ch-pop-name">
+                          <b>{ch.title}</b>
+                          <small>{ch.subtitle}</small>
+                        </span>
+                        <span className="pub-ch-pop-marks">
+                          {isBookmarked && (
+                            <Bookmark size={11} fill="currentColor" aria-label="已收藏" />
+                          )}
+                          {isDone ? (
+                            <Check size={12} className="c-ok" aria-label="已读完" />
+                          ) : isVisited && !isCur ? (
+                            <span className="pub-ch-pop-seen">阅</span>
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

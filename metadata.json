@@ -1,0 +1,6 @@
+{
+  "name": "第 1 章 导论与电磁辐射：电磁波如何挣脱导线",
+  "description": "《天线与电波传播》次世代数字教材第 1 章：从一根导线到无线世界，交互式物理沙盒、动态公式推导与工程选频工作坊。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

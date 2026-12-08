@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Chapter01 } from './chapters/Chapter01.tsx';
+import { Chapter02 } from './chapters/Chapter02.tsx';
+import { Chapter03 } from './chapters/Chapter03.tsx';
+import { Chapter04 } from './chapters/Chapter04.tsx';
+import { Chapter05 } from './chapters/Chapter05.tsx';
+import { Chapter06 } from './chapters/Chapter06.tsx';
+import { Chapter07 } from './chapters/Chapter07.tsx';
+import { Chapter08 } from './chapters/Chapter08.tsx';
+import { Chapter09 } from './chapters/Chapter09.tsx';
+import { Chapter10 } from './chapters/Chapter10.tsx';
+import { Chapter11 } from './chapters/Chapter11.tsx';
+import { Chapter12 } from './chapters/Chapter12.tsx';
+import {
+  BOOK_IMPRINT,
+  getChapterMeta,
+  getDefaultReaderState,
+  loadReaderState,
+  saveReaderState,
+  type ActiveChapter,
+  type BookReaderState,
+  type PublicationView,
+} from './data/bookCatalog.ts';
+import { BookFrontMatter } from './publication/BookFrontMatter.tsx';
+import { ChapterFooter } from './publication/ChapterFooter.tsx';
+import { GlobalSearchModal } from './publication/GlobalSearchModal.tsx';
+import { PublicationContext } from './publication/PublicationContext.tsx';
+
+export type { ActiveChapter };
+
+const THEME_KEY = 'em_book_theme_v1';
+
+export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
+
+  const [view, setView] = useState<PublicationView>('book');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [readerState, setReaderState] = useState<BookReaderState>(() => loadReaderState());
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (view === 'book') {
+      document.title = `《${BOOK_IMPRINT.title}》 · 交互式数字教材（全十二章）`;
+      return;
+    }
+    const meta = getChapterMeta(view);
+    document.title = `第 ${meta.id} 章 ${meta.title}：${meta.subtitle} · 《${BOOK_IMPRINT.title}》数字教材`;
+  }, [view]);
+
+  // Global Ctrl+K / Cmd+K shortcut for full-book search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const updateReader = useCallback(
+    (updater: (prev: BookReaderState) => BookReaderState) => {
+      setReaderState((prev) => {
+        const next = updater(prev);
+        saveReaderState(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((t) => (t === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const handleSelectChapter = useCallback(
+    (ch: ActiveChapter) => {
+      setView(ch);
+      updateReader((prev) => ({
+        ...prev,
+        lastChapter: ch,
+        visitedChapters: prev.visitedChapters.includes(ch)
+          ? prev.visitedChapters
+          : [...prev.visitedChapters, ch],
+        updatedAt: new Date().toISOString(),
+      }));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [updateReader],
+  );
+
+  const handleReturnToBook = useCallback((sectionAnchor?: string) => {
+    setView('book');
+    if (sectionAnchor) {
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionAnchor);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        else window.scrollTo({ top: 0, behavior: 'auto' });
+      }, 40);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const handleToggleBookmark = useCallback(
+    (ch: ActiveChapter) => {
+      updateReader((prev) => ({
+        ...prev,
+        bookmarks: prev.bookmarks.includes(ch)
+          ? prev.bookmarks.filter((id) => id !== ch)
+          : [...prev.bookmarks, ch].sort((a, b) => a - b),
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [updateReader],
+  );
+
+  const handleToggleCompleted = useCallback(
+    (ch: ActiveChapter) => {
+      updateReader((prev) => ({
+        ...prev,
+        completedChapters: prev.completedChapters.includes(ch)
+          ? prev.completedChapters.filter((id) => id !== ch)
+          : [...prev.completedChapters, ch].sort((a, b) => a - b),
+        visitedChapters: prev.visitedChapters.includes(ch)
+          ? prev.visitedChapters
+          : [...prev.visitedChapters, ch],
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [updateReader],
+  );
+
+  const handleResetReaderState = useCallback(() => {
+    const fresh = getDefaultReaderState();
+    saveReaderState(fresh);
+    setReaderState(fresh);
+  }, []);
+
+  const pubContextValue = useMemo(
+    () => ({
+      onReturnToBook: handleReturnToBook,
+      onSelectChapter: handleSelectChapter,
+      onOpenSearch: () => setSearchOpen(true),
+      bookmarks: readerState.bookmarks,
+      completedChapters: readerState.completedChapters,
+      visitedChapters: readerState.visitedChapters,
+      onToggleBookmark: handleToggleBookmark,
+      onToggleCompleted: handleToggleCompleted,
+    }),
+    [
+      handleReturnToBook,
+      handleSelectChapter,
+      readerState.bookmarks,
+      readerState.completedChapters,
+      readerState.visitedChapters,
+      handleToggleBookmark,
+      handleToggleCompleted,
+    ],
+  );
+
+  const renderChapter = (ch: ActiveChapter) => {
+    switch (ch) {
+      case 1:
+        return (
+          <Chapter01
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 2:
+        return (
+          <Chapter02
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 3:
+        return (
+          <Chapter03
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 4:
+        return (
+          <Chapter04
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 5:
+        return (
+          <Chapter05
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 6:
+        return (
+          <Chapter06
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 7:
+        return (
+          <Chapter07
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 8:
+        return (
+          <Chapter08
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 9:
+        return (
+          <Chapter09
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 10:
+        return (
+          <Chapter10
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 11:
+        return (
+          <Chapter11
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+      case 12:
+        return (
+          <Chapter12
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSelectChapter={handleSelectChapter}
+          />
+        );
+    }
+  };
+
+  return (
+    <PublicationContext.Provider value={pubContextValue}>
+      {view === 'book' ? (
+        <BookFrontMatter
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          readerState={readerState}
+          onSelectChapter={handleSelectChapter}
+          onToggleBookmark={handleToggleBookmark}
+          onResetReaderState={handleResetReaderState}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+      ) : (
+        <>
+          {renderChapter(view)}
+          {view !== 5 && <ChapterFooter currentChapter={view} />}
+        </>
+      )}
+
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectChapter={handleSelectChapter}
+      />
+    </PublicationContext.Provider>
+  );
+}

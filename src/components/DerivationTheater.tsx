@@ -1,0 +1,359 @@
+import { useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Eye, Play, CheckCircle2, Calculator } from 'lucide-react';
+import { DerivationSpec, DerivationStep } from '../data/ch01Data.ts';
+import { Formula } from './Formula.tsx';
+import { MathProse } from './RichText.tsx';
+
+interface DerivationTheaterProps {
+  spec: DerivationSpec;
+  onSyncSandbox?: (sandboxId: string, preset: Record<string, unknown>) => void;
+  onCheckpointPass?: (id: string) => void;
+  renderStepEval?: (step: DerivationStep) => ReactNode;
+  onStepActive?: (step: DerivationStep, idx: number) => void;
+  onOpenCurlSheet?: (row?: 1 | 2 | 3) => void;
+}
+
+export function DerivationTheater({
+  spec,
+  onSyncSandbox,
+  onCheckpointPass,
+  renderStepEval,
+  onStepActive,
+  onOpenCurlSheet,
+}: DerivationTheaterProps) {
+  const [showDetail, setShowDetail] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [curIdx, setCurIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, { val: string; correct: boolean }>>({});
+  const [numInputs, setNumInputs] = useState<Record<string, string>>({});
+  const [openEvals, setOpenEvals] = useState<Record<string, boolean>>({});
+
+  const visibleSteps = showDetail
+    ? spec.steps
+    : spec.steps.filter((s) => s.depth === 'core');
+
+  const safeIdx = Math.min(curIdx, visibleSteps.length - 1);
+  const atEnd = safeIdx === visibleSteps.length - 1;
+
+  const go = (next: number) => {
+    const clamped = Math.max(0, Math.min(visibleSteps.length - 1, next));
+    setCurIdx(clamped);
+    const step = visibleSteps[clamped];
+    if (step) {
+      onStepActive?.(step, clamped);
+      if (step.sandboxPreset && onSyncSandbox) {
+        onSyncSandbox(spec.sandbox, step.sandboxPreset);
+      }
+    }
+  };
+
+  const handleMcq = (stepId: string, optText: string, correctAns: string) => {
+    const letter = optText.trim().charAt(0);
+    const ok = letter === correctAns;
+    setAnswers((prev) => ({ ...prev, [stepId]: { val: letter, correct: ok } }));
+    if (ok) onCheckpointPass?.(`${spec.id}-${stepId}`);
+  };
+
+  const handleNumeric = (stepId: string, target: number, tol: number) => {
+    const raw = numInputs[stepId] ?? '';
+    const v = parseFloat(raw);
+    if (!Number.isFinite(v)) return;
+    const ok = Math.abs(v - target) <= tol;
+    setAnswers((prev) => ({ ...prev, [stepId]: { val: raw, correct: ok } }));
+    if (ok) onCheckpointPass?.(`${spec.id}-${stepId}`);
+  };
+
+  return (
+    <MathProse>
+    <div
+      className={`th${showAll ? ' all' : ''}${atEnd ? ' end' : ''}`}
+      id={`deriv-${spec.id}`}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.target instanceof HTMLInputElement) return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          go(safeIdx + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          go(safeIdx - 1);
+        }
+      }}
+    >
+      <div className="th-head">
+        <span className="sb-id">{spec.id}</span>
+        <h4>{spec.title}</h4>
+        <span className="num" style={{ color: 'var(--c-ink3)', fontSize: 12 }}>
+          联动 {spec.sandbox} · {spec.lo}
+        </span>
+        <span style={{ flex: 1 }} />
+        <label className="chk" style={{ fontSize: 12 }}>
+          <input
+            type="checkbox"
+            checked={showDetail}
+            onChange={(e) => {
+              setShowDetail(e.target.checked);
+              setCurIdx(0);
+            }}
+          />
+          显示细节步
+        </label>
+        <button
+          type="button"
+          className="ibtn sm ghost"
+          onClick={() => setShowAll((v) => !v)}
+        >
+          <Eye size={14} />
+          {showAll ? '逐步模式' : '展开全部'}
+        </button>
+        <div className="gist" style={{ flexBasis: '100%' }}>{spec.gist}</div>
+      </div>
+
+      <div className="th-steps">
+        {visibleSteps.map((step, idx) => {
+          const stateCls = showAll
+            ? 'cur'
+            : idx < safeIdx
+              ? 'past'
+              : idx === safeIdx
+                ? 'cur'
+                : 'future';
+          const ansState = answers[step.id];
+
+          return (
+            <div
+              key={step.id}
+              className={`st ${stateCls}${step.depth === 'detail' ? ' detail' : ''}`}
+              onClick={() => {
+                if (!showAll && idx < safeIdx) go(idx);
+              }}
+            >
+              <div className="no">{idx + 1}</div>
+              <div>
+                <div className="tex">
+                  <Formula tex={step.tex} display />
+                </div>
+                <p className="nar">{step.narration}</p>
+                <div className="extra">
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    {step.sandboxPreset && step.sandboxActionLabel && onSyncSandbox && (
+                      <button
+                        type="button"
+                        className="ibtn sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSyncSandbox(spec.sandbox, step.sandboxPreset!);
+                        }}
+                      >
+                        <Play size={12} />
+                        {step.sandboxActionLabel}
+                      </button>
+                    )}
+                    {step.evalKey && renderStepEval && (
+                      <button
+                        type="button"
+                        className={`ibtn sm${openEvals[step.id] ? ' pri' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenEvals((prev) => ({ ...prev, [step.id]: !prev[step.id] }));
+                        }}
+                      >
+                        <Calculator size={12} />
+                        {openEvals[step.id] ? '收起数值' : '查看数值'}
+                      </button>
+                    )}
+                    {step.curlRow && onOpenCurlSheet && (
+                      <button
+                        type="button"
+                        className="ibtn sm ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenCurlSheet(step.curlRow);
+                        }}
+                      >
+                        球坐标旋度第 {step.curlRow} 行 (C)
+                      </button>
+                    )}
+                  </div>
+
+                  {step.evalKey && renderStepEval && openEvals[step.id] && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 6,
+                        background: 'var(--c-sunk)',
+                        border: '1px solid var(--c-rule2)',
+                        fontSize: 12.5,
+                        lineHeight: '20px',
+                      }}
+                    >
+                      {renderStepEval(step)}
+                    </div>
+                  )}
+
+                  {step.approx && (
+                    <div className="apx">
+                      <b>{step.approx.id} 近似条件说明</b>
+                      略去项：{step.approx.drop}
+                      <span className="cond">　｜　适用条件：{step.approx.condition}（误差评估见 {step.approx.meter}）</span>
+                    </div>
+                  )}
+
+                  {step.extraApprox &&
+                    step.extraApprox.map((ap) => (
+                      <div key={ap.id} className="apx">
+                        <b>{ap.id} 近似条件说明</b>
+                        略去项：{ap.drop}
+                        <span className="cond">　｜　适用条件：{ap.condition}（误差评估见 {ap.meter}）</span>
+                      </div>
+                    ))}
+
+                  {step.why && (
+                    <details className="why" onClick={(e) => e.stopPropagation()}>
+                      <summary>为什么这一步成立？</summary>
+                      <div>{step.why}</div>
+                    </details>
+                  )}
+
+                  {step.checkpoint && (
+                    <div className="ck" onClick={(e) => e.stopPropagation()}>
+                      <p className="q">推导检查点：{step.checkpoint.prompt}</p>
+                      {step.checkpoint.type === 'mcq' && step.checkpoint.options && (
+                        <div className="opts">
+                          {step.checkpoint.options.map((opt) => {
+                            const letter = opt.trim().charAt(0);
+                            const picked = ansState?.val === letter;
+                            const isRight = letter === step.checkpoint!.answer;
+                            const cls = ansState
+                              ? isRight
+                                ? 'right' + (picked ? ' mine' : '')
+                                : picked
+                                  ? 'wrong mine'
+                                  : ''
+                              : '';
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                className={cls}
+                                onClick={() => handleMcq(step.id, opt, String(step.checkpoint!.answer))}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {step.checkpoint.type === 'numeric' && (
+                        <div className="row">
+                          <input
+                            type="number"
+                            step="any"
+                            placeholder="输入数值"
+                            value={numInputs[step.id] ?? ''}
+                            onChange={(e) =>
+                              setNumInputs((p) => ({ ...p, [step.id]: e.target.value }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleNumeric(
+                                  step.id,
+                                  Number(step.checkpoint!.answer),
+                                  step.checkpoint!.tolerance ?? 0.05
+                                );
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="ibtn sm pri"
+                            onClick={() =>
+                              handleNumeric(
+                                step.id,
+                                Number(step.checkpoint!.answer),
+                                step.checkpoint!.tolerance ?? 0.05
+                              )
+                            }
+                          >
+                            核对
+                          </button>
+                        </div>
+                      )}
+
+                      {ansState && (
+                        <p className={`fb ${ansState.correct ? 'ok' : 'no'}`}>
+                          {step.checkpoint.type === 'mcq'
+                            ? step.checkpoint.feedback[ansState.val] ??
+                              (ansState.correct ? '回答正确！' : '再想一想，可对照上方公式。')
+                            : ansState.correct
+                              ? step.checkpoint.feedback.correct
+                              : step.checkpoint.feedback.wrong}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {(atEnd || showAll) && (
+        <ul className="recap" style={{ display: 'block', margin: 0, padding: '12px 16px 14px 36px', borderTop: '1px solid var(--c-rule)', fontFamily: 'var(--f-body)', fontSize: 15, lineHeight: '26px' }}>
+          {spec.recap.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="th-foot">
+        <button
+          type="button"
+          className="ibtn sm"
+          disabled={showAll || safeIdx === 0}
+          onClick={() => go(safeIdx - 1)}
+        >
+          <ChevronLeft size={14} />
+          上一步
+        </button>
+        <div className="dots" aria-label="推导步骤进度">
+          {visibleSteps.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              title={`第 ${i + 1} 步`}
+              className={`${s.depth === 'detail' ? 'd ' : ''}${i < safeIdx ? 'done ' : ''}${i === safeIdx ? 'on' : ''}`}
+              onClick={() => {
+                setShowAll(false);
+                go(i);
+              }}
+            />
+          ))}
+        </div>
+        <span className="num">
+          {safeIdx + 1} / {visibleSteps.length}
+        </span>
+        <button
+          type="button"
+          className="ibtn sm pri"
+          disabled={showAll || atEnd}
+          onClick={() => go(safeIdx + 1)}
+        >
+          {atEnd ? (
+            <>
+              <CheckCircle2 size={14} /> 已看完
+            </>
+          ) : (
+            <>
+              下一步 <ChevronRight size={14} />
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+    </MathProse>
+  );
+}
