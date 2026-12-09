@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -62,6 +63,12 @@ import {
   ItuProvenanceModal,
   type Ch10AtmoSlotState,
 } from '../components/ch10/DynamicLinkBudgetWaterfall';
+import {
+  loadGlobalLinkBudget,
+  publishLinkBudgetSlot,
+  subscribeLinkBudget,
+  type GlobalLinkBudgetState,
+} from '../utils/globalLinkBudgetBus.ts';
 import { S0AtmoHero } from '../components/ch10/S0AtmoHero';
 import {
   S1RefractionDuct,
@@ -139,7 +146,49 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
   const [kernelOpen, setKernelOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
-  const [atmoSlot, setAtmoSlot] = useState<Ch10AtmoSlotState>({});
+  const [globalBudget, setGlobalBudget] = useState<GlobalLinkBudgetState>(() => loadGlobalLinkBudget());
+  const [atmoSlot, setAtmoSlot] = useState<Ch10AtmoSlotState>(() => {
+    const saved = loadGlobalLinkBudget().atmo;
+    if (!saved) return {};
+    const init: Ch10AtmoSlotState = {};
+    if (saved.gasDb > 0) {
+      init.gas = { valueDb: saved.gasDb, label: '晴空气体吸收', detail: saved.label, source: 'ch10.S2', sectionId: 's10-2' };
+    }
+    if (saved.cloudDb > 0) {
+      init.cloud = { valueDb: saved.cloudDb, label: '云雾衰减', detail: saved.label, source: 'ch10.S2', sectionId: 's10-2' };
+    }
+    if (saved.rainDb > 0) {
+      init.rain = { valueDb: saved.rainDb, label: '雨致信号衰减', detail: saved.label, source: 'ch10.S3', sectionId: 's10-3' };
+    }
+    if (saved.noiseDb > 0) {
+      init.noise = { valueDb: saved.noiseDb, label: '雨致噪声温升', detail: saved.label, source: 'ch10.S6', sectionId: 's10-4' };
+    }
+    return init;
+  });
+
+  useEffect(() => subscribeLinkBudget(setGlobalBudget), []);
+
+  useEffect(() => {
+    const items = [atmoSlot.gas, atmoSlot.cloud, atmoSlot.rain, atmoSlot.noise].filter(Boolean);
+    if (items.length === 0) return;
+    const gasDb = atmoSlot.gas?.valueDb ?? 0;
+    const cloudDb = atmoSlot.cloud?.valueDb ?? 0;
+    const rainDb = atmoSlot.rain?.valueDb ?? 0;
+    const noiseDb = atmoSlot.noise?.valueDb ?? 0;
+    const totalLossDb = gasDb + cloudDb + rainDb + noiseDb;
+    const latest = atmoSlot.noise ?? atmoSlot.rain ?? atmoSlot.gas ?? atmoSlot.cloud;
+    publishLinkBudgetSlot('atmo', {
+      totalLossDb,
+      gasDb,
+      cloudDb,
+      rainDb,
+      noiseDb,
+      filledCount: items.length,
+      label: latest?.detail || '对流层气体与降雨综合衰减',
+      source: latest?.source || 'ch10',
+      updatedAt: new Date().toISOString(),
+    });
+  }, [atmoSlot]);
 
   // External preset channels for S1..S6
   const [s1Preset, setS1Preset] = useState<S1ExternalPreset | null>(null);
@@ -563,11 +612,36 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 600, color: 'var(--c-ink)' }}>全书链路预算槽位：</span>
-              <span className="tag-badge ok">✓ 地面 / 遮挡（第 9 章已点亮）</span>
+              {globalBudget.ground ? (
+                <button
+                  type="button"
+                  className="tag-badge ok"
+                  style={{ cursor: 'pointer', border: 'none' }}
+                  onClick={() => onSelectChapter?.(9)}
+                  title={`来源 ${globalBudget.ground.source} · 点击返回第 9 章调整`}
+                >
+                  ✓ 地面 / 遮挡（第 9 章：{globalBudget.ground.deltaDb >= 0 ? '+' : ''}
+                  {globalBudget.ground.deltaDb.toFixed(2)} dB）
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="tag-badge"
+                  style={{ cursor: 'pointer', border: '1px dashed var(--c-rule2)' }}
+                  onClick={() => onSelectChapter?.(9)}
+                  title="尚未在第 9 章写入地面/遮挡槽位，点击前往点亮"
+                >
+                  ？ 地面 / 遮挡（前往第 9 章点亮）
+                </button>
+              )}
               <span className={`tag-badge${filledSlotCount > 0 ? ' ok' : ''}`}>
                 {filledSlotCount > 0 ? `★ 大气与雨（已写入 ${filledSlotCount}/4 子项）` : '？ 大气与雨（本章待点亮）'}
               </span>
-              <span className="tag-badge" style={{ opacity: 0.65 }}>衰落余量（第 12 章）</span>
+              <span className={`tag-badge${globalBudget.fading ? ' ok' : ''}`} style={{ opacity: globalBudget.fading ? 1 : 0.65 }}>
+                {globalBudget.fading
+                  ? `✓ 衰落余量（第 12 章：−${globalBudget.fading.totalLossDb.toFixed(1)} dB）`
+                  : '衰落余量（第 12 章）'}
+              </span>
             </div>
             <button type="button" className="ibtn sm" onClick={() => setBudgetOpen(true)}>
               <Layers size={12} /> 打开瀑布图槽位面板
@@ -578,7 +652,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
           <div className="q3">
             <div>
               <div className="k">问题 1 · 主线① 折射</div>
-              <div className="q">k_e = 4/3 这个数是谁定的？它会变吗？</div>
+              <div className="q">kₑ = 4/3 这个数是谁定的？它会变吗？</div>
               <a
                 href="#s10-1"
                 className={`a${g1Passed ? ' got' : ''}`}
@@ -701,6 +775,16 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
             passMessage="洞察卡：M 曲线向左折回的地方，就是波导！只有发射仰角小于零点几度（θ_c = √(2ΔM×10⁻⁶)）且频率高于截止频率的波才能被困住。"
           />
 
+          <p>
+            除了宏观大气折射与波导陷获之外，对流层中永不停息的温湿湍流还会形成随机起伏的折射率不均匀体。工程上利用这一物理机制构建了<strong>对流层散射通信（Troposcatter）</strong>：在典型 <strong>C 波段（4.4–5.0 GHz）</strong>以低仰角将高增益双抛物面天线的窄波束对准地平线上方的公共散射体，依靠前向微弱散射即可跨越山脉与海面实现 <strong>80–300 km</strong> 超视距通信（单跳总传输损耗通常达 190–230 dB，必须配合空间/频率分集与高功率功放）。
+          </p>
+        </div>
+
+        <div className="wide">
+          <AntennaShowcasePlate antennaId="prop-troposcatter" />
+        </div>
+
+        <div className="col">
           <MisconceptionCard item={CH10_MISCONCEPTIONS.M1} onTryPreset={dispatchSandboxPreset} />
 
           <MicroCheckGroup
@@ -1264,7 +1348,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
               <div className="k">回收问题 3 · 10.3–10.4</div>
               <div className="q">下雨天卫星电视为什么比雨衰更严重？</div>
               <div className="a got">
-                降雨对下行链路具有双重影响：既造成信号衰减 A_p，又以约 275 K 的等效温度产生热噪声辐射 ΔT，从而抬高系统噪声温度。3 dB 雨衰对 120 K 接收站共损失 6.31 dB！
+                降雨对下行链路具有双重影响：既造成信号衰减 <Formula tex="A_p" />，又以约 275 K 的等效温度产生热噪声辐射 <Formula tex="\Delta T" />，从而抬高系统噪声温度。3 dB 雨衰对 120 K 接收站共损失 6.31 dB！
               </div>
             </div>
           </div>
@@ -1282,6 +1366,8 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         open={budgetOpen}
         onClose={() => setBudgetOpen(false)}
         slotState={atmoSlot}
+        groundSlot={globalBudget.ground}
+        onSelectChapter={onSelectChapter}
         onJumpToSection={scrollToEl}
         onOpenProvenance={() => {
           setBudgetOpen(false);

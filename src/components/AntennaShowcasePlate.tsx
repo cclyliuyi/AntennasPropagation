@@ -568,22 +568,34 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
       : null;
 
   const isDualPhoto = entry.plates.every((p) => p.kind === 'image' && Boolean(p.imageSrc));
+  const isPropagation = entry.family === '电波传播场景';
+  const [labelBand, labelGain, labelPol] = entry.specLabels ?? ['典型频段', '典型增益', '极化特性'];
 
   return (
     <aside
       className="ant-plate-wrap"
-      aria-label={`工程图谱：${entry.nameZh}`}
+      aria-label={`${isPropagation ? '传播场景图谱' : '工程图谱'}：${entry.nameZh}`}
       data-antenna-plate={entry.id}
     >
       {/* Band 1: Monograph Header & Tabular Parameter Strip */}
       <header className="ant-plate-head">
         <div className="ant-plate-title-group">
           <div className="ant-plate-kicker-row">
-            <span className="ant-plate-kicker">工程图谱 · {entry.sectionRef}</span>
+            <span className="ant-plate-kicker">
+              {isPropagation ? '传播场景图谱' : '工程图谱'} · {entry.sectionRef}
+            </span>
             <span aria-hidden="true">·</span>
             <span>{entry.family}</span>
             <span aria-hidden="true">·</span>
-            <span>{isDualPhoto ? '特写 + 实景双图版' : '双图版对照'}</span>
+            <span>
+              {isPropagation
+                ? isDualPhoto
+                  ? '双实景传播图版'
+                  : '空间传播实景 + 机理剖视'
+                : isDualPhoto
+                  ? '特写 + 实景双图版'
+                  : '双图版对照'}
+            </span>
           </div>
           <div className="ant-plate-heading-row">
             <h4 className="ant-plate-heading">{entry.nameZh}</h4>
@@ -594,15 +606,15 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
 
       <div className="ant-plate-spec-grid" aria-label="核心电性能指标">
         <div className="ant-plate-spec-cell">
-          <span className="ant-plate-spec-label">典型频段</span>
+          <span className="ant-plate-spec-label">{labelBand}</span>
           <span className="ant-plate-spec-val">{entry.distinctive.band}</span>
         </div>
         <div className="ant-plate-spec-cell">
-          <span className="ant-plate-spec-label">典型增益</span>
+          <span className="ant-plate-spec-label">{labelGain}</span>
           <span className="ant-plate-spec-val">{entry.distinctive.gain}</span>
         </div>
         <div className="ant-plate-spec-cell">
-          <span className="ant-plate-spec-label">极化特性</span>
+          <span className="ant-plate-spec-label">{labelPol}</span>
           <span className="ant-plate-spec-val">{entry.distinctive.polarization}</span>
         </div>
       </div>

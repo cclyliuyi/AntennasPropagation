@@ -360,7 +360,7 @@ export function BookFrontMatter({
                 </div>
                 <div>
                   <dt>卷册结构</dt>
-                  <dd>全两篇 · 共 12 章 · 106 小节</dd>
+                  <dd>全两篇 · 共 {BOOK_IMPRINT.totalChapters} 章 · {BOOK_IMPRINT.totalSections} 小节</dd>
                 </div>
                 <div>
                   <dt>时谐约定</dt>

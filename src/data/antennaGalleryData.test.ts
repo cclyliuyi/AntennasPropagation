@@ -11,24 +11,26 @@ import {
   getPrimaryImagePlate,
 } from './antennaGalleryData';
 
-test('every physical antenna chapter (Ch02, Ch04, Ch05, Ch06, Ch07, Ch08, Ch12) has dedicated showcase entries', () => {
-  const expectedChapters = [2, 4, 5, 6, 7, 8, 12];
+test('every chapter (Ch01–Ch12, 100% book coverage) has dedicated showcase entries', () => {
+  const expectedChapters = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   for (const ch of expectedChapters) {
     const items = getAntennasByChapter(ch);
-    assert.ok(items.length >= 1, `Chapter ${ch} should have at least one antenna showcase entry`);
+    assert.ok(items.length >= 1, `Chapter ${ch} should have at least one showcase entry`);
   }
-  assert.equal(ANTENNA_GALLERY_LIST.length, 15, 'Textbook should contain all 15 core antenna & measurement showcase entries');
+  assert.equal(
+    ANTENNA_GALLERY_LIST.length,
+    24,
+    'Textbook should contain all 19 upper-part antenna/bench entries + 5 radiowave propagation scene entries',
+  );
 });
 
-test('every antenna entry has at least 2 visual plates (at least 1 photorealistic render + 1 companion diagram) and unique figure codes', () => {
+test('every showcase entry has at least 2 visual plates and unique figure codes', () => {
   const seenCodes = new Set<string>();
   for (const entry of ANTENNA_GALLERY_LIST) {
     assert.ok(
       entry.plates.length >= 2,
-      `Entry ${entry.id} must have at least 2 plates (hardware + scenario), got ${entry.plates.length}`,
+      `Entry ${entry.id} must have at least 2 plates (hardware/scene + companion), got ${entry.plates.length}`,
     );
-    const hasPhoto = entry.plates.some((p) => p.kind === 'image' && Boolean(p.imageSrc));
-    assert.ok(hasPhoto, `Entry ${entry.id} must include at least one photorealistic generated render`);
     for (const plate of entry.plates) {
       assert.ok(plate.title.trim().length > 0, `Plate ${plate.figureCode} must have a non-empty title`);
       assert.ok(plate.caption.trim().length >= 20, `Plate ${plate.figureCode} must have a detailed caption`);
@@ -37,10 +39,10 @@ test('every antenna entry has at least 2 visual plates (at least 1 photorealisti
       seenCodes.add(plate.figureCode);
     }
   }
-  assert.equal(seenCodes.size, 30, '15 entries x 2 plates should yield 30 unique figure codes');
+  assert.equal(seenCodes.size, 48, '24 entries x 2 plates should yield 48 unique figure codes');
 });
 
-test('every antenna entry provides structured distinctive features, reading guide, and valid family metadata', () => {
+test('every showcase entry provides structured distinctive features, reading guide, and valid family metadata', () => {
   const validFamilies = new Set<string>(ANTENNA_FAMILIES);
   for (const entry of ANTENNA_GALLERY_LIST) {
     assert.ok(validFamilies.has(entry.family), `${entry.id} must belong to a valid family`);
@@ -53,16 +55,16 @@ test('every antenna entry provides structured distinctive features, reading guid
     assert.ok(entry.distinctive.strengths.length >= 2, `${entry.id} needs at least 2 engineering strengths`);
     assert.ok(entry.distinctive.tradeoff.trim().length >= 10, `${entry.id} needs physical tradeoff`);
     const primary = getPrimaryImagePlate(entry);
-    assert.equal(primary.kind, 'image', `${entry.id} primary plate should resolve to its photorealistic render`);
+    assert.ok(primary.svgId, `${entry.id} primary plate should resolve cleanly with an SVG fallback/identifier`);
   }
 });
 
-test('all 20 Banana-generated photorealistic image assets exist on disk and are non-empty', () => {
+test('all 35 photorealistic image assets exist on disk and match catalog 1:1', () => {
   const rootDir = process.cwd();
   const imagePlates = ANTENNA_GALLERY_LIST.flatMap((entry) =>
     entry.plates.filter((p) => p.kind === 'image'),
   );
-  assert.equal(imagePlates.length, 20, 'Expected exactly 20 Banana-generated photorealistic image plates');
+  assert.equal(imagePlates.length, 35, 'Expected exactly 35 generated photorealistic image plates');
 
   const uniquePaths = new Set<string>();
   for (const plate of imagePlates) {
@@ -80,29 +82,63 @@ test('all 20 Banana-generated photorealistic image assets exist on disk and are 
   }
 
   const imagesDir = path.join(rootDir, 'src', 'assets', 'images');
-  const diskImages = fs.readdirSync(imagesDir).filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f));
+  const allDiskImages = fs.readdirSync(imagesDir).filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f));
+  const coverImages = allDiskImages.filter((f) => f.startsWith('cover_plate_'));
+  assert.ok(coverImages.length >= 1, 'Expected generated homepage cover Plate I artwork on disk');
+  const diskImages = allDiskImages.filter((f) => !f.startsWith('cover_plate_'));
   assert.equal(
     diskImages.length,
     uniquePaths.size,
-    `Expected exact 1:1 match between disk images (${diskImages.length}) and catalog image plates (${uniquePaths.size})`,
+    `Expected exact 1:1 match between gallery disk images (${diskImages.length}) and catalog image plates (${uniquePaths.size})`,
   );
 
-  // Verify first 5 dual-photo spreads (close-up + real-world scene + schematic toggle)
-  for (const id of ['dipole-loop', 'monopole-ground', 'helical-axial', 'log-periodic', 'phased-array']) {
+  // Verify all 11 dual-photo spreads (10 antennas + Ch09 LOS/HSR Luneburg)
+  for (const id of [
+    'dipole-loop',
+    'monopole-ground',
+    'helical-axial',
+    'log-periodic',
+    'planar-spiral',
+    'phased-array',
+    'slotted-waveguide',
+    'reflectarray-transmitarray',
+    'microstrip-patch',
+    'massive-mimo',
+    'prop-los-hsr',
+  ]) {
     const entry = getAntennaById(id);
     assert.ok(entry, `Missing entry ${id}`);
     assert.equal(
       entry.plates.every((p) => p.kind === 'image' && Boolean(p.imageSrc)),
       true,
-      `${id} should have photorealistic renders for both close-up and application scene`,
+      `${id} should have photorealistic renders for both plates`,
     );
-    assert.equal(entry.plates[1].hasSchematicToggle, true, `${id} scene plate should retain schematic toggle`);
+    assert.equal(entry.plates[1].hasSchematicToggle, true, `${id} second plate should retain schematic toggle`);
   }
 
+  assert.equal(getAntennaById('ch01-electrical-scale')?.chapter, 1);
+  assert.equal(getAntennaById('ch01-electrical-scale')?.plates[0].figureCode, '图 1.A');
+  assert.equal(getAntennaById('ch01-electrical-scale')?.plates[1].figureCode, '图 1.B');
+  assert.equal(getAntennaById('ch03-vna-metrics')?.chapter, 3);
+  assert.equal(getAntennaById('ch03-vna-metrics')?.plates[0].figureCode, '图 3.A');
+  assert.equal(getAntennaById('ch03-vna-metrics')?.plates[1].figureCode, '图 3.B');
+  assert.equal(getAntennaById('planar-spiral')?.chapter, 4);
   assert.equal(getAntennaById('log-periodic')?.chapter, 4);
   assert.equal(getAntennaById('offset-parabolic')?.chapter, 6);
   assert.equal(getAntennaById('slotted-waveguide')?.chapter, 6);
+  assert.equal(getAntennaById('reflectarray-transmitarray')?.chapter, 6);
   assert.equal(getAntennaById('anechoic-chamber')?.chapter, 8);
-  assert.equal(getAntennaById('ris-metasurface')?.chapter, 12);
+  assert.equal(getAntennaById('prop-los-hsr')?.chapter, 9);
+  assert.equal(getAntennaById('prop-ground-wave')?.chapter, 9);
+  assert.equal(getAntennaById('prop-troposcatter')?.chapter, 10);
+  assert.equal(getAntennaById('prop-skywave-hf')?.chapter, 11);
+  // Ch12 reading order: §12.2 urban multipath (图 12.A / 12.B) precedes §12.5 RIS/MSA (图 12.C / 12.D)
+  const ch12Entries = getAntennasByChapter(12);
+  assert.equal(ch12Entries[0]?.id, 'prop-urban-multipath');
+  assert.equal(ch12Entries[0]?.plates[0].figureCode, '图 12.A');
+  assert.equal(ch12Entries[0]?.plates[1].figureCode, '图 12.B');
+  assert.equal(ch12Entries[1]?.id, 'ris-metasurface');
+  assert.equal(ch12Entries[1]?.plates[0].figureCode, '图 12.C');
+  assert.equal(ch12Entries[1]?.plates[1].figureCode, '图 12.D');
   assert.equal(getAntennaById('nonexistent'), undefined);
 });

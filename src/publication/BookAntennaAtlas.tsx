@@ -7,6 +7,7 @@ import {
   getPrimaryImagePlate,
   type AntennaShowcaseEntry,
 } from '../data/antennaGalleryData.ts';
+import { AntennaSceneSvg } from '../components/AntennaSceneSvg.tsx';
 
 interface BookAntennaAtlasProps {
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
@@ -33,11 +34,11 @@ export function BookAntennaAtlas({ onSelectChapter }: BookAntennaAtlasProps) {
       <div className="pub-toc-header">
         <div style={{ flex: '1 1 520px', minWidth: 0, maxWidth: 740 }}>
           <span className="pub-sec-kicker">
-            HARDWARE SPECIMEN ATLAS · 全书核心天线实物与工程场景图谱（{ANTENNA_GALLERY_LIST.length} 类 · {ANTENNA_GALLERY_LIST.reduce((acc, item) => acc + item.plates.length, 0)} 图版）
+            ANTENNA &amp; PROPAGATION VISUAL ATLAS · 全书天线实物与电波传播场景总图谱（{ANTENNA_GALLERY_LIST.length} 类 · {ANTENNA_GALLERY_LIST.reduce((acc, item) => acc + item.plates.length, 0)} 图版）
           </span>
-          <h2>从基本振子到 6G 超表面的十五类天线谱系</h2>
+          <h2>从基本振子、动态超表面到全景电波传播的 {ANTENNA_GALLERY_LIST.length} 类工程图谱</h2>
           <p className="pub-appendix-note" style={{ marginTop: 6 }}>
-            每一类天线均已按知识逻辑嵌入对应章节正文与仿真实验台上方，配有实物/实景渲染、应用场景剖视及“单独特色”工程边界分析。点击任意图版可直达该天线所在的章节正文与交互实验台。
+            全书 12 章 100% 图谱覆盖：上篇第 1–8 章囊括 19 类基础尺度、VNA 实测仪器与核心天线实物及场景特写，下篇第 9–12 章覆盖视距/高铁龙伯球、地波雷达、对流层散射、短波天波超视距与城市多径传播全景可视化。点击任意图版可直达所在章节正文与交互实验台。
           </p>
         </div>
 
@@ -80,7 +81,7 @@ export function BookAntennaAtlas({ onSelectChapter }: BookAntennaAtlasProps) {
                 aria-label={`前往第 ${entry.chapter} 章 ${entry.sectionRef} 查看 ${entry.nameZh}`}
               >
                 <div className="ant-atlas-thumb">
-                  {primary.imageSrc && (
+                  {primary.imageSrc ? (
                     <img
                       src={primary.imageSrc}
                       alt={primary.alt}
@@ -88,6 +89,8 @@ export function BookAntennaAtlas({ onSelectChapter }: BookAntennaAtlasProps) {
                       decoding="async"
                       referrerPolicy="no-referrer"
                     />
+                  ) : (
+                    <AntennaSceneSvg sceneId={primary.svgId} />
                   )}
                 </div>
 

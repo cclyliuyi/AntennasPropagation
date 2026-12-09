@@ -708,6 +708,10 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             </div>
           </div>
 
+          <p className="prose">
+            在工程产品中，单一微带贴片常常沿中心微带线串联成列、再按不等规模排布收发子阵：例如智能汽车前向防撞雷达工作于 <span className="num">77 GHz</span>（<Formula tex="\lambda_0 \approx 3.9\ \mathrm{mm}" />），在低损耗 PTFE/陶瓷基板上印制宽度锥削的串馈贴片列阵，并通过 <span className="num">3</span> 发 <span className="num">4</span> 收（<Formula tex="N_{\mathrm{T}}=3,\ N_{\mathrm{R}}=4" />）的 MIMO 布局合成 <Formula tex="N_{\mathrm{virt}} = N_{\mathrm{T}} N_{\mathrm{R}} = 12" /> 元等效虚拟孔径，既压低副瓣又成倍提升水平角分辨率。
+          </p>
+
           <AntennaShowcasePlate antennaId="microstrip-patch" />
 
           <DerivationTheater
@@ -1221,7 +1225,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
           <h2>终端与前沿平面天线：PIFA/IFA、净空区、AiP 与超表面</h2>
           <p className="prose">
-            把 7.4 节的短路壁收窄成一根短路脚，就得到了统治手机二十年的<strong>平面倒 F 天线（PIFA）</strong>；把频率拉高十倍到 28 / 39 / 60 GHz，贴片缩到只有 3 毫米大小，干脆直接封装在射频芯片外壳上（<strong>AiP 封装天线</strong>）；再把大量亚波长微带贴片铺成一面可编程相位墙，就诞生了改写传统反射定律的<strong>电磁超表面（Metasurface）</strong>。在下方三合一前沿仿真实验里逐一调试：
+            把 7.4 节的短路壁收窄成一根短路脚，就得到了统治手机二十年的<strong>平面倒 F 天线（PIFA）</strong>；而在当代全面屏旗舰手机中，工程师干脆将 CNC 金属中框本身切分出多段纳米注塑断缝，配合多点馈电弹片与接地短路臂构成<strong>多频金属边框倒 F 天线（IFA）</strong>，在极窄净空内兼顾 5G Sub-6 GHz 多频覆盖与 <span className="num">4×4</span> MIMO 解耦。若把频率再拉高十倍到 28 / 39 / 60 GHz，贴片缩到只有 3 毫米大小，则直接封装在射频芯片外壳上（<strong>AiP 封装天线</strong>）；再把大量亚波长单元铺成可编程相位墙，就诞生了改写传统反射定律的<strong>电磁超表面（Metasurface）</strong>。在下方三合一前沿仿真实验里逐一调试：
           </p>
 
           <AntennaShowcasePlate antennaId="pifa-terminal" />

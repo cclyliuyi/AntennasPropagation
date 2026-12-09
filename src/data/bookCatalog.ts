@@ -102,9 +102,10 @@ export const BOOK_IMPRINT = {
   series: '电子信息与通信工程交互式数字教材',
   conventions: 'GB/T 3101 & GB/T 3102.11 符号规范 · CODATA 精确物理常数 · Float64 实时数值计算引擎',
   totalChapters: 12,
-  totalSandboxes: 92,
+  totalSections: 104,
+  totalSandboxes: 99,
   totalDerivations: 81,
-  totalGoldenChecks: 160,
+  totalGoldenChecks: 158,
 };
 
 export const BOOK_VOLUMES: Array<{
@@ -538,6 +539,18 @@ export const BOOK_SEARCH_INDEX: BookSearchItem[] = [
   { id: 'idx-8-xlmimo', chapter: 8, section: '8.1', title: '6G 超大规模阵列（XL-MIMO）近场球面波束聚焦', category: 'sandbox', formulaTex: 'R_{\\mathrm{ff}} = \\frac{2D^2}{\\lambda}', summary: '当 28 GHz 64 元阵远场边界推至 21.25 m，球面波共轭聚焦可在近场实现三维点聚焦与同角度距离维复用。', keywords: ['XL-MIMO', '6G', '近场聚焦', 'Beam Focusing', '球面波', '瑞利距离'] },
   { id: 'idx-8-aiphys', chapter: 8, section: '8.4b', title: 'AI 时代物理引导阵流形反演 vs. 无约束黑箱代理', category: 'sandbox', formulaTex: '\\hat{\\boldsymbol{w}} = \\left(\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{A} + \\lambda_{\\mathrm{reg}}\\boldsymbol{I}\\right)^{-1}\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{y}', summary: '定量对比嵌入麦克斯韦阵流形先验的正则化反演与纯黑箱多项式拟合在盲区外推与功率守恒上的根本分野。', keywords: ['AI电磁', '物理引导', 'PINN', 'Tikhonov', '反演', '功率守恒'] },
   { id: 'idx-12-isac', chapter: 12, section: '12.5', title: '6G 通感一体化（ISAC）香农容量与测距 CRLB 权衡', category: 'sandbox', formulaTex: '\\sigma_R = \\frac{c_0}{4\\pi B_{\\mathrm{rms}}\\sqrt{2\\,\\mathrm{SNR}_{\\mathrm{echo}}}}', summary: '在同一毫米波阵列上联合分析通信香农速率与雷达 1/R^4 回波测距下界，对比共享波形与正交 TDMA 前沿。', keywords: ['ISAC', '通感一体化', 'CRLB', '6G', '帕累托前沿', '雷达测距'] },
+  // Newly woven antenna & propagation topics (P1)
+  { id: 'idx-4-spiral', chapter: 4, section: '4.6', title: '阿基米德与等角平面螺旋超宽带天线', category: 'concept', formulaTex: 'r = a\\varphi,\\quad r = r_0\\mathrm{e}^{a\\varphi}', summary: '蚀刻于 F4B 低损耗介质基板的自互补双臂平面螺旋，依赖活动区随波长滑动实现 10:1 超宽带圆极化辐射。', keywords: ['阿基米德螺旋', '等角螺旋', '平面螺旋', '自互补', 'F4B', '超宽带', '圆极化'] },
+  { id: 'idx-6-slot', chapter: 6, section: '6.5', title: '交替偏置波导宽边纵缝阵天线', category: 'concept', formulaTex: 'g_n \\propto \\sin^2\\!\\left(\\frac{\\pi x_n}{a}\\right)', summary: '沿矩形波导宽边中轴左右交替偏置半波纵缝以补偿导波半周期反相，并通过偏置量 $x_n$ 实现泰勒低副瓣幅度加权。', keywords: ['波导缝隙', '纵缝', '交替偏置', '幅度加权', '船用雷达', '泰勒加权'] },
+  { id: 'idx-6-ra', chapter: 6, section: '6.5', title: '平面反射阵与透射阵天线（空间馈电双环移相）', category: 'concept', formulaTex: '\\Delta\\phi_{mn} = k_0\\!\\left(R_{mn} - \\boldsymbol{r}_{mn}\\cdot\\hat{\\boldsymbol{u}}_0\\right)', summary: '结合抛物面空间馈电低损耗与微带平面印制优势，利用变尺寸双环或旋转单元将球面波前校正为高增益平面波。', keywords: ['反射阵', '透射阵', '空间馈电', '双环移相', '平面口径', '高增益'] },
+  { id: 'idx-7-radar77', chapter: 7, section: '7.1', title: '77 GHz 车载防撞雷达串馈微带阵与 3T4R 虚拟孔径', category: 'concept', formulaTex: 'N_{\\mathrm{virt}} = N_{\\mathrm{T}} N_{\\mathrm{R}}', summary: '基于 RO3003 高频基板的串馈锥削贴片列阵与不等规模收发阵列（3T4R 等效 12 元虚拟孔径），用于前向 ADAS 毫米波探测。', keywords: ['77 GHz', '车载雷达', '防撞雷达', '串馈微带', 'MIMO雷达', '3T4R', 'ADAS'] },
+  { id: 'idx-7-frame', chapter: 7, section: '7.6', title: '全面屏手机多频金属边框倒 F 天线（IFA）', category: 'concept', summary: '以 CNC 金属中框分段辐射体配合纳米注塑断缝、多路馈电弹片与接地短路点，实现 Sub-6 GHz 多频覆盖与 4×4 MIMO 解耦。', keywords: ['手机天线', '金属边框', '倒F天线', 'IFA', '纳米注塑', '断缝', '终端MIMO'] },
+  { id: 'idx-9-luneburg', chapter: 9, section: '9.2', title: '高铁 5G 龙伯透镜（Luneburg Lens）渐变折射率球形基站', category: 'formula', formulaTex: 'n(r) = \\sqrt{2 - (r/R)^2}', summary: '球对称径向渐变折射率介质球将背侧多馈源聚焦为窄波束，沿铁路走廊双侧视距覆盖并大幅减少高速越区切换。', keywords: ['龙伯透镜', 'Luneburg', '高铁5G', '渐变折射率', '视距覆盖', '多波束基站'] },
+  { id: 'idx-9-hfswr', chapter: 9, section: '9.7', title: '高频地波超视距雷达（HFSWR）与垂直极化贴海绕射', category: 'concept', summary: '3–30 MHz 垂直极化单极子阵列紧贴高电导率海面发射诺顿表面波，沿地球曲率绕射探测 200–400 km 超视距海面舰船。', keywords: ['地波雷达', 'HFSWR', '表面波', '垂直极化', '超视距', '海面传播'] },
+  { id: 'idx-10-tropo', chapter: 10, section: '10.1', title: 'C 波段（4.4–5.0 GHz）对流层散射超视距通信', category: 'concept', summary: '大口径高增益抛物面天线以极低仰角将波束对准共视对流层湍流公共散射体，通过空间/频率分集实现 100–300 km 无中继跨海通信。', keywords: ['对流层散射', '散射通信', 'C波段', '公共散射体', '超视距', '分集接收'] },
+  { id: 'idx-11-skip', chapter: 11, section: '11.3', title: '短波水平架高线阵、起飞仰角与寂静区', category: 'formula', formulaTex: '\\sin\\Delta \\approx \\frac{\\lambda}{4h}', summary: '短波拉线水平振子阵列借助大地镜像调控低起飞仰角 $\\Delta$，经 F2 层斜入射折返跨越数千公里并形成特征寂静区（Skip Zone）。', keywords: ['短波天线', '起飞仰角', '寂静区', 'Skip Zone', '天波超视距', '拉线阵列', 'OTHR'] },
+  { id: 'idx-12-multipath', chapter: 12, section: '12.2', title: '城市峡谷多径空间分布（直射、反射、绕射与散射）', category: 'concept', summary: '玻璃幕墙镜面反射、屋顶刃形绕射与街面粗糙散射在移动终端处形成多到达角、多时延随机相量簇，驱动瑞利与莱斯衰落。', keywords: ['城市峡谷', '多径传播', '镜面反射', '屋顶绕射', '粗糙散射', '无线信道'] },
+  { id: 'idx-12-msa', chapter: 12, section: '12.5', title: '变容二极管加载动态电磁超表面天线（MSA）', category: 'concept', summary: '在共面漏波导或亚波长超材料谐振单元上加载微米级变容二极管（Varactor），通过直流偏压实时调制表面阻抗实现全电子波束扫描。', keywords: ['超表面天线', 'MSA', '变容二极管', 'Varactor', '漏波扫描', '动态超表面'] },
 ];
 
 export const PHYSICAL_CONSTANTS: PhysicalConstantRow[] = [

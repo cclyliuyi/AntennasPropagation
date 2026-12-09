@@ -1,4 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -53,6 +54,11 @@ import {
   Ch11IonoBudgetDrawer,
   type Ch11BudgetEntry,
 } from '../components/ch11/Ch11IonoBudgetDrawer.tsx';
+import {
+  clearLinkBudgetSlot,
+  loadGlobalLinkBudget,
+  publishLinkBudgetSlot,
+} from '../utils/globalLinkBudgetBus.ts';
 import { S0DuskSkyHero } from '../components/ch11/S0DuskSkyHero.tsx';
 import {
   S1IonoProfile,
@@ -134,7 +140,18 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
   const [activeSec, setActiveSec] = useState<string>('s11-0');
   const [kernelOpen, setKernelOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
-  const [budgetEntry, setBudgetEntry] = useState<Ch11BudgetEntry | null>(null);
+  const [budgetEntry, setBudgetEntry] = useState<Ch11BudgetEntry | null>(() => {
+    const saved = loadGlobalLinkBudget().iono;
+    if (!saved) return null;
+    return {
+      source: saved.source,
+      part: saved.part,
+      label: saved.label,
+      lossDb: saved.lossDb,
+      freqMhz: saved.freqMhz,
+      note: saved.note,
+    };
+  });
   const [highlightedLayer, setHighlightedLayer] = useState<IonoLayerId | null>(null);
 
   // Chapter-wide global ionosphere profile & local time state (Spec §1.3 & §8)
@@ -281,6 +298,20 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
   const handleWriteBudget = useCallback((entry: Ch11BudgetEntry) => {
     setBudgetEntry(entry);
     setBudgetOpen(true);
+    publishLinkBudgetSlot('iono', {
+      lossDb: entry.lossDb,
+      part: entry.part,
+      label: entry.label,
+      source: entry.source,
+      freqMhz: entry.freqMhz,
+      note: entry.note,
+      updatedAt: new Date().toISOString(),
+    });
+  }, []);
+
+  const handleClearBudget = useCallback(() => {
+    setBudgetEntry(null);
+    clearLinkBudgetSlot('iono');
   }, []);
 
   // Unified preset dispatcher for Derivations, Misconceptions & What-Ifs
@@ -758,8 +789,12 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               <p>
                 垂直打上去，超过临界频率就穿透了。可远距离通信不是垂直打——是斜着打向远方。
                 <span className="tag-badge geom" style={{ marginLeft: 6, verticalAlign: 'middle' }}>↩ 10.1 同一条斯涅尔定律</span>
-                对流层里折射率只差万分之几，射线微微弯一点；到了电离层，折射率可以从 1 一路降到 0，斜入射射线只要遇到 <Formula tex="n = \sin\phi_0" /> 就会平稳折返——于是斜着打能用的最高频率抬高了 <Formula tex="\sec\phi_0" /> 倍。
+                对流层里折射率只差万分之几，射线微微弯一点；到了电离层，折射率可以从 1 一路降到 0，斜入射射线只要遇到 <Formula tex="n = \sin\phi_0" /> 就会平稳折返——于是斜着打能用的最高频率抬高了 <Formula tex="\sec\phi_0" /> 倍。在短波发射台与天波超视距雷达（OTHR）阵地，工程上广泛采用由拉线高塔架设于地面高度 <Formula tex="h" /> 处的<strong>水平极化振子/菱形线阵</strong>：借助大地镜像干涉，主瓣<strong>起飞仰角</strong>近似满足 <Formula tex="\sin\Delta \approx \lambda/(4h)" />；架高越高、仰角越低，单跳跨距就越远（可达 <span className="num">1000–3500 km</span>），能够跨越地平线直达远洋舰船与远程航空器，但发射点周围地波衰减殆尽、首跳天波尚未落地的环状地带便形成了经典的<strong>寂静区（Skip Zone）</strong>。
               </p>
+            </div>
+
+            <div className="wide">
+              <AntennaShowcasePlate antennaId="prop-skywave-hf" />
             </div>
 
             <div className="wide">
@@ -1086,7 +1121,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         open={budgetOpen}
         onClose={() => setBudgetOpen(false)}
         entry={budgetEntry}
-        onClear={() => setBudgetEntry(null)}
+        onClear={handleClearBudget}
       />
 
       {/* Live Kernel Verification Drawer (G-01 ~ G-12) */}

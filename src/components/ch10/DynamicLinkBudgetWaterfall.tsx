@@ -1,6 +1,7 @@
 import { X, ArrowUpRight, Database, Layers, CheckCircle2, AlertTriangle, Radio } from 'lucide-react';
 import { ITU_METADATA } from '../../data/itu/index';
 import { MathProse } from '../RichText.tsx';
+import type { GlobalGroundSlot } from '../../utils/globalLinkBudgetBus.ts';
 
 export type ItuSourceKey = keyof typeof ITU_METADATA;
 
@@ -96,7 +97,7 @@ export function DynamicLinkBudgetWaterfall({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span className="tag-badge num" style={{ fontSize: 11 }}>
-            θ_e = {elDeg.toFixed(1)}°
+            仰角 θₑ = {elDeg.toFixed(1)}°
           </span>
           {onOpenProvenance && (
             <button
@@ -218,7 +219,7 @@ export function DynamicLinkBudgetWaterfall({
         </div>
         <div style={{ background: 'var(--c-sunk)', padding: '7px 9px', borderRadius: 6 }}>
           <div style={{ fontSize: 11, color: 'var(--c-ink3)' }}>
-            C/N（B = {bwMhz} MHz，T_sys = {tSysK.toFixed(0)} K）
+            C/N（B = {bwMhz} MHz，系统噪温 {tSysK.toFixed(0)} K）
           </div>
           <div className="num" style={{ fontSize: 16, fontWeight: 700, color: 'var(--c-ink)' }}>
             {cnDb.toFixed(2)} <span style={{ fontSize: 11, fontWeight: 500 }}>dB</span>
@@ -255,6 +256,8 @@ interface AtmoBudgetDrawerProps {
   open: boolean;
   onClose: () => void;
   slotState: Ch10AtmoSlotState;
+  groundSlot?: GlobalGroundSlot | null;
+  onSelectChapter?: (ch: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12) => void;
   onJumpToSection: (sectionId: string) => void;
   onOpenProvenance: () => void;
 }
@@ -263,6 +266,8 @@ export function AtmoBudgetDrawer({
   open,
   onClose,
   slotState,
+  groundSlot = null,
+  onSelectChapter,
   onJumpToSection,
   onOpenProvenance,
 }: AtmoBudgetDrawerProps) {
@@ -276,10 +281,10 @@ export function AtmoBudgetDrawer({
   const filledCount = [slotState.gas, slotState.cloud, slotState.rain, slotState.noise].filter(Boolean).length;
 
   const entries: Array<{ key: keyof Ch10AtmoSlotState; title: string; fallback: string; targetSec: string }> = [
-    { key: 'gas', title: '晴空气体吸收 A_gas', fallback: '尚未从 S2 写入（晴空并非零，请在 S2 选定频点后写入）', targetSec: 's10-2' },
-    { key: 'cloud', title: '云雾衰减 A_cloud', fallback: '可选（在 S2 打开云含水量后一并写入）', targetSec: 's10-2' },
-    { key: 'rain', title: '雨致信号衰减 A_p', fallback: '尚未从 S3 / S6 写入（请绑定 p% 与气候假设）', targetSec: 's10-3' },
-    { key: 'noise', title: '雨致噪声温升项 Δ(G/T)', fallback: '尚未从 S6 写入（下行链路的必算项）', targetSec: 's10-4' },
+    { key: 'gas', title: '晴空气体吸收 $A_{\\mathrm{gas}}$', fallback: '尚未从 S2 写入（晴空并非零，请在 S2 选定频点后写入）', targetSec: 's10-2' },
+    { key: 'cloud', title: '云雾衰减 $A_{\\mathrm{cloud}}$', fallback: '可选（在 S2 打开云含水量后一并写入）', targetSec: 's10-2' },
+    { key: 'rain', title: '雨致信号衰减 $A_p$', fallback: '尚未从 S3 / S6 写入（请绑定 p% 与气候假设）', targetSec: 's10-3' },
+    { key: 'noise', title: '雨致噪声温升项 $\\Delta(G/T)$', fallback: '尚未从 S6 写入（下行链路的必算项）', targetSec: 's10-4' },
   ];
 
   return (
@@ -298,20 +303,62 @@ export function AtmoBudgetDrawer({
         <div className="drawer-b" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Cross-chapter slot bar */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            <div style={{ padding: '8px 10px', borderRadius: 6, background: 'color-mix(in srgb, var(--c-ok) 12%, var(--c-sunk))', border: '1px solid color-mix(in srgb, var(--c-ok) 35%, var(--c-rule))' }}>
-              <div style={{ fontSize: 11, color: 'var(--c-ok)', fontWeight: 600 }}>✓ 第 9 章 · 已点亮</div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2 }}>地面 / 遮挡</div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (onSelectChapter) {
+                  onClose();
+                  onSelectChapter(9);
+                }
+              }}
+              style={{
+                textAlign: 'left',
+                cursor: onSelectChapter ? 'pointer' : 'default',
+                padding: '8px 10px',
+                borderRadius: 6,
+                background: groundSlot
+                  ? 'color-mix(in srgb, var(--c-ok) 12%, var(--c-sunk))'
+                  : 'var(--c-sunk)',
+                border: groundSlot
+                  ? '1px solid color-mix(in srgb, var(--c-ok) 35%, var(--c-rule))'
+                  : '1px dashed var(--c-rule)',
+              }}
+              title="点击前往第 9 章查看或更新地面/遮挡槽位"
+            >
+              <div style={{ fontSize: 11, color: groundSlot ? 'var(--c-ok)' : 'var(--c-ink3)', fontWeight: 600 }}>
+                {groundSlot
+                  ? `✓ 第 9 章 · ${groundSlot.deltaDb >= 0 ? '+' : ''}${groundSlot.deltaDb.toFixed(1)} dB`
+                  : '第 9 章 · 待点亮'}
+              </div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2, color: 'var(--c-ink)' }}>地面 / 遮挡</div>
+            </button>
             <div style={{ padding: '8px 10px', borderRadius: 6, background: filledCount > 0 ? 'color-mix(in srgb, var(--c-beam) 14%, var(--c-sunk))' : 'var(--c-sunk)', border: `1px solid ${filledCount > 0 ? 'var(--c-beam)' : 'var(--c-rule)'}` }}>
               <div style={{ fontSize: 11, color: filledCount > 0 ? 'var(--c-beam)' : 'var(--c-ink3)', fontWeight: 600 }}>
                 {filledCount === 0 ? '待点亮' : filledCount >= 3 ? '★ 本章已点亮' : `点亮中 (${filledCount}/4)`}
               </div>
               <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2 }}>大气与雨</div>
             </div>
-            <div style={{ padding: '8px 10px', borderRadius: 6, background: 'var(--c-sunk)', border: '1px dashed var(--c-rule)', opacity: 0.72 }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (onSelectChapter) {
+                  onClose();
+                  onSelectChapter(12);
+                }
+              }}
+              style={{
+                textAlign: 'left',
+                cursor: onSelectChapter ? 'pointer' : 'default',
+                padding: '8px 10px',
+                borderRadius: 6,
+                background: 'var(--c-sunk)',
+                border: '1px dashed var(--c-rule)',
+                opacity: 0.78,
+              }}
+            >
               <div style={{ fontSize: 11, color: 'var(--c-ink3)' }}>第 12 章解锁</div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2 }}>衰落余量 (?)</div>
-            </div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2, color: 'var(--c-ink)' }}>衰落余量</div>
+            </button>
           </div>
 
           <div style={{ padding: '12px 14px', borderRadius: 8, background: 'var(--c-sunk)', border: '1px solid var(--c-rule)' }}>

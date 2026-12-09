@@ -50,6 +50,11 @@ import {
   DEFAULT_CH12_WATERFALL,
   type Ch12WaterfallSlots,
 } from '../components/ch12/Ch12WaterfallDrawer.tsx';
+import {
+  clearLinkBudgetSlot,
+  loadGlobalLinkBudget,
+  publishLinkBudgetSlot,
+} from '../utils/globalLinkBudgetBus.ts';
 import { S0StreetWalkHero } from '../components/ch12/S0StreetWalkHero.tsx';
 import { S1PathLossShadow, type S1ExternalPreset } from '../components/ch12/S1PathLossShadow.tsx';
 import { S2RandomPhasorFading, type S2ExternalPreset } from '../components/ch12/S2RandomPhasorFading.tsx';
@@ -289,7 +294,75 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
   const [activeSec, setActiveSec] = useState<string>('s12-0');
   const [kernelOpen, setKernelOpen] = useState(false);
   const [waterfallOpen, setWaterfallOpen] = useState(false);
-  const [waterfallSlots, setWaterfallSlots] = useState<Ch12WaterfallSlots>(() => ({ ...DEFAULT_CH12_WATERFALL }));
+  const [waterfallSlots, setWaterfallSlots] = useState<Ch12WaterfallSlots>(() => {
+    const bus = loadGlobalLinkBudget();
+    const base: Ch12WaterfallSlots = { ...DEFAULT_CH12_WATERFALL };
+    if (bus.ground) {
+      base.groundSlot = {
+        lossDb: Math.max(0, -bus.ground.deltaDb),
+        label: `${bus.ground.label} (Ch9 实测同步)`,
+        source: `${bus.ground.source} · 跨章总线`,
+        lit: true,
+      };
+    }
+    if (bus.atmo) {
+      base.atmoSlot = {
+        lossDb: bus.atmo.totalLossDb,
+        label: `${bus.atmo.label} (Ch10 实测同步)`,
+        source: `${bus.atmo.source} · 跨章总线`,
+        lit: true,
+      };
+    }
+    if (bus.iono) {
+      base.ionoSlot = {
+        lossDb: bus.iono.lossDb,
+        label: `${bus.iono.label} (${bus.iono.freqMhz.toFixed(1)} MHz)`,
+        source: bus.iono.source,
+        lit: true,
+      };
+    }
+    if (bus.fading) {
+      if (bus.fading.shadowLossDb > 0) {
+        base.fadingShadow = {
+          lossDb: bus.fading.shadowLossDb,
+          label: '阴影余量（跨章总线恢复）',
+          source: bus.fading.source,
+          lit: true,
+        };
+      }
+      if (bus.fading.smallLossDb > 0) {
+        base.fadingSmall = {
+          lossDb: bus.fading.smallLossDb,
+          label: '多径/分集余量（跨章总线恢复）',
+          source: bus.fading.source,
+          lit: true,
+        };
+      }
+    }
+    return base;
+  });
+
+  useEffect(() => {
+    const lit = waterfallSlots.fadingShadow.lit || waterfallSlots.fadingSmall.lit;
+    if (!lit) return;
+    const shadowLossDb = waterfallSlots.fadingShadow.lit ? waterfallSlots.fadingShadow.lossDb : 0;
+    const smallLossDb = waterfallSlots.fadingSmall.lit ? waterfallSlots.fadingSmall.lossDb : 0;
+    publishLinkBudgetSlot('fading', {
+      shadowLossDb,
+      smallLossDb,
+      totalLossDb: shadowLossDb + smallLossDb,
+      label: [
+        waterfallSlots.fadingShadow.lit ? waterfallSlots.fadingShadow.label : '',
+        waterfallSlots.fadingSmall.lit ? waterfallSlots.fadingSmall.label : '',
+      ]
+        .filter(Boolean)
+        .join(' + '),
+      source: waterfallSlots.fadingSmall.lit
+        ? waterfallSlots.fadingSmall.source
+        : waterfallSlots.fadingShadow.source,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [waterfallSlots.fadingShadow, waterfallSlots.fadingSmall]);
 
   // External preset channels for S0, S1, S2, S3
   const [s0Zoom, setS0Zoom] = useState<number | null>(null);
@@ -601,6 +674,8 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             在无强直射径（NLOS）条件下，大量独立散射相量叠加后，依据中心极限定理，合成复基带信号的同相与正交分量各自服从零均值独立高斯分布，由此导出包络服从<strong>瑞利（Rayleigh）分布</strong>、瞬时功率服从指数分布。该分布直接带来严峻的<strong>瑞利十倍律</strong>：有约 10% 的概率瞬时功率低于均值 <Formula tex="10\ \mathrm{dB}" />，有 1% 的概率低于均值 <Formula tex="20\ \mathrm{dB}" />。一旦存在占优直射径（LOS），复平面上的随机散点云整体偏离原点，包络转为<strong>莱斯（Rician）分布</strong>；直射功率与散射功率之比（<Formula tex="K" /> 因子）越大，合成矢量越难逼近零点，深衰落概率随之大幅下降。
           </p>
 
+          <AntennaShowcasePlate antennaId="prop-urban-multipath" />
+
           <S2RandomPhasorFading
             externalPreset={s2Preset}
             onGateG2Pass={() => markGate('G2')}
@@ -872,7 +947,10 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
         open={waterfallOpen}
         onClose={() => setWaterfallOpen(false)}
         slots={waterfallSlots}
-        onReset={() => setWaterfallSlots({ ...DEFAULT_CH12_WATERFALL })}
+        onReset={() => {
+          clearLinkBudgetSlot('fading');
+          setWaterfallSlots({ ...DEFAULT_CH12_WATERFALL });
+        }}
         onJumpTo={scrollToEl}
       />
 

@@ -19,6 +19,7 @@ import {
   verifyInversionToken,
   type TeacherVerificationResult,
 } from '../utils/inversionAssessment.ts';
+import { MathProse } from '../components/RichText.tsx';
 
 interface TeacherGuideSectionProps {
   studyTrack: StudyTrackId;
@@ -249,18 +250,20 @@ export function TeacherGuideSection({
                     <ul className="t2-miscon-list">
                       {entry.items.map((item, idx) => (
                         <li key={idx}>
-                          <div className="t2-miscon-myth">
-                            <b>常见误区：</b>
-                            {item.myth}
-                          </div>
-                          <div className="t2-miscon-truth">
-                            <b>物理纠偏：</b>
-                            {item.physicalTruth}
-                          </div>
-                          <div className="t2-miscon-demo">
-                            <b>大屏证伪：</b>
-                            {item.demoStep}
-                          </div>
+                          <MathProse>
+                            <div className="t2-miscon-myth">
+                              <b>常见误区：</b>
+                              {item.myth}
+                            </div>
+                            <div className="t2-miscon-truth">
+                              <b>物理纠偏：</b>
+                              {item.physicalTruth}
+                            </div>
+                            <div className="t2-miscon-demo">
+                              <b>大屏证伪：</b>
+                              {item.demoStep}
+                            </div>
+                          </MathProse>
                         </li>
                       ))}
                     </ul>
@@ -286,8 +289,10 @@ export function TeacherGuideSection({
                     <h4>{topic.title}</h4>
                     <p className="t2-disc-prompt">{topic.prompt}</p>
                     <p className="t2-disc-ai">
-                      <strong>AI 时代研讨切入点：</strong>
-                      {topic.aiEraAngle}
+                      <MathProse>
+                        <strong>AI 时代研讨切入点：</strong>
+                        {topic.aiEraAngle}
+                      </MathProse>
                     </p>
                     <div className="t2-disc-links">
                       {topic.chapters.map((ch) => (

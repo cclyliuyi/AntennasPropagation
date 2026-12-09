@@ -1,4 +1,6 @@
 export type AntennaSceneSvgId =
+  | 'ch01-scale-scene'
+  | 'ch03-vna-scene'
   | 'dipole-hardware'
   | 'dipole-scene'
   | 'monopole-scene'
@@ -6,17 +8,25 @@ export type AntennaSceneSvgId =
   | 'helical-hardware'
   | 'helical-scene'
   | 'lpda-scene'
+  | 'planar-spiral-hardware'
+  | 'planar-spiral-scene'
   | 'aesa-scene'
   | 'horn-scene'
   | 'dish-optics'
   | 'offset-dish-scene'
   | 'slot-waveguide-scene'
+  | 'reflectarray-scene'
   | 'patch-scene'
   | 'pifa-hardware'
   | 'pifa-scene'
   | 'mimo-scene'
   | 'chamber-scene'
-  | 'ris-scene';
+  | 'ris-scene'
+  | 'prop-los-scene'
+  | 'prop-ground-wave-scene'
+  | 'prop-troposcatter-scene'
+  | 'prop-skywave-scene'
+  | 'prop-multipath-scene';
 
 export interface AntennaVisualPlate {
   /** Plate role label, e.g. '实物渲染' or '应用场景' */
@@ -61,11 +71,13 @@ export interface AntennaShowcaseEntry {
   sectionAnchor: string;
   sectionRef: string;
   /** Pedagogical family group for the front-matter atlas */
-  family: '基本辐射源' | '线天线与宽带阵' | '相控阵与口径天线' | '平面终端与现代系统';
+  family: '基本辐射源' | '线天线与宽带阵' | '相控阵与口径天线' | '平面终端与现代系统' | '电波传播场景';
   nameZh: string;
   nameEn: string;
   /** Short editorial bridge tying this hardware showcase directly to the adjacent simulation/derivation */
   readingGuide: string;
+  /** Optional custom headings for the 3-column spec strip (defaults to band/gain/polarization) */
+  specLabels?: [string, string, string];
   /** Exactly 2 or more complementary figures: hardware/structure + application scene */
   plates: [AntennaVisualPlate, AntennaVisualPlate, ...AntennaVisualPlate[]];
   /** Structured distinctive engineering profile ("单独特色") */
@@ -73,6 +85,52 @@ export interface AntennaShowcaseEntry {
 }
 
 export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
+  'ch01-electrical-scale': {
+    id: 'ch01-electrical-scale',
+    chapter: 1,
+    sectionAnchor: '1.1',
+    sectionRef: '§1.1',
+    family: '基本辐射源',
+    nameZh: '跨六个数量级的电磁波长与天线电尺寸实物对照',
+    nameEn: 'Multi-Decade Electromagnetic Wavelength & Antenna Electrical Scale Comparison',
+    readingGuide: '先在图中直观感受同一工作台上从 100 m 中波铁塔到 10 mm 毫米波封装天线的尺度跨越，再拖动下方 S1 三层频谱标尺验证 ℓ/λ ≥ 1/10 的辐射分界线。',
+    specLabels: ['覆盖频段跨度', '物理波长跨度', '典型代表形态'],
+    plates: [
+      {
+        role: '实物渲染',
+        figureCode: '图 1.A',
+        title: '射频实验室工作台跨频段实物对照：VHF 偶极子、3.5 GHz 微带贴片、28/77 GHz 芯片封装天线与窗外中波铁塔',
+        caption:
+          '同一视角横跨六个数量级电磁波长：窗外远山矗立百米级中波 AM 拉线发射铁塔（λ ~ 300 m）；实验室桌面上依次陈列约 50 cm 的 VHF 铜管偶极子、约 4 cm 的 3.5 GHz FR-4 微带贴片阵列，以及被游标卡尺精密夹持的约 10 mm 毫米波 28/77 GHz 芯片级封装天线（AiP）——天线物理尺寸迥异，但其核心辐射电尺寸始终锚定在 λ/4 至 λ/2 量级。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/ch01_electrical_scale_1796787275879.jpg',
+        svgId: 'ch01-scale-scene',
+        alt: '射频实验室工作台跨频段天线尺度实物对照图，展示 VHF 铜管偶极子、3.5 GHz 微带贴片、游标卡尺中的毫米波封装天线与窗外百米中波发射铁塔',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 1.B',
+        title: '电尺寸判据图解：集总电路（ℓ ≪ λ/10）与分布辐射体（ℓ ≥ λ/10）及介质缩短效应',
+        caption:
+          '左栏按对数尺度对照 AM、VHF、5G Sub-6 与毫米波的波长及对应天线长度；右栏刻画决定“用基尔霍夫电路还是麦克斯韦电磁场”的唯一判据——电尺寸 ℓ/λ，并给出高介电常数基板使导波波长按 λg = λ₀/√εr 缩短的工程缩尺原理。',
+        kind: 'svg',
+        svgId: 'ch01-scale-scene',
+        alt: '跨频段六阶数量级物理波长与天线尺寸标尺、集总电路与分布辐射分界判据及介质波长缩短示意图',
+      },
+    ],
+    distinctive: {
+      band: '1 MHz（AM 中波）— 77 GHz（车载毫米波）',
+      gain: 'λ = 300 m → 3.9 mm（跨 5 个数量级）',
+      polarization: '铁塔单极子 · 铜偶极子 · 微带贴片 · 毫米波 AiP',
+      signature: '电磁世界没有绝对的“长”与“短”——决定一根导体是普通导线还是高效辐射天线的唯一标尺，是物理长度与波长的比值（电尺寸 ℓ/λ）。',
+      strengths: [
+        '建立从百米广播塔到毫米级芯片封装的统一物理直觉，打通频谱、波长与天线结构形态的底层联系',
+        '阐明介质缩短（1/√εr）为何能将手机 Wi-Fi / 蓝牙 / 5G 天线压缩至厘米乃至毫米空间内',
+      ],
+      tradeoff: '强行把物理尺寸压缩至远小于 λ/10（电小天线）虽可节省空间，但会触发高 Q 储能、低辐射电阻与极窄带宽的刚性物理代价（见第 3 章 Chu 极限）。',
+    },
+  },
+
   'dipole-loop': {
     id: 'dipole-loop',
     chapter: 2,
@@ -117,6 +175,52 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         '电偶极子辐射效率高、结构最简，是几乎所有线天线与阵列单元的理论母体',
       ],
       tradeoff: '电小尺寸下（L ≪ λ）辐射电阻骤降而储能电抗剧增，带宽极窄且需精密高 Q 电容调谐。',
+    },
+  },
+
+  'ch03-vna-metrics': {
+    id: 'ch03-vna-metrics',
+    chapter: 3,
+    sectionAnchor: '3.4',
+    sectionRef: '§3.4',
+    family: '基本辐射源',
+    nameZh: '矢量网络分析仪（VNA）实测史密斯圆图与 S₁₁ 回波损耗',
+    nameEn: 'Vector Network Analyzer (VNA) Smith Chart & S11 Return-Loss Bench',
+    readingGuide: '在进入下方 S5 交互式史密斯圆图实验台之前，先看清真实射频实验台上如何用 SOLT 校准件消除电缆误差，并从 VNA 屏幕同时读出复反射系数轨迹与 −10 dB 阻抗带宽。',
+    specLabels: ['实测核心仪器', '典型合格判据', '校准与接口标准'],
+    plates: [
+      {
+        role: '工程实测',
+        figureCode: '图 3.A',
+        title: '射频测试台实景：台式矢量网络分析仪（VNA）同屏显示史密斯圆图、−30 dB 谐振 S₁₁ 曲线与黄铜喇叭待测件',
+        caption:
+          '防静电实验台上，台式矢量网络分析仪经低损耗柔性稳相同轴线连接支架上的 X 波段黄铜角锥喇叭待测天线（口面对准黑色尖劈吸波海绵消除桌面反射），屏幕左侧显示紧贴 50 Ω 圆心的史密斯圆图阻抗轨迹，右侧显示深度达 −30 dB 的 |S₁₁| 谐振回波损耗深谷；前景木盒内陈列用于建立端口参考面的镀金 SOLT（短路/开路/负载/直通）机械校准件。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/ch03_vna_bench_1796787276898.jpg',
+        svgId: 'ch03-vna-scene',
+        alt: '射频测试台上台式矢量网络分析仪 VNA 屏幕同时显示史密斯圆图与负 30 dB S11 回波损耗曲线，前端经同轴线连接对准吸波海绵的黄铜角锥喇叭与前景镀金 SOLT 校准件盒',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 3.B',
+        title: '端口测量原理：史密斯圆图 VSWR ≤ 2 匹配圆、SOLT 校准参考面与 −10 dB 阻抗带宽读取',
+        caption:
+          '左图将复平面归一化阻抗映射到单位反射圆内：轨迹落入中心半径 |Γ| = 1/3 的绿色虚线圆即等价于 VSWR ≤ 2 与 |S₁₁| ≤ −10 dB（≥ 90% 功率成功馈入天线）；右图给出单端口反射测量拓扑与 SOLT 参考面意义，说明为何不先做端面校准就无法测准天线真实复阻抗。',
+        kind: 'svg',
+        svgId: 'ch03-vna-scene',
+        alt: '史密斯圆图复反射系数匹配边界与矢量网络分析仪 SOLT 校准面及 S11 负 10 dB 阻抗带宽读取原理图',
+      },
+    ],
+    distinctive: {
+      band: '台式 VNA 典型覆盖 100 kHz – 67 GHz',
+      gain: '|S₁₁| ≤ −10 dB（VSWR ≤ 2.0，90% 功率馈入）',
+      polarization: '50 Ω 同轴端口 · SOLT（短/开/载/通）校准参考面',
+      signature: '矢量网络分析仪是天线工程师的“听诊器”——它同时测出反射波的幅度与相位，把抽象的复阻抗 Z = R + jX 实时投影为直观的史密斯圆图轨迹与 S₁₁ 谐振深谷。',
+      strengths: [
+        '史密斯圆图一眼区分感性（上半圆）与容性（下半圆）失配，直接指导串联/并联 L-C 匹配元件选型',
+        '经 SOLT 校准把测试参考面精确推至待测天线 SMA 接头端面，彻底剥离电缆衰减与电长度相移干扰',
+      ],
+      tradeoff: 'S₁₁ 良好仅代表“能量进去了、没有弹回馈线”，并不能证明能量真的辐射出去了（50 Ω 纯电阻假负载同样拥有 −40 dB 的 S₁₁），辐射效率必须结合第 8 章暗室方向图实测验证。',
     },
   },
 
@@ -306,6 +410,54 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     },
   },
 
+  'planar-spiral': {
+    id: 'planar-spiral',
+    chapter: 4,
+    sectionAnchor: '4.6',
+    sectionRef: '§4.6',
+    family: '线天线与宽带阵',
+    nameZh: '阿基米德螺旋与等角（对数）螺旋天线',
+    nameEn: 'Archimedean & Equiangular Planar Spiral Antennas',
+    readingGuide: '结合上方 S7 LPDA 活动区平移思想，对比阿基米德螺旋（等距等宽 r = aφ）与等角螺旋（自互补按角展宽 r = r₀ exp(aφ)）如何用 1λ 环形辐射带实现 10:1 超宽带圆极化。',
+    plates: [
+      {
+        role: '实物渲染',
+        figureCode: '图 4.I',
+        title: 'F4B 聚四氟乙烯基板蚀刻紫铜阿基米德螺旋（r = aφ）与等角螺旋（r = r₀ exp(aφ)）实物',
+        caption:
+          '在淡米白色编织玻纤聚四氟乙烯（F4B-2）微波高频介质圆盘上直接光刻蚀刻出的两副经典非频变平面螺旋：左为等距等宽紧密绕制的双臂阿基米德螺旋，铜带与介质缝宽比 1:1 呈自互补结构（输入阻抗接近 Babinet 理论值 η₀/2 ≈ 188.5 Ω）；右为严格满足拉姆齐纯角度原理的等角（对数）螺旋，双铜臂宽度随半径按指数展宽。两者均由中心宽带巴伦反相馈电，并常配吸波背腔实现单向圆极化辐射。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/spiral_f4b_exact_1796780117434.jpg',
+        svgId: 'planar-spiral-hardware',
+        hasSchematicToggle: true,
+        alt: 'F4B 聚四氟乙烯微波介质圆盘上精确蚀刻的紫铜双臂阿基米德螺旋与 90 度自互补等角对数螺旋天线俯视微距实物图',
+      },
+      {
+        role: '应用场景',
+        figureCode: '图 4.J',
+        title: '典型应用场景：外场四单元宽带螺旋电子侦察（EW）与比相测向干涉阵',
+        caption:
+          '四只配吸波背腔的圆柱形铝壳宽带平面螺旋沿精密铝质基线杆等距排布于野战测试三脚架上，透过前端 F4B 介质窗可见蚀刻铜螺旋阵面，背部等长同轴线直连便携频谱测向接收机；依靠随频率内外滑动的 C ≈ 1λ 活动辐射环，整阵无需机械切换即可覆盖多倍频程任意极化来波侦察与高精度比相测向。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/spiral_scene_ew_df_1796778268962.jpg',
+        svgId: 'planar-spiral-scene',
+        hasSchematicToggle: true,
+        alt: '阳光明媚的外场机场测试场上三脚架架设的四单元宽带圆柱铝背腔平面螺旋电子侦察与比相测向干涉阵及便携频谱仪实景照片',
+      },
+    ],
+    distinctive: {
+      band: 'L – Ka 超宽带（0.5 – 40 GHz，单只可达 10:1 – 20:1）',
+      gain: '2 – 5 dBic（带吸波背腔单向宽波束；不加背腔为双向辐射）',
+      polarization: '超宽带纯圆极化（全频段轴比 AR < 2 dB，左右旋由绕向决定）',
+      signature: '严格践行拉姆齐非频变角度原理与巴比涅自互补定理，单副超薄平面圆盘即可横跨十倍频程稳定输出纯圆极化与恒定输入阻抗。',
+      strengths: [
+        '自互补双臂结构使全频段输入阻抗几乎恒定在 ~188 Ω（配介质基板约 120 Ω），宽带巴伦一次匹配即可覆盖 2–18 GHz',
+        '圆周长 C = 1λ 的“活动辐射环”随频率无缝内外缩放，轴比与 70°–80° 宽波束宽度在倍频程内高度一致',
+      ],
+      tradeoff: '单向辐射须加装吸波材料背腔，会吸收约 50% 背向能量导致辐射效率下降约 3 dB；低频下限受限于外径（Dmax ≥ λmax/π），高频上限受限于中心馈电区加工精度。',
+    },
+  },
+
   'phased-array': {
     id: 'phased-array',
     chapter: 5,
@@ -349,7 +501,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         '微秒级波束捷变与时空资源动态调度，一部阵面可同时执行搜索、跟踪与通信',
         '分布式 T/R 放大器架构避免高压行波管单点故障，10% 单元失效仍可维持工作',
       ],
-      tradeoff: '单元间距受 d ≤ λ/(1+sinθ_max) 栅瓣约束导致高密度热流集中，且大扫描角下投影口径余弦衰减与有源驻波恶化。',
+      tradeoff: '单元间距受 d ≤ λ/(1 + sin θmax) 栅瓣约束导致高密度热流集中，且大扫描角下投影口径余弦衰减与有源驻波恶化。',
     },
   },
 
@@ -451,7 +603,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     family: '相控阵与口径天线',
     nameZh: '偏置抛物面卫星接收天线',
     nameEn: 'Offset Parabolic Reflector Antenna',
-    readingGuide: '在下方 S6 双反射面与偏置光路追迹台中切至“偏置抛物面”，验证截去母抛物面一角如何让遮挡效率 η_b 直接回归 100%。',
+    readingGuide: '在下方 S6 双反射面与偏置光路追迹台中切至“偏置抛物面”，验证截去母抛物面一角如何让遮挡效率 ηb 直接回归 100%。',
     plates: [
       {
         role: '应用场景',
@@ -479,7 +631,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
       band: 'C / Ku / Ka 频段（4 – 40 GHz）',
       gain: '32 – 48 dBi（中小口径 0.6 – 2.4 m 效率极高）',
       polarization: '双线极化 / 圆极化（需关注偏置引入的轻微交叉极化）',
-      signature: '以巧妙的非对称母抛物面截角彻底清零馈源与撑杆遮挡（η_b = 100%），成为家用卫星锅、VSAT 站及微波紧缩场反射面的绝对主流。',
+      signature: '以巧妙的非对称母抛物面截角彻底清零馈源与撑杆遮挡（ηb = 100%），成为家用卫星锅、VSAT 站及微波紧缩场反射面的绝对主流。',
       strengths: [
         '中小口径下彻底避免馈源遮挡引起的增益跌落与近轴旁瓣抬升，驻波回波也显著降低',
         '高仰角接收卫星时反射面仍近似竖直，天然抗积雪、冰冻与雨水滞留，机械维护简单',
@@ -494,42 +646,91 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     sectionAnchor: '6.5',
     sectionRef: '§6.5',
     family: '相控阵与口径天线',
-    nameZh: 'WR-90 波导宽边纵缝阵列天线',
-    nameEn: 'WR-90 Broad-Wall Longitudinal Slotted Waveguide Array',
-    readingGuide: '在下方 S7 WR-90 波导缝隙频扫沙盒中微调工作频率离开 10 GHz，直观观察波导色散如何把一条全金属波导变成无移相器的频扫雷达。',
+    nameZh: 'WR-90 波导宽边偏置纵缝阵列天线',
+    nameEn: 'WR-90 Offset Broad-Wall Longitudinal Slotted Waveguide Array',
+    readingGuide: '观察图中每条纵缝如何绕中心线左右交替偏置并改变偏心距实现泰勒幅度加权，再在下方 S7 沙盒中偏离 10 GHz 观察色散频扫。',
     plates: [
       {
         role: '实物渲染',
         figureCode: '图 6.G',
-        title: 'CNC 精密铣削铝合金 WR-90 矩形波导宽边纵缝阵与四螺栓标准法兰',
+        title: 'CNC 精铣铝合金 WR-90 波导宽边单排交替偏置纵缝（±xₙ）泰勒幅度加权阵列',
         caption:
-          '全金属矩形 WR-90 导波管宽壁沿轴线精密铣削出平行纵缝，纵缝切割 TE₁₀ 主模横向壁电流实现高效辐射；端头配四螺栓标准矩形波导法兰，四侧窄壁完整封闭，彻底省去损耗较高的微带功分网络。',
+          '矩形波导宽壁中轴线处横向壁电流为零、严禁开缝；图中 CNC 精铣的 8 条窄长圆角纵缝均严格平行于波导传输轴线，并沿轴向每半波导波长 λg/2 单排上下交替偏置（+x₁, −x₂, +x₃, −x₄, …，绝非上下成对对称开缝）以精确抵消相邻缝间的 180° 反相；同时两端偏心距小、中部偏心距大（辐射电导 gₙ ∝ sin²(πxₙ/a)）直接完成低副瓣泰勒幅度加权，左配四螺栓标准 UG-39/U 法兰，右端接金属短路板。',
         kind: 'image',
-        imageSrc: '/src/assets/images/waveguide_slot_overhead_1796733939788.jpg',
+        imageSrc: '/src/assets/images/waveguide_slot_alternating_1796780120325.jpg',
         svgId: 'slot-waveguide-scene',
-        alt: 'CNC 精密铣削铝合金 WR-90 矩形波导宽边纵缝阵列天线与四螺栓标准波导法兰实物渲染图',
+        alt: 'CNC 精铣铝合金 WR-90 矩形波导宽边沿传输轴线单排上下交替偏置的 8 单元泰勒加权纵缝阵列实物微距图，展示两端小中部大的偏心距与左端四螺栓波导法兰',
       },
       {
         role: '应用场景',
         figureCode: '图 6.H',
-        title: '物理机理与应用：±x₀ 交替偏置反相补偿、色散频扫与船用旋转导航雷达',
+        title: '典型应用场景：远洋船舶驾驶台桅杆 X 波段旋转扁条波导缝隙导航雷达',
         caption:
-          '波导内每隔 λ_g0/2 场强自动反相 180°，将纵缝交替偏置于宽壁中心线左右（±x₀）即可令所有缝隙同相边射；偏离设计中心频时波导色散自动产生线性相移（频扫），广泛应用于船顶旋转扁条导航雷达与机载平板气象雷达。',
-        kind: 'svg',
+          '远洋科考船与商船主桅杆顶端最具辨识度的白色修长水平旋转“扁条”天线罩内部，正是一根长约 1.8 米的 X 波段宽边偏置纵缝波导行波/驻波线阵：以极低风阻在水平面形成 1°–2° 锐利方位扇形波束，360° 连续扫描精确分辨航道浮标、礁石与周边船只。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/waveguide_scene_marine_1796778271242.jpg',
         svgId: 'slot-waveguide-scene',
-        alt: 'WR-90 波导宽边交替偏置纵缝同相辐射机理、色散频扫与船用旋转导航雷达应用场景示意图',
+        hasSchematicToggle: true,
+        alt: '远洋船舶驾驶台白色钢桅杆顶部安装的水平旋转 X 波段开放式扁条波导缝隙航海导航雷达实景照片',
       },
     ],
     distinctive: {
       band: 'X / Ku / Ka / W 波段（8 – 94 GHz）',
       gain: '15 – 35 dBi（线阵扇形波束 / 平面缝隙阵铅笔波束）',
       polarization: '极高纯度线极化（E 场垂直于纵缝长边）',
-      signature: '把“低损传输波导”与“离散辐射阵元”融为一体，无需任何介质基板或外部功分线，兼具极高口径效率、超低副瓣与高功率容量。',
+      signature: '把“低损传输波导”与“偏置幅度加权辐射单元”融为一体，无需任何介质基板或功分网络，靠精密控制每条纵缝的偏心距 xₙ 即可雕琢 −35 dB 超低副瓣。',
       strengths: [
         '全金属空腔传输损耗极低，辐射效率轻松超过 85%，可承受数千瓦脉冲雷达功率',
-        '精确调控每条缝隙偏离中心线的距离 x₀ 即可直接实现泰勒/切比雪夫低副瓣加权（SLL < −30 dB）',
+        '每条缝隙的辐射电导 gₙ ∝ sin²(πxₙ/a) 由偏心距精确解析控制，轻松实现泰勒 / 切比雪夫低副瓣加权',
       ],
       tradeoff: '谐振式驻波缝隙阵带宽较窄（通常 2%–5%），且波导强烈色散会使长阵在大带宽信号下出现明显波束斜视（Beam Squint）。',
+    },
+  },
+
+  'reflectarray-transmitarray': {
+    id: 'reflectarray-transmitarray',
+    chapter: 6,
+    sectionAnchor: '6.5',
+    sectionRef: '§6.5',
+    family: '相控阵与口径天线',
+    nameZh: '平面反射阵与透射阵天线',
+    nameEn: 'Planar Reflectarray & Transmitarray Antennas',
+    readingGuide: '对比上方曲面抛物面与第 5 章有源相控阵：反射阵/透射阵以空间馈电免除高损耗微带功分网，又用印刷平面移相单元取代昂贵双曲面模具。',
+    plates: [
+      {
+        role: '实物渲染',
+        figureCode: '图 6.I',
+        title: 'X/Ka 波段双环移相单元平面反射阵（Reflectarray）与标准黄铜角锥喇叭馈源',
+        caption:
+          '平直白色 Rogers 高频介质板上按周期网格独立印刷彼此无连线的镀金同心双环/开口双环移相单元，各单元靠环宽与开口方位角渐变实现连续 360° 反射相位补偿 Φₘₙ = k₀(Rₘₙ − r⃗ₘₙ·û₀)；前方刚性铝型材支臂托举真实 CNC 精加工黄铜标准增益角锥喇叭与四螺栓波导法兰，以无损空间馈电将球面波准直为高增益平面波束。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/reflectarray_double_ring_1796744791127.jpg',
+        svgId: 'reflectarray-scene',
+        alt: 'X 与 Ka 波段白色 Rogers 介质板镀金独立双环移相单元平面反射阵与刚性铝支架托举的实心黄铜标准增益角锥喇叭馈源实物渲染图',
+      },
+      {
+        role: '应用场景',
+        figureCode: '图 6.J',
+        title: '典型应用场景：洁净室深空 6U 立方星可折叠三联板平面反射阵在轨展开测试',
+        caption:
+          '洁净室总装台上的 6U 深空微小卫星工程样机（NASA MarCO 架构）：三块印制镀金双环移相单元的白色 Rogers 平面反射阵板经精密弹簧铰链在星体一侧平整展开，配偏置黄铜角锥喇叭空间馈电，发射前可像书页一样紧贴星体折叠收拢，释放出远超星体包络的高增益深空通信口径。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/reflectarray_scene_cubesat_1796778272364.jpg',
+        svgId: 'reflectarray-scene',
+        hasSchematicToggle: true,
+        alt: '航天洁净室内 6U 深空立方星工程样机侧翼经弹簧铰链展开的三联块白色镀金双环平面反射阵、偏置黄铜喇叭馈源与蓝黑色太阳能翼板实景照片',
+      },
+    ],
+    distinctive: {
+      band: 'X / Ku / Ka / 毫米波与太赫兹（8 – 300 GHz）',
+      gain: '25 – 45 dBi（平面高增益，支持多波束与赋形波束）',
+      polarization: '单/双线极化、双圆极化或极化扭转复用',
+      signature: '融合“抛物面无损空间馈电”与“平面 PCB 低成本印刷移相”的双重红利，既规避了毫米波馈电网络插损，又可按平板块轻松折叠发射与加载变容/PIN 管电扫。',
+      strengths: [
+        '全平面结构无需高精度曲面模具，可与卫星太阳翼共面折叠展开，且可通过单元相位综合轻松生成异形赋形波束（如覆盖特定国土轮廓）',
+        '透射阵将馈源置于背侧，实现 100% 无遮挡口径，结合多层相移单元可实现紧凑高增益准直',
+      ],
+      tradeoff: '微带谐振单元的非线性相位曲线叠加口径空间波程差色散，导致传统单层反射阵相对带宽受限（约 5%–10%），须采用多谐振子波长单元或真时延结构展宽。',
     },
   },
 
@@ -539,42 +740,44 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     sectionAnchor: '7.1',
     sectionRef: '§7.1 · §7.3',
     family: '平面终端与现代系统',
-    nameZh: '凹槽馈电微带贴片与平面阵列',
-    nameEn: 'Inset-Fed Microstrip Patch & Planar Array',
-    readingGuide: '结合下方 D1 传输线推导与 S1 2.45 GHz 贴片设计器，把图中凹槽切入深度与 λ/4 变换器落实到毫米级 PCB 尺寸。',
+    nameZh: '车载 77 GHz 防撞雷达微带贴片阵列（非对称 MIMO 串馈阵）',
+    nameEn: '77 GHz Automotive FMCW Radar Asymmetric Series-Fed Microstrip Patch Array',
+    readingGuide: '结合下方 D1 传输线推导与 S1 微带贴片设计器，观察量产车载毫米波雷达如何把串联微带贴片宽度渐变加权与非对称 3T4R 收发布局做到一张 Rogers PCB 上。',
     plates: [
       {
         role: '实物渲染',
         figureCode: '图 7.A',
-        title: 'Rogers 聚四氟乙烯基板严格对称 2×2 同向凹槽馈电微带贴片阵列',
+        title: '正俯视量产级 77 GHz 汽车防撞雷达 3T4R 非对称串馈微带贴片阵列 PCB',
         caption:
-          '低损耗白色 PTFE 基板上光刻 4 个完全同向、等尺寸的半波长矩形铜贴片，每片下缘切入等深凹槽将约 200 Ω 边缘阻抗降阶匹配，经严格左右对称、无短接过孔的阶梯 λ/4 阻抗变换并行功分微带线汇入底部边沿镀金 SMA 同轴接口。',
+          '90° 正俯视无畸变微距下的白色 Rogers RO3003 毫米波雷达印制板：左侧为 2d 宽间距排布的 3 列发射阵（TX），右侧为 0.5λ 密间距排布的 4 列接收阵（RX），正中以双排金属化接地过孔墙隔离。每列均由 8 片实心矩形沉金微带贴片经中心窄微带线首尾串联而成，贴片宽度呈“中间宽、两端窄”的道尔夫-切比雪夫渐变以压低俯仰旁瓣，底部中央由单颗 77 GHz QFN 毫米波雷达 MMIC 芯片经 45° 切角微带线直馈。',
         kind: 'image',
-        imageSrc: '/src/assets/images/microstrip_patch_accurate_1796733036870.jpg',
+        imageSrc: '/src/assets/images/auto_77g_radar_series_patch_1796781120001.jpg',
         svgId: 'patch-scene',
-        alt: 'Rogers 白色 PTFE 基板上严格左右对称的 2x2 同向凹槽馈电铜质微带贴片阵列与边沿镀金 SMA 接口实物渲染图',
+        alt: '90 度正俯视无畸变的 77 GHz 汽车防撞毫米波雷达白底 Rogers RO3003 PCB 实物图，展示左侧 3 列宽间距 TX、中部双排接地过孔墙、右侧 4 列密间距 RX 的实心渐变宽度串馈微带贴片阵及底部黑色 MMIC 芯片',
       },
       {
         role: '应用场景',
         figureCode: '图 7.B',
-        title: '典型应用：车载 77 GHz 毫米波雷达、北斗/GPS 导航与无人机共形蒙皮',
+        title: '典型应用场景：汽车 ADAS 标定工位前保险杠 77 GHz 毫米波防撞雷达实装调试',
         caption:
-          '微带贴片厚度通常不足波长 5%，可直接贴附于汽车保险杠内侧、无人机翼面或卫星太阳翼表面而不破坏气动外形，并能与射频前端芯片共板大规模低成本批量生产。',
-        kind: 'svg',
+          '现代汽车研发标定工位中，拆开前格栅可见紧凑掌心大小的黑色封装 77 GHz 毫米波雷达模块紧固于车头防撞梁中央调平支架上（近景工作台展示拆去黑色透波罩的压铸铝壳体与白底沉金 3T4R 实心串馈微带贴片阵实物及车规密封接插件），右侧立有标准金属三面角反射器标定靶，用于在真实车头构型下校验 AEB 自动紧急制动与 ACC 测角精度。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/radar77g_scene_adas_real_1796781119785.jpg',
         svgId: 'patch-scene',
-        alt: '车载 77GHz 毫米波防撞雷达与无人机共形贴片蒙皮应用场景示意图',
+        hasSchematicToggle: true,
+        alt: '现代汽车 ADAS 研发标定工位实景照片，工程师在车头防撞梁中央支架调校黑色封装 77 GHz 毫米波雷达，近景工作台展示开盖的掌心大小压铸铝壳与精确 3T4R 串馈微带贴片阵 PCB，右侧立有三面角反射器校准靶',
       },
     ],
     distinctive: {
-      band: 'L 频段至毫米波（1 – 100 GHz）',
-      gain: '单贴片 6 – 8 dBi；阵列 12 – 26 dBi',
-      polarization: '线极化 / 切角双馈圆极化',
-      signature: '以现代 PCB 光刻工艺把天线与馈网压缩进毫米级薄片，是唯一能与微波集成电路（MMIC）同板共形量产的平面辐射架构。',
+      band: '车载 24 GHz / 76–81 GHz 毫米波雷达（工业与通信覆盖 1–100 GHz）',
+      gain: '单串馈列 13 – 16 dBi；非对称 MIMO 虚拟合成高角分辨',
+      polarization: '垂直或 ±45° 斜线极化（抑制对向来车雷达互扰）',
+      signature: '以单层 PCB 光刻同步实现“串联贴片宽度切比雪夫加权”与“非对称收发 MIMO 虚拟大孔径”，是当今全球装车量最大的毫米波平面微带阵列典范。',
       strengths: [
-        '超低剖面、极轻质量、机械共形能力强，天然具备背向金属地屏蔽',
-        '凹槽馈电、切角圆极化与并行功分网络均可在一次光刻中高精度复现，一致性极佳',
+        '串馈梳状阵省去冗长并馈功分网损耗，调节各节贴片物理宽度即可无额外器件实现 −20 dB 以下俯仰低副瓣',
+        '3T4R / 4T4R 非对称收发阵把物理通道数乘积放大为 Nₜ × Nᵣ 虚拟阵元，大幅压缩 77 GHz 射频芯片与车头安装空间成本',
       ],
-      tradeoff: '薄高介电基板构成高 Q 谐振腔，固有相对带宽仅 2%–5%，且毫米波大阵列的微带馈线损耗与表面波损耗需严格管控。',
+      tradeoff: '串联馈电属行波/驻波谐振结构，频率变化会引起列内轻微俯仰波束斜视，且 77 GHz 下基板厚度公差与铜箔粗糙度损耗须严控在微米级。',
     },
   },
 
@@ -584,42 +787,42 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     sectionAnchor: '7.5',
     sectionRef: '§7.4 · §7.5',
     family: '平面终端与现代系统',
-    nameZh: '终端倒 F 天线（PIFA）与多频金属边框',
-    nameEn: 'Planar Inverted-F Antenna (PIFA) & Smartphone Rim',
-    readingGuide: '在下方 S7 终端前沿实验台调节净空区宽度与短路脚位置，观察为什么手机金属中框上必须留下几条黑色“注塑断点”。',
+    nameZh: '旗舰手机多频金属边框与倒 F（IFA / PIFA）天线',
+    nameEn: 'Flagship Smartphone Metal-Frame Bezel & Inverted-F (IFA/PIFA) Antenna',
+    readingGuide: '在下方 S7 终端前沿实验台调节净空区与短路脚位置，结合图中清晰可见的金属中框注塑断点与弹片馈点，理解现代旗舰手机如何把整圈金属边框变成多频辐射体。',
     plates: [
       {
         role: '实物渲染',
         figureCode: '图 7.C',
-        title: '智能手机分段金属中框、主板参考地与镀金 λ/4 倒 F 天线微距剖视',
+        title: '旗舰手机（华为 Mate 60/70 级工艺）CNC 金属边框断缝与倒 F（IFA）双弹片馈电拆机特写',
         caption:
-          '微距视角清晰呈现 CNC 铝合金边框上的黑色纳米注塑介质断点、绿色多层主板地平面，以及带垂直短路针、IPEX 微型同轴馈电口和多频枝节的镀金倒 F 平面辐射片。',
+          '拆去玻璃后盖后的现代旗舰手机转角微距视图：拉丝钛/铝合金弧面金属中框由两条齐平的深灰纳米注塑介质断缝精准切出独立转角辐射臂，机身内部呈规整净空腔体（无冗余金属横梁）；黑色射频副板边缘伸出两枚间距数毫米的镀金弹片直接压接在金属边框内壁——一枚负责接地短路（Short），相邻一枚经 0201 匹配网络与超细 IPEX 同轴线实施 50 Ω 馈电（Feed），与外圈金属边框清晰构成教科书级倒 F（IFA）边框天线。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_pifa_smartphone_1796729117439.jpg',
+        imageSrc: '/src/assets/images/mate70_frame_ifa_teardown_1796744800949.jpg',
         svgId: 'pifa-hardware',
-        alt: '旗舰智能手机分段金属边框、绿色 PCB 参考地与镀金倒 F 平面天线 PIFA 短路针微距实物渲染图',
+        alt: '华为 Mate 60 与 Mate 70 风格旗舰手机拆机转角微距实物渲染图，展示拉丝金属边框纳米注塑断缝及主板边缘一接地一馈电两枚镀金弹片压接金属框形成的清晰倒 F 天线结构',
       },
       {
         role: '应用场景',
         figureCode: '图 7.D',
-        title: '典型应用：5G 全面屏手机 4×4 MIMO 边框布局与智能手表低 SAR 通信',
+        title: '系统布局与机理：全金属中框 4×4 MIMO 分段复用、灵犀调谐与低 SAR 屏蔽',
         caption:
-          '全面屏挤压净空区至不足 1.5 mm，现代手机将中框分段开缝复用为多组解耦 PIFA/LDS 辐射体，依托背板金属屏蔽将朝向人体头部的电磁比吸收率（SAR）控制在安全限值之内。',
+          '全面屏时代天线净空区被压缩至不足 1.5 mm，旗舰机型将四周金属中框沿注塑断点划分为 6–10 根多频段独立/共享辐射臂，配合可调孔径调谐器（Aperture Tuner）实时补偿手握失谐，并借主板地平面屏蔽背向辐射以严控头部 SAR。',
         kind: 'svg',
         svgId: 'pifa-scene',
-        alt: '5G 全面屏手机金属边框多天线 MIMO 分集布局与人体头部低 SAR 辐射方向示意图',
+        alt: '5G 全面屏旗舰手机全金属边框多天线 MIMO 分集布局与人体头部低 SAR 屏蔽示意图',
       },
     ],
     distinctive: {
-      band: 'Sub-6 GHz / Wi-Fi / 蓝牙 / GNSS（0.7 – 6 GHz）',
-      gain: '−1 – +3 dBi（侧重全向覆盖与总辐射效率）',
-      polarization: '混合极化（适应手持任意姿态）',
-      signature: '用一道短路针将贴片谐振长度腰斩至 λ/4，并在主板接地层护航下兼顾极小净空体积、多频复合谐振与超低人体头部 SAR 值。',
+      band: '5G Sub-6 GHz / Wi-Fi 7 / 蓝牙 / 双频北斗 / 卫星通信（0.7 – 6 GHz）',
+      gain: '−1 – +3 dBi（以总辐射效率 TRP 与弱网全向覆盖为核心指标）',
+      polarization: '混合极化与空间/模式分集（适应横竖屏与单双手握持）',
+      signature: '化“金属屏蔽障碍”为“边框辐射主体”——用纳米注塑断缝切割 CNC 金属中框，借弹片馈点与接地短柱将其激励为多频倒 F / 缝隙天线，兼顾旗舰结构强度与极限净空通信效率。',
       strengths: [
-        '相比传统 λ/2 贴片面积缩小 50%，完美适配手机、耳机与智能手表极限堆叠空间',
-        '主板参考地天然阻挡背向辐射，显著降低贴耳通话时的脑部 SAR 吸收与手握失谐',
+        '将外露金属中框直接作为辐射枝节，在 1–2 mm 超窄净空内释放出最高辐射口径与 5G 4×4 MIMO 隔离度',
+        '配合主板参考地背向屏蔽与射频开关孔径调谐，同时压低人脑 SAR 吸收并抵抗手掌紧握引起的频率偏移',
       ],
-      tradeoff: '多根天线挤在数厘米边框内互耦剧烈，必须借助中和线、去耦网络或特征模分析（CMA）保障隔离度与包络相关系数（ECC < 0.1）。',
+      tradeoff: '金属边框上紧密排布 6–10 副天线极易产生强地电流互耦，需综合特征模分析（CMA）、中和线、解耦电容与智能天线切换算法确保包络相关系数 ECC < 0.1。',
     },
   },
 
@@ -631,40 +834,42 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     family: '平面终端与现代系统',
     nameZh: '5G 64T64R Massive MIMO 有源基站（AAU）',
     nameEn: '5G 64T64R Massive MIMO Active Antenna Unit',
-    readingGuide: '结合下方 D1 奇异值分解与 S1 MIMO 空间管道实验台，理解铁塔上一块白色 AAU 如何同时服务高楼与街道上的多路用户。',
+    readingGuide: '结合下方 D1 奇异值分解与 S1 MIMO 空间管道实验台，左看拆去天线罩后的 64 元 ±45° 双极化阵面真容，右看楼顶三扇区 AAU 如何向城市三维空间发射多用户窄波束。',
     plates: [
       {
-        role: '应用场景',
+        role: '结构剖视',
         figureCode: '图 8.A',
+        title: '内部阵列透视特写：紧凑竖立式商用 5G 3.5 GHz 64T64R 升起金属反射腔与 8×12 密排双极化阵面',
+        caption:
+          '移除白色玻璃钢天线罩后的商用 5G 3.5 GHz 64T64R AAU 实比例竖向整机（高约 80 cm、宽约 42 cm，与右图楼顶扇区天线真实比例一致）：一体成型铝合金反射背板起筋构成 8 道窄槽升起金属反射腔与列间隔离墙，槽内按约 0.5λ（~43 mm）半波长紧凑间距密排 8 列 × 12 行带顶部方形寄生引向片的宽带 ±45° 冲压金属双极化偶极子单元，紧贴背板之后为轻薄深色压铸铝散热鳍片与 64 路 T/R 有源模块。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/mimo_64t64r_compact_portrait_1796780121725.jpg',
+        svgId: 'mimo-scene',
+        alt: '通信实验室测试台上的紧凑竖立式商用 5G 3.5 GHz 64T64R Massive MIMO AAU 拆罩实景图，展示 8 道升起金属反射腔窄槽、0.5 波长密排的 8 列 12 行带寄生引向片宽带双极化偶极子单元与后部深色压铸散热壳体',
+      },
+      {
+        role: '应用场景',
+        figureCode: '图 8.B',
         title: '城市实景部署：高楼天台 5G 三扇区 64T64R Massive MIMO AAU 宏基站',
         caption:
-          '三面白色一体化有源天线单元（AAU）以 120° 扇区角架设于楼顶镀锌钢塔，内部高度集成 64 路收发信机、±45° 双极化振子阵面与光纤前传接口，俯瞰并覆盖整片高楼城区。',
+          '三面白色玻璃钢天线罩封装的一体化有源天线单元（AAU）以 120° 扇区角架设于楼顶钢塔，根据上行信道估计矩阵 H 实时计算三维预编码权值，同频同时隙向高楼室内、中层办公区与街道车联网终端发射互不串扰的 3D 窄波束。',
         kind: 'image',
         imageSrc: '/src/assets/images/antenna_mimo_tower_1796729117971.jpg',
         svgId: 'mimo-scene',
+        hasSchematicToggle: true,
         alt: '城市楼顶钢塔部署的三扇区白色 5G 64T64R Massive MIMO 有源天线单元 AAU 宏基站实景照片',
-      },
-      {
-        role: '结构剖视',
-        figureCode: '图 8.B',
-        title: '工作机理：水平与俯仰二维同步 3D 多用户波束赋形与空分复用',
-        caption:
-          'AAU 根据上行信道估计矩阵 H 实时计算预编码权值，在同频同时隙向高层室内、中层办公区与地面车联网终端独立发射互不串扰的 3D 窄波束，将单小区频谱效率提升 5–10 倍。',
-        kind: 'svg',
-        svgId: 'mimo-scene',
-        alt: '城市 5G 宏基站 Massive MIMO 三维多用户波束赋形覆盖高楼与街道场景示意图',
       },
     ],
     distinctive: {
       band: '5G n78 / n79 / 毫米波（3.5 GHz、4.9 GHz、28 GHz）',
       gain: '单单元 ~7 dBi；64T 赋形业务波束 24 – 26 dBi',
       polarization: '±45° 双极化正交分集',
-      signature: '将天线阵面、射频功放与数字波束赋形融为一体（AAU），把电磁波从“全向广播”升级为“面向每个用户的三维精准光束”。',
+      signature: '将 64 元 ±45° 双极化阵面、校准网络、射频功放与数字波束赋形集成于一体（AAU），把基站辐射从“平面扇区广播”升级为“面向每个用户的三维精准空分波束”。',
       strengths: [
-        '64 通道 ±45° 正交双极化充分挖掘空间自由度，多用户空分复用（MU-MIMO）令频谱效率暴涨 5–10 倍',
-        '俯仰角自适应三维覆盖彻底解决传统高楼“灯下黑”与高层导频干扰难题',
+        '64 通道 ±45° 正交双极化充分挖掘空间自由度，多用户空分复用（MU-MIMO）令单小区频谱效率提升 5–10 倍',
+        '列间隔离挡板与背板实时耦合校准链路保障幅相一致性，水平与俯仰二维三维赋形彻底消除高楼“灯下黑”',
       ],
-      tradeoff: '高密度数字基带与功放带来百瓦级功耗与自然散热挑战，且导频污染与通道幅相温漂要求实时自校准算法。',
+      tradeoff: '高密度数字基带与功放带来百瓦级功耗与自然散热重量挑战，且导频污染与大阵列近场球面波失配（XL-MIMO）需要更高阶信道估计算法。',
     },
   },
 
@@ -713,48 +918,281 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     },
   },
 
+  'prop-los-hsr': {
+    id: 'prop-los-hsr',
+    chapter: 9,
+    sectionAnchor: '9.2',
+    sectionRef: '§9.2 · §9.3',
+    family: '电波传播场景',
+    nameZh: '视距传播（LOS）：常规基站中继与高铁龙伯透镜球形基站',
+    nameEn: 'Line-of-Sight (LOS) Propagation: Macro Relay & HSR Luneburg Lens Base Station',
+    readingGuide: '结合下方 S2 地球曲率视距与 S3 第一菲涅耳区 0.6 r₁ 余隙实验台，对比常规扇区/微波中继与高铁沿线龙伯透镜窄波束如何高效掌控视距能量通道。',
+    specLabels: ['工作频段与体制', '典型视距范围', '典型天线与极化'],
+    plates: [
+      {
+        role: '应用场景',
+        figureCode: '图 9.A',
+        title: '常规视距（LOS）宏基站与点对点微波中继：第一菲涅耳椭球与地面双径反射',
+        caption:
+          '山脊铁塔顶部同时架设垂直 ±45° 双极化板状蜂窝基站天线与带防风罩的点对点微波抛物面中继天线。收发两塔之间并非“一条几何细线”，而是以半透明青色椭球标示的第一菲涅耳区（须保留 ≥ 0.6 r₁ 净空余隙避开山丘树冠）；同时可见一束浅金色地面反射波经平坦谷底公路折返至接收端，与直射波共同构成 §9.4 的双径干涉模型。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_los_base_station_1796781585552.jpg',
+        svgId: 'prop-los-scene',
+        hasSchematicToggle: true,
+        alt: '山脊通信铁塔板状基站天线与点对点微波抛物面中继视距传播场景，可视化第一菲涅耳区青色椭球余隙通道与谷底公路双径反射射线',
+      },
+      {
+        role: '应用场景',
+        figureCode: '图 9.B',
+        title: '高铁 5G 视距条状覆盖：龙伯透镜（Luneburg Lens）渐变折射率球形多波束基站',
+        caption:
+          '针对时速 350 km 高铁高架桥狭长条状走廊与车体金属玻璃高穿透损耗，沿线单管塔顶部署两只白色球形渐变折射率介质龙伯透镜天线（背侧贴合紧凑馈源阵列）。球透镜将电磁能量汇聚为沿高架铁路双向延伸的超远高增益窄笔形波束，单站纵向视距覆盖距离较传统板状扇区天线大幅延伸，显著减少高铁沿线建站密度与高频切换掉话。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_los_hsr_luneburg_1796781587766.jpg',
+        svgId: 'prop-los-scene',
+        hasSchematicToggle: true,
+        alt: '高铁高架桥旁单管塔顶安装两只白色球形龙伯透镜天线，沿铁路双向发射高增益蓝色窄笔形波束覆盖疾驰高速动车组的实景可视化图',
+      },
+    ],
+    distinctive: {
+      band: 'VHF / UHF / 5G Sub-6G / 微波中继（0.7 – 40 GHz）',
+      gain: '典型 1 – 50 km（受地球等效视距 d ≈ 4.12(√hₜ + √hᵣ) km 制约）',
+      polarization: '±45° 双极化板状阵 / 微波抛物面 / 龙伯球形多波束介质透镜',
+      signature: '以直射空间波为主导，链路通不通不仅看“肉眼是否可见”，更取决于是否保住第一菲涅耳椭球 0.6 r₁ 余隙以及天线波束形态是否贴合走廊几何。',
+      strengths: [
+        '频段宽、衰落平稳、传输速率最高，是蜂窝接入、高铁专网与微波干线回传的主力传播方式',
+        '高铁龙伯透镜借径向渐变折射率 n(r) = √(2−r²/R²) 实现无源多波束高增益聚焦，精准匹配狭长线状轨道并穿透车厢衰减',
+      ],
+      tradeoff: '严格受限于地球曲率与山体建筑遮挡；一旦距离超过破折点 dᵦ = 4hₜhᵣ/λ，直射与地面反相反射波相消导致损耗骤增至 d⁴ 规律。',
+    },
+  },
+
+  'prop-ground-wave': {
+    id: 'prop-ground-wave',
+    chapter: 9,
+    sectionAnchor: '9.5',
+    sectionRef: '§9.5',
+    family: '电波传播场景',
+    nameZh: '地波传播与高频地波超视距雷达（HFSWR）',
+    nameEn: 'Ground Surface-Wave Propagation & Coastal HFSWR Over-the-Horizon Radar',
+    readingGuide: '结合下方 D6 与 S7 诺顿地表面波衰减实验台，观察为何地波天线必须竖直架设（垂直极化）且沿海面高电导率传播最远。',
+    specLabels: ['工作频段与体制', '典型超视距范围', '天线布设与极化'],
+    plates: [
+      {
+        role: '应用场景',
+        figureCode: '图 9.C',
+        title: '海岸高频地波超视距雷达（HFSWR）：垂直单极子阵与贴海面曲率绕射可视化',
+        caption:
+          '海岸沙滩一线整齐竖立 10 根细长垂直单极子发射/接收阵列（底部铺设铜线径向地网以降低接地损耗）。激发的垂直极化高频地表面波（3–30 MHz）电场垂直于高电导率海水表面、不会被海面短路，因而紧贴地球弧面绕射弯曲前行；白色虚线标示直冲天空的光学视距边界，而在视距盲区之外的远洋，弯曲贴海面波前仍可清晰探测到地平线外货轮与超低空飞行器并返回回波。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_ground_wave_hfswr_1796781590167.jpg',
+        svgId: 'prop-ground-wave-scene',
+        alt: '海岸沙滩直线排布的 10 根垂直单极子高频地波雷达阵列与铜地网，青色垂直极化地表面波紧贴弯曲海面越过白色光学视距虚线探测远洋货轮与低空巡逻机的可视化图',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 9.D',
+        title: '传播机理剖视：为何地波必须采用垂直极化、波前前倾与中长波广播塔布设',
+        caption:
+          '左图对比极化边界条件：水平极化电场切向贴近导电大地/海水时迅速感应反向电流而被“短路”吞噬；垂直极化电场垂直表面并因有限电导率微微前倾，源源不断向海面耦合能量实现超视距绕射。右图对比中长波拉线垂直单极子广播塔（0.1–1.6 MHz，靠垂直塔身与埋地辐射地网全向覆盖陆地百公里）与海岸多单元垂直单极子地波雷达阵。',
+        kind: 'svg',
+        svgId: 'prop-ground-wave-scene',
+        alt: '地表面波垂直极化与水平极化在导电海面边界条件对比、波前前倾物理机理以及中长波拉线垂直发射塔与海岸地波雷达阵列对比图解',
+      },
+    ],
+    distinctive: {
+      band: '长波 / 中波 AM / 高频地波雷达（30 kHz – 30 MHz）',
+      gain: '海面 200 – 400 km（200 海里专属经济区全覆盖）；陆地 30 – 150 km',
+      polarization: '严格垂直极化（竖直单极子阵 / 垂直拉线铁塔 + 底部金属地网）',
+      signature: '紧贴导电大地与海水表面沿地球曲率绕射前行，无需依赖多变的电离层，全天候 24 小时穿透视距屏障监测地平线外舰船与低空目标。',
+      strengths: [
+        '海水高电导率（σ ≈ 4–5 S/m）使 3–10 MHz 垂直极化地波损耗极低，且天然克服超低空目标与海面隐身舰艇的常规微波雷达视距盲区',
+        '相位与幅度全天候极其稳定，不存在天波的电离层扰动与昼夜选频中断问题，是中波广播、航海授时（罗兰）与海防预警的基石',
+      ],
+      tradeoff: '频率越高表面波衰减越剧烈（f > 30 MHz 基本失效），且干燥陆地/山地电导率低导致衰耗远大于海面；受海浪布拉格散射强杂波影响，需数百米海岸大孔径阵与数字波束赋形提取目标多普勒。',
+    },
+  },
+
+  'prop-troposcatter': {
+    id: 'prop-troposcatter',
+    chapter: 10,
+    sectionAnchor: '10.1',
+    sectionRef: '§10.1',
+    family: '电波传播场景',
+    nameZh: '对流层散射超视距通信（Troposcatter · C 波段双分集抛物面）',
+    nameEn: 'Tropospheric Scatter (Troposcatter) Beyond-Line-of-Sight Communication',
+    readingGuide: '对比上方 S1 大气正常折射与蒸发波导：当没有波导且群山阻断视线时，高功率 C 波段抛物面窄波束照亮 2–4 km 高空湍流公共散射体，把微量前向散射波送达百公里之外。',
+    specLabels: ['工作频段与体制', '典型跨距与损耗', '天线形态与分集'],
+    plates: [
+      {
+        role: '应用场景',
+        figureCode: '图 10.A',
+        title: 'C 波段（4.4–5.0 GHz）双分集抛物面阵对流层散射跨山超视距通信实景',
+        caption:
+          '左侧高原机动站并排架设两副 3 米级高增益白底 C 波段抛物面反射面天线（空间双分集），以极低仰角（约 1°–3°）掠过巍峨山脊发射百瓦至千瓦级高功率窄波束；两束波在对流层 2–4 km 高度的湍流大气折射率不均匀区（公共散射体）发生微弱前向散射，仅极小比例能量折返降落至群山与地球曲率彻底遮挡的 150–250 km 外双抛物面接收站。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_troposcatter_cband_1796781594766.jpg',
+        svgId: 'prop-troposcatter-scene',
+        alt: 'C 波段 4.4 至 5.0 GHz 对流层散射通信场景可视化，左侧双分集白色抛物面天线掠过山脊照亮对流层湍流公共散射体，微弱前向散射波束跨越山脉抵达右侧视距受阻双抛物面接收站',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 10.B',
+        title: '传播机理剖视：公共散射体几何、散射角 θₛ、超巨额路径损耗与四重分集接收',
+        caption:
+          '左图给出对流层散射几何：收发窄波束切线交汇构成高空公共散射体 V，散射功率随散射角 θₛ 的高次幂急剧衰减，故必须贴地平线低仰角发射以压缩 θₛ；全程路径损耗高达 190–230 dB（散射效率极低），因此工程上强制组合“大口径高增益抛物面天线（35–48 dBi）+ 大功率功放 + 空间/极化/频率多重分集”对抗湍流引发的快瑞利衰落。',
+        kind: 'svg',
+        svgId: 'prop-troposcatter-scene',
+        alt: '对流层散射公共散射体几何、散射角与 190 至 230 dB 巨额路径损耗链路预算及双抛物面空间极化四重分集抗衰落原理剖视图',
+      },
+    ],
+    distinctive: {
+      band: '主力 C 波段 4.4–5.0 GHz（亦含 S 波段 2 GHz 与 5–8 GHz 战术频段）',
+      gain: '单跳 80 – 300 km（典型路径损耗 190 – 230 dB，散射效率极低）',
+      polarization: '大口径高增益抛物面反射面天线（1.8–4.5 m 机动 / 9–18 m 固定），双空间 + 双极化四重分集',
+      signature: '无需卫星中继、也不依赖易受太阳风暴干扰的电离层，直接利用低空对流层大气湍流介质完成 100–300 km 跨山跨海抗摧毁超视距宽带干线通信。',
+      strengths: [
+        '单跳直接跨越 100–300 km 高山、荒漠、海岛与战区盲区，时延远低于同步卫星且无星体被摧毁风险',
+        'C 波段 4.4–5.0 GHz 兼顾较高天线增益与适度湍流散射截面，配合双抛物面空间/极化分集与现代数字均衡可提供数十 Mbps 高可靠宽带链路',
+      ],
+      tradeoff: '仅极微量入射能量被湍流向前散射，传输效率极低（路径损耗比同距自由空间高出 60–90 dB），必须付出大口径抛物面天线、百瓦至千瓦级高功放与多重分集接收的沉重系统代价。',
+    },
+  },
+
+  'prop-skywave-hf': {
+    id: 'prop-skywave-hf',
+    chapter: 11,
+    sectionAnchor: '11.3',
+    sectionRef: '§11.3',
+    family: '电波传播场景',
+    nameZh: '短波天波传播与高频超视距探测（HF Skywave / OTH）',
+    nameEn: 'HF Shortwave Skywave Ionospheric Propagation & Over-the-Horizon Detection',
+    readingGuide: '先在图中看清短波拉线铁塔如何把水平极化线阵架高至高度 h 以控制低起飞仰角，再在下方 S3 RK4 射线追踪与 S4 选频台中实测 MUF、LUF 与寂静区。',
+    specLabels: ['工作频段与体制', '典型一跳/多跳距离', '天线布设与极化'],
+    plates: [
+      {
+        role: '应用场景',
+        figureCode: '图 11.A',
+        title: '短波（3–30 MHz）拉线架高水平线阵斜射电离层 F2 层与超视距舰船/飞机探测',
+        caption:
+          '开阔平地上耸立由斜向钢绞线拉线与混凝土地锚稳固的格构铁塔，将多单元水平极化宽带线阵（水平振子幕/对数周期线阵，带陶瓷绝缘子与双线馈线）悬挂于离地高度 h ≈ 0.5λ–1.0λ 处，借地面镜像反射精确塑形 10°–20° 低起飞仰角波束。金色短波波束斜射进入高空电离层 F2 层后平滑折射折返，越过中间宽阔寂静区（Skip Zone），照亮 1000–3000 km 地球弧度之外的远洋货轮与高空航行飞机，并将微弱回波经电离层反射回传。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_skywave_hf_oth_1796781596106.jpg',
+        svgId: 'prop-skywave-scene',
+        alt: '短波 3 至 30 MHz 拉线铁塔架高水平极化多线阵天线斜射高空电离层 F2 层折射，越过寂静区在弯曲地球远洋识别超视距货轮与高空飞机的空间传播可视化图',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 11.B',
+        title: '天线架设高度与电离层几何：水平阵拉线布局、仰角 Δ 调控、寂静区与 MUF',
+        caption:
+          '短波天波天线的“架设高度 h”直接决定你能打多远：水平极化天线与大地镜像反相叠加，主波束起飞仰角满足 sin Δ ≈ λ/(4h)——架高 h ≈ 0.75λ–1λ（15–30 m）压低仰角专打 2000–3500 km 洲际远程一跳；架低 h ≈ 0.25λ 则高仰角直打头顶（NVIS）消除近区寂静区。右图给出电离层 F2 层折射、寂静区边界 Dskip 与临界频率 MUF = fc sec φ₀ 几何关系。',
+        kind: 'svg',
+        svgId: 'prop-skywave-scene',
+        alt: '短波水平极化线天线拉线架设高度 h 控制起飞仰角 Δ 的地面镜像波瓣原理及电离层 F2 层单跳折射、寂静区与超视距目标探测几何剖面图',
+      },
+    ],
+    distinctive: {
+      band: '短波 HF 频段（3 – 30 MHz，波长 λ = 10 – 100 m）',
+      gain: '单跳 500 – 3 500 km；多跳可达全球 10 000+ km 跨洋通信与预警',
+      polarization: '以水平极化架高线阵为主（水平偶极子/菱形/对数周期/幕形阵，配拉线铁塔与陶瓷绝缘子；入电离层后因地磁场旋为椭圆极化）',
+      signature: '借高空电离层这面“天然球面折射镜”实现数千公里单跳超视距通信与舰机探测，架设高度 h 与工作频率选频（LUF < f < MUF）共同决定落点与寂静区。',
+      strengths: [
+        '无需中继站与卫星即可实现跨大洲、跨大洋远程通联与 1000–3000 km 超视距舰船/战机早期预警（OTH-B 雷达）',
+        '水平极化线阵在大地反射效率高且架高至 0.5λ–1.0λ 时极易形成低仰角强波瓣，适合拉线铁塔在广袤平地低成本部署大口径阵面',
+      ],
+      tradeoff: '电离层受昼夜、季节与太阳黑子剧烈起伏，必须实时垂直/斜向探测选频（高于 MUF 穿透太空，低于 LUF 被 D 层吸收）；存在数百公里近距寂静区与多径法拉第衰落。',
+    },
+  },
+
+  'prop-urban-multipath': {
+    id: 'prop-urban-multipath',
+    chapter: 12,
+    sectionAnchor: '12.2',
+    sectionRef: '§12.1 · §12.2',
+    family: '电波传播场景',
+    nameZh: '城市复杂移动无线信道：多径反射、绕射与散射汇聚',
+    nameEn: 'Urban Mobile Multipath Channel: Direct, Specular Reflection, Diffraction & Scattering',
+    readingGuide: '观察图中楼顶板状扇区基站发出的青/橙/绿/紫四类传播路径如何同时抵达街头车辆与手机，再到下方 S2 随机相量实验台亲眼见证移动 λ/2 引发 20 dB 深衰落。',
+    specLabels: ['工作频段与体制', '典型小区半径', '基站/终端天线'],
+    plates: [
+      {
+        role: '应用场景',
+        figureCode: '图 12.A',
+        title: '现代都市峡谷 4G/5G 宏基站多径传播空间分布：直射、幕墙反射、屋顶绕射与街道散射',
+        caption:
+          '左上楼顶抱杆架设机械/电下倾的白色 ±45° 双极化板状扇区基站天线，向繁华城市峡谷街道辐射：青色半透明路径为掠过楼角的主直射/微阴影径，暖橙色为经高楼玻璃幕墙多次镜面反射的强多径，翠绿色为翻越建筑屋顶棱边的刃形绕射径，浅紫色为经行道树与路灯杆散射的弥散分量。多路不同时延与相位的电波在行驶轿车与行人手机处叠加干涉，构成移动通信的瑞利/莱斯衰落与时延扩展根源。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/prop_urban_multipath_1796781596255.jpg',
+        svgId: 'prop-multipath-scene',
+        alt: '阳光明媚的现代都市峡谷中，楼顶白色定向板状扇区基站向行驶轿车与行人手机发射直射、玻璃幕墙反射、屋顶绕射及树木散射四类彩色可视化多径波束的场景图',
+      },
+      {
+        role: '结构剖视',
+        figureCode: '图 12.B',
+        title: '信道统计机理：随机相量叠加（半波长深衰落）、功率时延谱（PDP）与双弥散对偶',
+        caption:
+          '左图将街道上四面八方到达的多径拆解为复平面随机相量求和：无直射时落点服从瑞利分布，终端仅移动 λ/2（3.5 GHz 仅 4.3 cm）即可滑入 −20 dB 相消深谷；右图展示多径到达时间差刻画出的功率时延谱（均方根时延扩展 τrms），经傅里叶对偶决定频域相干带宽 Bc 与 OFDM 循环前缀（CP）长度。',
+        kind: 'svg',
+        svgId: 'prop-multipath-scene',
+        alt: '城市多径随机相量叠加引起半波长 20 dB 深衰落、瑞利与莱斯包络分布以及功率时延谱与频域相干带宽傅里叶对偶原理图解',
+      },
+    ],
+    distinctive: {
+      band: '4G LTE / 5G Sub-6 GHz / 车联网 C-V2X（700 MHz – 6 GHz）',
+      gain: '城市宏站 0.3 – 3 km（密集市区微站 100 – 300 m）',
+      polarization: '楼顶下倾 ±45° 双极化定向扇区板状阵 / AAU ↔ 手机全向金属边框 MIMO / 车顶鲨鱼鳍',
+      signature: '没有单一干净的射线——接收场是直射、建筑反射、屋顶绕射与植被散射相干叠加的统计随机场，既带来 20 dB 深衰落陷阱，也孕育了 MIMO 空间复用的丰富自由度。',
+      strengths: [
+        '高楼林立形成的丰富多径散射环境反而降低了信道矩阵 H 的相关性，使第 8 章 64T64R Massive MIMO 能够稳定并行传输多路独立数据流',
+        '结合下倾定向板状天线控区、OFDM 循环前缀抗时延扩展、交织编码与多天线分集，在非视距（NLOS）城市峡谷内仍可保障百兆至千兆移动速率',
+      ],
+      tradeoff: '无视距路径下快衰落深达 20–30 dB、高速移动诱发多普勒频移扩展（相干时间 Tc 缩短），须在链路预算中预留 10–20 dB 阴影与快衰落余量，或借助 §12.5 毫米波 RIS 绕开遮挡。',
+    },
+  },
+
   'ris-metasurface': {
     id: 'ris-metasurface',
     chapter: 12,
     sectionAnchor: '12.5',
     sectionRef: '§12.5',
     family: '平面终端与现代系统',
-    nameZh: '可重构智能电磁超表面（RIS）',
-    nameEn: 'Reconfigurable Intelligent Surface (RIS / Programmable Metasurface)',
-    readingGuide: '结合下方 S7 毫米波与 RIS 级联链路实验台，对比 1-bit / 2-bit PIN 量化损耗，验证乘积路径律 (A / 4πd₁d₂)² 何时能打通拐角盲区。',
+    nameZh: '变容二极管动态超表面天线（MSA）与智能超表面（RIS）',
+    nameEn: 'Varactor-Loaded Dynamic Metasurface Antenna (Echodyne / Kymeta Style) & RIS',
+    readingGuide: '结合下方 S7 毫米波与超表面级联实验台，理解新一代变容二极管加载的波导馈电动态超表面（如 Echodyne MESA / Kymeta 架构）如何以零移相器实现连续全息电扫与无线环境重构。',
     plates: [
       {
         role: '实物渲染',
-        figureCode: '图 12.A',
-        title: '12×12 PIN 二极管可编程电磁超表面（RIS）阵列与偏置控制排线',
+        figureCode: '图 12.C',
+        title: '新一代微米级变容二极管加载波导动态超表面天线（Echodyne / Kymeta 架构）特写',
         caption:
-          '深绿低损耗高频微波基板上规则排布 144 个亚波长镀金开槽铜贴片超原子单元，每个单元中央均精准焊接一颗贴片 PIN 二极管，通过底部多芯偏置排线连接 FPGA 实时独立切换各单元反射相位（0° / 180° 或多比特步进）。',
+          '仅约 10 mm 厚的 CNC 缎面铝平面波导馈电腔体由侧边单只黄铜 2.92mm/SMA 接口馈入导行参考波，另一侧开槽引出琥珀色 Kapton 柔性偏压排线（FPC）；顶部镜面平整的白色 Rogers 高频介质口径上精密蚀刻 16×16 亚波长镀金互补电谐振超材料缝隙（cELC），每道缝隙电容微隙处桥接的是亚毫米/微米级倒装裸片硅/砷化镓变容二极管结（仅呈极细微银色半导体微点，绝无笨重黑塑封装），施加连续模拟反偏压 Vbias 即可无移相器合成全息漏波电扫波束。',
         kind: 'image',
-        imageSrc: '/src/assets/images/ris_metasurface_array_1796733939827.jpg',
+        imageSrc: '/src/assets/images/msa_micron_varactor_1796778267607.jpg',
         svgId: 'ris-scene',
-        alt: '12x12 PIN 二极管可编程智能反射超表面 RIS 微波板卡、镀金超原子网格与偏置控制排线实物渲染图',
+        alt: '新一代 Echodyne MESA 与 Kymeta 风格波导馈电动态超表面天线微距实物渲染图，展示薄型铝波导腔体、侧边黄铜 SMA 接口、琥珀色 FPC 偏压排线以及平整镀金亚波长 cELC 超材料口径上的微米级变容二极管半导体结',
       },
       {
         role: '应用场景',
-        figureCode: '图 12.B',
-        title: '典型应用：6G 毫米波建筑拐角非视距（NLOS）补盲与广义斯涅耳异常反射',
+        figureCode: '图 12.D',
+        title: '物理机理与前沿应用：变容连续全息漏波电扫（卫星/反无人机雷达）与 6G RIS 补盲',
         caption:
-          '无需射频功放、混频器或昂贵光纤回传，仅靠毫瓦级偏置控制沿面板施加线性相位梯度 ∂Φ/∂x，即可打破“反射角等于入射角”的经典定式，把被高楼遮挡的 28 GHz 毫米波精准折射绕过街角送达盲区终端。',
+          '与传统 AESA 为每个单元配备昂贵 T/R 移相器不同，动态超表面（DMA/MSA）仅靠单路波导馈电 + 低功耗变容二极管矩阵连续调制表面阻抗实现全息波束扫描（广泛用于 Kymeta 动中通平板星载终端与 Echodyne 低成本相控雷达）；将同一可调变容超表面贴装于建筑立面，即化身为连续相位无源 RIS，打通 6G 毫米波拐角盲区。',
         kind: 'svg',
         svgId: 'ris-scene',
-        alt: '可重构智能超表面 RIS 广义斯涅耳定律相位调控与 6G 城市拐角毫米波 NLOS 补盲应用场景示意图',
+        alt: '新一代变容二极管动态超表面波导全息漏波电扫原理及星地动中通、反无人机雷达与 6G 拐角 RIS 补盲应用场景示意图',
       },
     ],
     distinctive: {
-      band: '5G/6G Sub-6 GHz · 28 GHz 毫米波 · 太赫兹',
-      gain: '级联阵列增益随单元数呈 N² 增长（受 1-bit 3.92 dB / 2-bit 0.91 dB 量化损耗制约）',
-      polarization: '单/双线极化或可重构极化转换',
-      signature: '把“被动随机的无线传播环境”转变为“软件可编程的电磁反射面”，以极低功耗和零射频链路开销改写城市毫米波盲区覆盖范式。',
+      band: 'X / Ku / Ka / 28 GHz 毫米波（8 – 40 GHz）',
+      gain: '主动波导馈电 MSA 20 – 35 dBi；无源立面 RIS 遵循级联乘积律 N²',
+      polarization: '单/双线极化、电控圆极化与全息多波束重构',
+      signature: '以“亚波长 cELC 谐振缝 + 连续可调变容二极管矩阵”取代成百上千颗昂贵 T/R 移相芯片，将有源相控阵的电子扫描与 6G 智能传播环境重构压进一块轻薄低功耗平板之中。',
       strengths: [
-        '免除昂贵的射频功放、ADC/DAC 与有源中继热噪声放大，整板静态功耗低至瓦级且可贴附建筑玻璃幕墙',
-        '支持 1-bit / 2-bit 实时数字编码，微秒级重塑反射波束指向以跟踪移动盲区用户',
+        '反偏变容二极管几乎无直流导通电流，整面数百上千单元的偏压调谐功耗低至毫瓦/瓦级，比同口径 AESA 成本与重量骤降一个量级',
+        '相比 1-bit PIN 开关（固有 3.92 dB 量化损耗与镜像栅瓣），变容二极管提供连续模拟相位调谐，显著压低副瓣并支持精细波束指向与全息多波束',
       ],
-      tradeoff: '无源反射服从双程“乘积路径衰减” (A / 4πd₁d₂)²，须布设于靠近发射端或接收端一侧并具备足够物理面积（接近第一菲涅耳区 r₁²）才能兑现显著增益。',
+      tradeoff: '变容二极管在高频毫米波下的串联寄生电阻 Rₛ 与谐振型超原子窄带特性会引入一定插损和瞬时带宽制约，且大温差下需闭环校准偏压-电容漂移；用于无源 RIS 时仍须服从 (A / 4πd₁d₂)² 乘积路径衰减律。',
     },
   },
 };
@@ -766,6 +1204,7 @@ export const ANTENNA_FAMILIES = [
   '线天线与宽带阵',
   '相控阵与口径天线',
   '平面终端与现代系统',
+  '电波传播场景',
 ] as const;
 
 export function getAntennasByChapter(chapter: number): AntennaShowcaseEntry[] {

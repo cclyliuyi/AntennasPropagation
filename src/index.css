@@ -3958,7 +3958,80 @@ footer.end {
   background: var(--c-panel);
   border: 1px solid var(--c-rule2);
   border-radius: var(--r-card);
-  padding: 12px;
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pub-cover-sheet {
+  border: 1px solid var(--c-rule);
+  background: var(--c-panel);
+  overflow: hidden;
+}
+
+.pub-cover-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 16px;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--c-ink3);
+}
+
+.pub-cover-bar-top {
+  border-bottom: 1px solid var(--c-rule);
+}
+
+.pub-cover-bar-bottom {
+  border-top: 1px solid var(--c-rule);
+  color: var(--c-ink2);
+  letter-spacing: 0.02em;
+}
+
+.pub-cover-bar em {
+  font-family: var(--f-serif);
+  font-style: italic;
+}
+
+.pub-cover-bar sub,
+.pub-cover-bar sup {
+  font-size: 0.74em;
+  line-height: 0;
+}
+
+.pub-cover-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--c-panel);
+  overflow: hidden;
+}
+
+.pub-cover-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  filter: brightness(1.065) contrast(1.06) saturate(1.05);
+  mix-blend-mode: multiply;
+}
+
+[data-theme="dark"] .pub-cover-stage {
+  background: #f4f1ea;
+}
+
+[data-theme="dark"] .pub-cover-art {
+  filter: brightness(1.05) contrast(1.05) saturate(1.04);
+}
+
+.pub-cover-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .pub-cover-svg {

@@ -54,6 +54,7 @@ import { KnowledgeGraph } from '../components/KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 
 const STORAGE_KEY = 'em_ch01_progress_v1';
 
@@ -647,6 +648,10 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
           <p>
             调节下方覆盖 <span className="num">3 kHz</span> 至 <span className="num">3 THz</span> 的三层频谱标尺，或直接选取典型工程实例，观察导线物理尺寸与工作波长之间的对应关系。
           </p>
+
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="ch01-electrical-scale" />
+          </div>
 
           {/* Sandbox S1 */}
           <div className="wide">

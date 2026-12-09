@@ -263,7 +263,7 @@ export function S0AtmoHero({
                   对流雨胞 (R = {rainRateMmH} mm/h)
                 </text>
                 <text x={gx + 294} y={yIsotherm + 37} fontSize="10.5" fill="var(--c-ink3)">
-                  有效路径 L_E = {metrics.leKm.toFixed(2)} km (几何 {metrics.lsKm.toFixed(2)} km)
+                  有效路径 L<tspan dy="2.5" fontSize="7.5">E</tspan><tspan dy="-2.5"> = {metrics.leKm.toFixed(2)} km (几何 {metrics.lsKm.toFixed(2)} km)</tspan>
                 </text>
               </g>
             )}
@@ -278,7 +278,7 @@ export function S0AtmoHero({
               strokeWidth="1"
             />
             <text x={gx + 320} y={yCloudTop + 14} fontSize="11" fill="var(--c-ink2)">
-              云层 (M_c = 0.5 g/m³, 1 km)
+              云层 (M<tspan dy="2.5" fontSize="7.5">c</tspan><tspan dy="-2.5"> = 0.5 g/m³, 1 km)</tspan>
             </text>
 
             {/* 0°C Isotherm dashed line */}
@@ -292,7 +292,7 @@ export function S0AtmoHero({
               strokeDasharray="6 4"
             />
             <text x={W - 14} y={yIsotherm - 6} textAnchor="end" fontSize="10.5" fill="var(--c-geom)" fontWeight="600">
-              零度层 h₀ = 4.5 km（上方为冰晶，雨顶 h_R = {metrics.hRKm.toFixed(2)} km）
+              零度层 h₀ = 4.5 km（上方为冰晶，雨顶 h<tspan dy="2.5" fontSize="7.5">R</tspan><tspan dy="-2.5"> = {metrics.hRKm.toFixed(2)} km）</tspan>
             </text>
 
             {/* Upper atmosphere / orbital arc */}
@@ -370,7 +370,7 @@ export function S0AtmoHero({
               strokeWidth="1.5"
             />
             <text x={gx + 48} y={gy - 10} fontSize="11.5" fill="var(--c-geom)" fontWeight="600" className="num">
-              θ_e = {elDeg.toFixed(1)}°
+              θ<tspan dy="2.5" fontSize="8">e</tspan><tspan dy="-2.5"> = {elDeg.toFixed(1)}°</tspan>
             </text>
 
             {/* Ground surface & flat-panel terminal */}
@@ -411,13 +411,13 @@ export function S0AtmoHero({
         >
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--c-ink3)', lineHeight: 1.4 }}>
-              斜路径实时总衰减 ({freqGhz} GHz, θ_e = {elDeg.toFixed(1)}°)
+              斜路径实时总衰减 ({freqGhz} GHz, θₑ = {elDeg.toFixed(1)}°)
             </div>
             <div className="num" style={{ fontSize: 26, fontWeight: 700, color: 'var(--c-amp)', lineHeight: 1.2, marginTop: 4 }}>
               {metrics.totalDb.toFixed(2)} <span style={{ fontSize: 13, fontWeight: 500 }}>dB</span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--c-ink3)', marginTop: 3, lineHeight: 1.4 }}>
-              透过率 {(metrics.tTop * 100).toFixed(metrics.tTop < 0.01 ? 3 : 1)}% · 示意阵雨 R_0.01={rainRateMmH} mm/h (p=0.01%)
+              透过率 {(metrics.tTop * 100).toFixed(metrics.tTop < 0.01 ? 3 : 1)}% · 示意阵雨 R₀.₀₁ = {rainRateMmH} mm/h (p = 0.01%)
             </div>
 
             {/* 3-segment stacked bar */}
@@ -468,7 +468,7 @@ export function S0AtmoHero({
           <div style={{ borderTop: '1px solid var(--c-rule)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label style={{ fontSize: 11.5, color: 'var(--c-ink2)', display: 'flex', flexDirection: 'column', gap: 3 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>手动仰角 θ_e</span>
+                <span>手动仰角 θₑ</span>
                 <span className="num">{elDeg.toFixed(1)}°</span>
               </div>
               <input

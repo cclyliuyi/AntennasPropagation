@@ -1137,8 +1137,14 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <S7LpdaScanner state={s7} onChange={(p) => setS7((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
 
             <p style={{ marginTop: 18 }}>
+              除了离散的等比振子列（LPDA），拉姆齐（Rumsey）在 1957 年提出更深刻的<strong>非频变角度原理</strong>：若天线几何形状完全仅由角度定义（不含绝对特征长度），则其电性能理论上与频率无关。由此诞生的<strong>阿基米德螺旋天线</strong>与<strong>等角（对数）螺旋天线</strong>可在 <b>10:1</b> 以上超宽频带内输出纯圆极化波束，是宽带电子侦察与多频卫星导航的核心宽带线天线。
+            </p>
+
+            <AntennaShowcasePlate antennaId="planar-spiral" />
+
+            <p style={{ marginTop: 18 }}>
               再看带宽的另一端：当手机、物联网传感器、遥控器将天线严格限制在远小于波长的有限空间（ka &lt; 1）内，我们能靠绝妙的弯折或匹配网络突破带宽限制吗？
-              在下方 <b>S8</b> 中拖动电尺寸 ka 和辐射效率 η_rad，正面撞一撞麦克斯韦方程立下的硬墙——<b>Chu–McLean 物理极限</b>。
+              在下方 <b>S8</b> 中拖动电尺寸 <Formula tex="ka" /> 和辐射效率 <Formula tex="\eta_{\mathrm{rad}}" />，正面撞一撞麦克斯韦方程立下的硬墙——<b>Chu–McLean 物理极限</b>。
             </p>
 
             {/* Structure FIRST: S8 */}

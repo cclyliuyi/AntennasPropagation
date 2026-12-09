@@ -1143,7 +1143,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           <h3 style={{ marginTop: 28 }}>拓展衔接：WR-90 波导宽边纵缝阵（从连续口径回到离散阵列）</h3>
           <p>
-            在矩形波导宽边上每隔半个波导波长（<Formula tex="d = \lambda_{g0}/2" />，WR-90 @ 10 GHz 为 <span className="num">19.85 mm</span>）开一道纵缝，并用左右交替偏置补偿导内 <span className="num">180°</span> 反相，就能在中心频 <span className="num">10 GHz</span> 形成笔直的边射波束。一旦工作频率偏离 <Formula tex="f_0" />，波导色散改变 <Formula tex="\lambda_g" />，相邻缝隙出现线性相位差——由 6.2 节傅里叶频移定理立刻预言：波束自动左右偏转（<strong>频扫 / 波束斜视</strong>）。
+            在矩形波导宽边上每隔半个波导波长（<Formula tex="d = \lambda_{g0}/2" />，WR-90 @ 10 GHz 为 <span className="num">19.85 mm</span>）开一道平行纵缝：由于波导宽壁中轴线上横向壁电流为零、严禁开缝，纵缝必须<strong>绕中轴线左右交替偏置（<Formula tex="\pm x_n" />）</strong>以抵消导内 <span className="num">180°</span> 反相，且通过调控各缝偏心量 <Formula tex="|x_n|" />（等效电导 <Formula tex="g_n \propto \sin^2(\pi x_n / a)" />，中间偏置大、两端偏置小）直接完成泰勒低副瓣幅度加权。一旦工作频率偏离 <Formula tex="f_0" />，波导色散改变 <Formula tex="\lambda_g" />，由 6.2 节傅里叶频移定理立刻预言：波束自动左右偏转（<strong>频扫 / 波束斜视</strong>）。
           </p>
 
           {/* 实物与应用场景图版：§6.5 WR-90 波导宽边纵缝阵 */}
@@ -1154,6 +1154,16 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* S7 Slot Waveguide */}
           <div className="wide">
             <S7SlotWaveguide state={s7} onChange={(p) => setS7((prev) => ({ ...prev, ...p }))} />
+          </div>
+
+          <h3 style={{ marginTop: 28 }}>前沿演进：空间馈电平面阵——反射阵（Reflectarray）与透射阵（Transmitarray）</h3>
+          <p>
+            如果既想要抛物面的<strong>极低损耗空间馈电</strong>（免去毫米波高损微带功分网），又想要微带阵列的<strong>超薄平面可折叠印刷口径</strong>与电控扫束潜力，将两者杂交便诞生了<strong>平面反射阵</strong>与<strong>平面透射阵</strong>：前者用平面 PCB 上变尺寸微带贴片逐点补偿馈源到各单元的球面波程差（反射聚焦），后者用多层耦合贴片/缝隙超透镜在透射侧直接完成相位准直，彻底消除馈源与撑杆遮挡。
+          </p>
+
+          {/* 实物与应用场景图版：§6.5 平面反射阵与透射阵 */}
+          <div className="wide">
+            <AntennaShowcasePlate antennaId="reflectarray-transmitarray" />
           </div>
 
           {/* Misconception M7 */}

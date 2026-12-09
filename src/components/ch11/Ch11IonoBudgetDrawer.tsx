@@ -1,5 +1,6 @@
 import { X, Radio, RotateCcw } from 'lucide-react';
 import { MathProse } from '../RichText.tsx';
+import { loadGlobalLinkBudget } from '../../utils/globalLinkBudgetBus.ts';
 
 export interface Ch11BudgetEntry {
   source: string;
@@ -20,10 +21,12 @@ interface Ch11IonoBudgetDrawerProps {
 export function Ch11IonoBudgetDrawer({ open, onClose, entry, onClear }: Ch11IonoBudgetDrawerProps) {
   if (!open) return null;
 
-  const ch09GroundDb = 0.0;
-  const ch10AtmoDb = entry?.part === 'faraday' ? 0.15 : 0.0;
+  const bus = loadGlobalLinkBudget();
+  const ch09GroundDb = bus.ground ? Math.max(0, -bus.ground.deltaDb) : 0.0;
+  const ch10AtmoDb = bus.atmo ? bus.atmo.totalLossDb : entry?.part === 'faraday' ? 0.15 : 0.0;
   const ch11IonoDb = entry ? entry.lossDb : 0;
-  const totalExtraDb = ch09GroundDb + ch10AtmoDb + ch11IonoDb;
+  const ch12FadingDb = bus.fading ? bus.fading.totalLossDb : 0;
+  const totalExtraDb = ch09GroundDb + ch10AtmoDb + ch11IonoDb + ch12FadingDb;
 
   return (
     <MathProse>
@@ -52,17 +55,25 @@ export function Ch11IonoBudgetDrawer({ open, onClose, entry, onClear }: Ch11Iono
       </div>
       <div className="card-b" style={{ display: 'grid', gap: 12 }}>
         <div style={{ fontSize: 12.5, color: 'var(--c-ink2)', lineHeight: '20px' }}>
-          第 9–12 章共享一条传播链路预定量核算本。在 S4（D 层吸收）或 S5（法拉第极化失配）点击“写入链路预算”，将实时填入本章 <code>iono</code> 槽位。
+          第 9–12 章共享一条实时同步的跨章链路预算总线。在 S4（D 层吸收）或 S5（法拉第极化失配）点击“写入链路预算”，将实时填入本章 <code>iono</code> 槽位并同步至第 12 章总成。
         </div>
 
         <div style={{ display: 'grid', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 6, background: 'var(--c-sunk)', fontSize: 12.5 }}>
-            <span style={{ color: 'var(--c-ink2)' }}>第 9 章 · 地面与遮挡槽位</span>
-            <span className="num" style={{ color: 'var(--c-ink3)' }}>{ch09GroundDb.toFixed(2)} dB</span>
+            <span style={{ color: 'var(--c-ink2)' }}>
+              第 9 章 · 地面与遮挡槽位{bus.ground ? `（${bus.ground.source}）` : ''}
+            </span>
+            <span className="num" style={{ color: bus.ground ? 'var(--c-ink)' : 'var(--c-ink3)' }}>
+              {bus.ground ? `−${ch09GroundDb.toFixed(2)} dB` : '未写入'}
+            </span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 6, background: 'var(--c-sunk)', fontSize: 12.5 }}>
-            <span style={{ color: 'var(--c-ink2)' }}>第 10 章 · 大气与雨槽位</span>
-            <span className="num" style={{ color: 'var(--c-ink3)' }}>{ch10AtmoDb.toFixed(2)} dB</span>
+            <span style={{ color: 'var(--c-ink2)' }}>
+              第 10 章 · 大气与雨槽位{bus.atmo ? `（${bus.atmo.source}）` : ''}
+            </span>
+            <span className="num" style={{ color: bus.atmo ? 'var(--c-ink)' : 'var(--c-ink3)' }}>
+              {bus.atmo ? `−${ch10AtmoDb.toFixed(2)} dB` : `${ch10AtmoDb.toFixed(2)} dB`}
+            </span>
           </div>
           <div
             style={{
@@ -92,9 +103,13 @@ export function Ch11IonoBudgetDrawer({ open, onClose, entry, onClear }: Ch11Iono
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 6, background: 'var(--c-sunk)', fontSize: 12.5, opacity: 0.6 }}>
-            <span style={{ color: 'var(--c-ink3)' }}>第 12 章 · 多径衰落余量（待接入）</span>
-            <span className="num" style={{ color: 'var(--c-ink3)' }}>— dB</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 6, background: 'var(--c-sunk)', fontSize: 12.5, opacity: bus.fading ? 1 : 0.65 }}>
+            <span style={{ color: bus.fading ? 'var(--c-ink2)' : 'var(--c-ink3)' }}>
+              第 12 章 · 多径衰落余量{bus.fading ? `（${bus.fading.source}）` : '（待接入）'}
+            </span>
+            <span className="num" style={{ color: bus.fading ? 'var(--c-ink)' : 'var(--c-ink3)' }}>
+              {bus.fading ? `−${ch12FadingDb.toFixed(2)} dB` : '— dB'}
+            </span>
           </div>
         </div>
 

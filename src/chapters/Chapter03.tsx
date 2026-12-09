@@ -58,6 +58,7 @@ import { PatternReader } from '../components/ch03/PatternReader.tsx';
 import { S2SolidAngleIntegrator } from '../components/ch03/S2SolidAngleIntegrator.tsx';
 import { S3EfficiencyWaterfall } from '../components/ch03/S3EfficiencyWaterfall.tsx';
 import { PolarizationViewer } from '../components/ch03/PolarizationViewer.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { SmithS11 } from '../components/ch03/SmithS11.tsx';
 import { S6ApertureNoise } from '../components/ch03/S6ApertureNoise.tsx';
 import { LinkBudgetWaterfall } from '../components/ch03/LinkBudgetWaterfall.tsx';
@@ -744,6 +745,10 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
               spec={CH03_DERIVATIONS.D4}
               onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
             />
+
+            <div style={{ margin: '18px 0' }}>
+              <AntennaShowcasePlate antennaId="ch03-vna-metrics" />
+            </div>
 
             <div id="sbx-S5" style={{ margin: '16px 0' }}>
               <SmithS11 externalPreset={s5Preset} />

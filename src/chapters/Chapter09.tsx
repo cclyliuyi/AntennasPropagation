@@ -33,6 +33,7 @@ import {
 } from '../data/ch09Data.ts';
 import { Formula } from '../components/Formula.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import {
   GateCard,
@@ -45,6 +46,11 @@ import {
   LinkBudgetDrawer,
   type GroundBudgetSlot,
 } from '../components/ch09/LinkBudgetWaterfall.tsx';
+import {
+  clearLinkBudgetSlot,
+  loadGlobalLinkBudget,
+  publishLinkBudgetSlot,
+} from '../utils/globalLinkBudgetBus.ts';
 import { S0HeroWavefield } from '../components/ch09/S0HeroWavefield.tsx';
 import { S1MechanismPanorama } from '../components/ch09/S1MechanismPanorama.tsx';
 import { S2CurvatureHorizon, type S2ExternalPreset } from '../components/ch09/S2CurvatureHorizon.tsx';
@@ -116,7 +122,21 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
   const [activeSec, setActiveSec] = useState<string>('s9-0');
   const [kernelOpen, setKernelOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
-  const [budgetSlot, setBudgetSlot] = useState<GroundBudgetSlot>(INITIAL_GROUND_SLOT);
+  const [budgetSlot, setBudgetSlot] = useState<GroundBudgetSlot>(() => {
+    const saved = loadGlobalLinkBudget().ground;
+    if (!saved) return INITIAL_GROUND_SLOT;
+    const sb = saved.source.startsWith('ch09.')
+      ? (saved.source.slice(5) as GroundBudgetSlot['sourceSandbox'])
+      : null;
+    return {
+      ...INITIAL_GROUND_SLOT,
+      deltaDb: saved.deltaDb,
+      label: saved.label,
+      modelName: saved.label,
+      sourceSandbox: sb === 'S3' || sb === 'S5' || sb === 'S6' || sb === 'W' ? sb : null,
+      snapshotSummary: saved.summary || '已从跨章总线恢复',
+    };
+  });
 
   // External preset channels for S2..S7
   const [s2Preset, setS2Preset] = useState<S2ExternalPreset | null>(null);
@@ -290,6 +310,20 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
   const handleWriteBudget = useCallback((slot: GroundBudgetSlot) => {
     setBudgetSlot(slot);
     setBudgetOpen(true);
+    if (slot.deltaDb !== null) {
+      publishLinkBudgetSlot('ground', {
+        deltaDb: slot.deltaDb,
+        label: slot.label,
+        source: slot.sourceSandbox ? `ch09.${slot.sourceSandbox}` : 'ch09',
+        summary: slot.snapshotSummary,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }, []);
+
+  const handleResetBudget = useCallback(() => {
+    setBudgetSlot(INITIAL_GROUND_SLOT);
+    clearLinkBudgetSlot('ground');
   }, []);
 
   const handleJumpBudgetSource = useCallback(
@@ -535,7 +569,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
               <span className="sec-num" data-l="clear">9.2</span>
               <div>
                 <h2>自由空间基线与地球曲率：无线电视距与等效地球</h2>
-                <div className="sec-meta">视线主线 · FSPL / 场强 / k_e = 4/3 · 约 12 分钟</div>
+                <div className="sec-meta">视线主线 · FSPL / 场强 / kₑ = 4/3 · 约 12 分钟</div>
               </div>
             </div>
 
@@ -543,8 +577,10 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
               回顾第 3 章弗里斯传输公式，自由空间路径损耗 <Formula tex="L_{\mathrm{fs}} = 32.45 + 20\log_{10} f_{\mathrm{MHz}} + 20\log_{10} d_{\mathrm{km}}" /> 给出了“无地球、无障碍”的理想基准；在广播与电磁兼容工程中，也常用等效辐射场强 <Formula tex="E = \dfrac{\sqrt{30\,P_t G_t}}{d}" />（单位 <Formula tex="\mathrm{V/m}" /> 或 <Formula tex="\mathrm{dB\mu V/m}" />）直接表征空间信号强度。
             </p>
             <p>
-              然而在实际地面链路中，地球曲率会抬起地平线阻挡视线，而对流层大气折射又会改变射线轨迹：标准大气的气压与水汽随高度递减，折射率梯度约为 <Formula tex="\mathrm{d}N/\mathrm{d}h \approx -39\,\mathrm{N/km}" />，导致高处相速略快于低处，电磁波射线因此微微向下弯曲。为了避免在地形剖面图上直接绘制弯曲射线，工程上保持射线与地球之间的相对曲率不变，把射线“拉直”，同时将地球半径等效放大为 <Formula tex="a_e = k_e a" />（标准大气下等效地球半径因子 <Formula tex="k_e \approx 4/3" />）。在这一等效几何下，无线电视距比几何光学视距向外延伸了约 <Formula tex="15.5\%" />。
+              然而在实际地面链路中，地球曲率会抬起地平线阻挡视线，而对流层大气折射又会改变射线轨迹：标准大气的气压与水汽随高度递减，折射率梯度约为 <Formula tex="\mathrm{d}N/\mathrm{d}h \approx -39\,\mathrm{N/km}" />，导致高处相速略快于低处，电磁波射线因此微微向下弯曲。为了避免在地形剖面图上直接绘制弯曲射线，工程上保持射线与地球之间的相对曲率不变，把射线“拉直”，同时将地球半径等效放大为 <Formula tex="a_e = k_e a" />（标准大气下等效地球半径因子 <Formula tex="k_e \approx 4/3" />）。在这一等效几何下，无线电视距比几何光学视距向外延伸了约 <Formula tex="15.5\%" />。在广域视距专网（如时速 <span className="num">350 km/h</span> 的高铁沿线 5G 走廊）中，除常规板状基站扇区天线外，工程界还部署径向渐变折射率球形<strong>龙伯透镜天线（Luneburg Lens，<Formula tex="n(r)=\sqrt{2-(r/R)^2}" />）</strong>，以背侧多馈源同步聚焦出沿铁轨双侧延伸的高增益窄波束，大幅拉长视距单站覆盖并降低高速越区切换频次。
             </p>
+
+            <AntennaShowcasePlate antennaId="prop-los-hsr" />
 
             <DerivationTheater
               spec={CH09_DERIVATIONS.D1}
@@ -557,14 +593,14 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <GateCard
               id="G1"
               title="60 km 跨海微波最低等高塔"
-              task="在 S2 中把路径距离调到 60 km、标准大气 k_e = 4/3，调出刚好能让两座等高塔互相看见的最低塔高。"
+              task="在 S2 中把路径距离调到 60 km、标准大气 kₑ = 4/3，调出刚好能让两座等高塔互相看见的最低塔高。"
               passed={g1Passed}
               statusChips={[
                 { label: '目标路径 d = 60 km', ok: g1Passed },
-                { label: '标准大气 k_e = 4/3', ok: g1Passed },
-                { label: '等高塔 h_t = h_r ∈ [52, 55] m', ok: g1Passed },
+                { label: '标准大气 kₑ = 4/3', ok: g1Passed },
+                { label: '等高塔 hₜ = hᵣ ∈ [52, 55] m', ok: g1Passed },
               ]}
-              hintText="先点 S2 顶部的「60 km 跨海微波」预设或拉到 d = 60 km，再将 h_t 与 h_r 同步调到约 53 m。"
+              hintText="先点 S2 顶部的「60 km 跨海微波」预设或拉到 d = 60 km，再将 hₜ 与 hᵣ 同步调到约 53 m。"
               passMessage="通过！标准大气下 60 km 无线电视距对应每侧 30 km，理论最低塔高约 53.0 m（而几何视距需要 70.6 m）。"
             />
 
@@ -761,9 +797,11 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
 
             <p style={{ marginTop: 22 }}>
               如果把发射与接收天线直接贴在地面（<Formula tex="h_t, h_r \to 0" />），空间波的直射项与反射项几乎完全相消。
-              然而中波 AM 广播依然能在白天传出上百千米——靠的正是沿导电大地边界贴行传播的<strong>地表面波</strong>。
-              下面用诺顿衰减因子定量看看地质、频率、极化与平地模型的适用边界。
+              然而中波 AM 广播依然能在白天传出上百千米，而岸基<strong>高频地波超视距雷达（HFSWR，3–30 MHz）</strong>更能借助高电导率海水（<Formula tex="\sigma \approx 4\text{–}5\ \mathrm{S/m}" />）与沿海岸线架设的<strong>垂直极化单极子阵列</strong>，激发紧贴海面弯曲前行的<strong>诺顿表面波</strong>（因垂直电场在海面满足切向短路边界且不易迅速衰减），沿地球弧面绕射探测 <span className="num">200–400 km</span> 之外的视距外舰船与海面目标。
+              下面通过实景图谱与诺顿衰减因子定量看看地质、频率、极化与平地模型的适用边界。
             </p>
+
+            <AntennaShowcasePlate antennaId="prop-ground-wave" />
 
             <DerivationTheater
               spec={CH09_DERIVATIONS.D6}
@@ -827,7 +865,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <Ch09KnowledgeGraph
               budgetSlot={budgetSlot}
               onJumpBudgetSource={handleJumpBudgetSource}
-              onResetBudgetSlot={() => setBudgetSlot(INITIAL_GROUND_SLOT)}
+              onResetBudgetSlot={handleResetBudget}
               onJumpSection={scrollToEl}
               onSelectChapter={onSelectChapter}
             />
@@ -840,7 +878,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         onClose={() => setBudgetOpen(false)}
         slot={budgetSlot}
         onJumpSource={handleJumpBudgetSource}
-        onResetSlot={() => setBudgetSlot(INITIAL_GROUND_SLOT)}
+        onResetSlot={handleResetBudget}
       />
 
       {/* Kernel Golden Benchmark Peek Drawer */}

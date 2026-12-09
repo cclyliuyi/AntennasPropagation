@@ -8,6 +8,7 @@ export interface Ch12WaterfallSlots {
   noiseDbm: number;
   groundSlot: { lossDb: number; label: string; source: string; lit: boolean };
   atmoSlot: { lossDb: number; label: string; source: string; lit: boolean };
+  ionoSlot?: { lossDb: number; label: string; source: string; lit: boolean };
   fadingShadow: { lossDb: number; label: string; source: string; lit: boolean };
   fadingSmall: { lossDb: number; label: string; source: string; lit: boolean };
 }
@@ -42,8 +43,14 @@ export function Ch12WaterfallDrawer({
 
   const fadingLit = slots.fadingShadow.lit || slots.fadingSmall.lit;
   const fadingTotalDb = slots.fadingShadow.lossDb + slots.fadingSmall.lossDb;
+  const ionoLossDb = slots.ionoSlot?.lit ? slots.ionoSlot.lossDb : 0;
   const prMedian =
-    slots.txEirpDbm - slots.fsplDb - slots.groundSlot.lossDb - slots.atmoSlot.lossDb + slots.rxGainDb;
+    slots.txEirpDbm -
+    slots.fsplDb -
+    slots.groundSlot.lossDb -
+    slots.atmoSlot.lossDb -
+    ionoLossDb +
+    slots.rxGainDb;
   const prFinal = prMedian - fadingTotalDb;
   const snrFinal = prFinal - slots.noiseDbm;
 
@@ -52,6 +59,19 @@ export function Ch12WaterfallDrawer({
     { label: '自由空间损耗 FSPL', val: -slots.fsplDb, unit: 'dB', color: 'var(--c-ink-3)', slot: '基础 (Ch3/9)', lit: true, target: 'sandbox-S1' },
     { label: `槽位① 地面/遮挡：${slots.groundSlot.label}`, val: -slots.groundSlot.lossDb, unit: 'dB', color: 'var(--c-geom)', slot: slots.groundSlot.source, lit: slots.groundSlot.lit, target: 'sandbox-S1' },
     { label: `槽位② 大气与雨：${slots.atmoSlot.label}`, val: -slots.atmoSlot.lossDb, unit: 'dB', color: 'var(--c-phase)', slot: slots.atmoSlot.source, lit: slots.atmoSlot.lit, target: 'sandbox-S7' },
+    ...(slots.ionoSlot?.lit
+      ? [
+          {
+            label: `跨章电离层：${slots.ionoSlot.label}`,
+            val: -slots.ionoSlot.lossDb,
+            unit: 'dB',
+            color: 'var(--c-phase)',
+            slot: `${slots.ionoSlot.source}（第 11 章总线同步）`,
+            lit: true,
+            target: 'sandbox-S8',
+          },
+        ]
+      : []),
     { label: '接收天线/阵列增益', val: slots.rxGainDb, unit: 'dBi', color: 'var(--c-ok)', slot: '基础 (Ch3–7)', lit: true, target: 'sandbox-S8' },
     {
       label: `槽位③a 阴影余量：${slots.fadingShadow.label}`,
