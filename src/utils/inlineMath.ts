@@ -89,29 +89,62 @@ const SUB_CHARS = '₀₁₂₃₄₅₆₇₈₉₊₋ₐₑᵢⱼₖₘₙₒ�
 const GREEK_CHARS = 'ΓΔΣΦΨΩαβγδεζηθϑκλμνξπρστφχψωℓ';
 const MATH_OPS = '=≈≠≡≤≥≪≫≲≳∝~<>±∓×÷·→←↔⇒⇔∈∂∇∫∬∮∑∏√∛∠⊥⊗⊙';
 
-// Cache KaTeX validation results for speed across re-renders
-const katexValidCache = new Map<string, boolean>();
-const MAX_CACHE = 4000;
+const SUP_SUB_CHAR_RE = new RegExp(`[${SUP_CHARS}${SUB_CHARS}]`);
+const GREEK_CHAR_RE = new RegExp(`[${GREEK_CHARS}]`);
+const GREEK_GLOBAL_RE = new RegExp(`[${GREEK_CHARS}]`, 'g');
+const STACKED_SUP_SUB_RE = new RegExp(`([${SUP_CHARS}]+)([${SUB_CHARS}]+)`, 'g');
+const SUB_RUN_RE = new RegExp(`([${SUB_CHARS}]+(?:\\.[${SUB_CHARS}]+)?)`, 'g');
+const SUP_RUN_RE = new RegExp(`([${SUP_CHARS}]+)`, 'g');
+const DOLLAR_RE = /\$([^$\n]{1,160})\$/g;
+const CJK_BOUNDARY_RE =
+  /(?:(?<![A-Za-zΓΔΣΦΨΩα-ωℓ\u0302\u0303\u0304\u0305]_)[\u4e00-\u9fff]+|[，。、；：！？（）【】《》「」『』“”‘’…]+|\s+[→←↔⇒⇔]\s+(?=[\u4e00-\u9fff]))/g;
+
+// Fast O(n) prefilter: if a string has NONE of these characters, it cannot possibly contain inline math.
+const FAST_MATH_CANDIDATE_RE = new RegExp(
+  `[\\$_\\^=<>~|\\/√∛∇∂∫∬∮∑∏∞∝≪≫≤≥≠≈≡∠⊥∈×·→\\u0302\\u0303\\u0304\\u0305${SUP_CHARS}${SUB_CHARS}${GREEK_CHARS}]|\\b(?:sin|cos|tan|sec|csc|cot|exp|ln|log|sinc|Re|Im|det|kr|ka|kl|Ms|Js|Ea|Ae|Rr|Zin|foF2|foF1|foE|j[\\dA-Z])|\\([A-Za-z0-9,.+\\-−\\s]+\\)`,
+);
+
+export function mightContainInlineMath(input: string): boolean {
+  if (!input || input.length === 0) return false;
+  return FAST_MATH_CANDIDATE_RE.test(input);
+}
+
+// Cache KaTeX validation + rendered HTML string for speed across re-renders (null = invalid TeX)
+const katexInlineHtmlCache = new Map<string, string | null>();
+const MAX_CACHE = 6000;
+
+function evictOldest<K, V>(map: Map<K, V>, count: number): void {
+  let removed = 0;
+  for (const key of map.keys()) {
+    map.delete(key);
+    removed++;
+    if (removed >= count) break;
+  }
+}
+
+export function getCachedInlineKatexHtml(tex: string): string | undefined {
+  const cached = katexInlineHtmlCache.get(tex);
+  return typeof cached === 'string' ? cached : undefined;
+}
 
 export function isValidKatex(tex: string): boolean {
-  const cached = katexValidCache.get(tex);
-  if (cached !== undefined) return cached;
-  let ok = false;
+  const cached = katexInlineHtmlCache.get(tex);
+  if (cached !== undefined) return cached !== null;
+  let html: string | null = null;
   try {
-    katex.renderToString(normalizeGbTex(tex), {
+    html = katex.renderToString(normalizeGbTex(tex), {
       displayMode: false,
       throwOnError: true,
       strict: false,
     });
-    ok = true;
   } catch {
-    ok = false;
+    html = null;
   }
-  if (katexValidCache.size >= MAX_CACHE) {
-    katexValidCache.clear();
+  if (katexInlineHtmlCache.size >= MAX_CACHE) {
+    evictOldest(katexInlineHtmlCache, 1200);
   }
-  katexValidCache.set(tex, ok);
-  return ok;
+  katexInlineHtmlCache.set(tex, html);
+  return html !== null;
 }
 
 /**
@@ -158,13 +191,13 @@ export function hasMathSignal(raw: string): boolean {
   // 1. Subscript with underscore (allowing optional combining accent before _): R_r, Z_in, k_e, σ_τ, M_阴, τ̄_衰, ṽ_p
   if (/[A-Za-zΓΔΣΦΨΩα-ωℓ][\u0302\u0303\u0304\u0305]?_[A-Za-z0-9ΓΔΣΦΨΩα-ωℓ\u4e00-\u9fff]+/.test(s)) return true;
   // 2. Unicode superscripts or subscripts
-  if (new RegExp(`[${SUP_CHARS}${SUB_CHARS}]`).test(s)) return true;
+  if (SUP_SUB_CHAR_RE.test(s)) return true;
   // 3. Explicit LaTeX brace syntax like e^{−z} or x^2 or e^(−jkR)
   if (/\^(?:\{[^}]+\}|\([^)]+\)|[0-9a-zA-Z\-−+]+)/.test(s)) return true;
   // 4. Combining math accents (L̄, n̂, ṽ)
   if (/[\u0302\u0303\u0304\u0305]/.test(s)) return true;
   // 5. Greek letters or script ℓ
-  if (new RegExp(`[${GREEK_CHARS}]`).test(s)) {
+  if (GREEK_CHAR_RE.test(s)) {
     return true;
   }
   // 6. Special math operators: √ ∛ ∇ ∂ ∫ ∬ ∮ ∑ ∏ ∞ ∝ ≪ ≫ ≤ ≥ ≠ ≈ ≡ ∠ ⊥ ∈
@@ -270,13 +303,13 @@ export function plainMathToTex(raw: string): string {
 
   // 5. Reorder stacked Unicode sup+sub like D³ₐ -> Dₐ³ so TeX parses cleanly as D_{a}^{3}
   s = s.replace(
-    new RegExp(`([${SUP_CHARS}]+)([${SUB_CHARS}]+)`, 'g'),
+    STACKED_SUP_SUB_RE,
     (_m, sup: string, sub: string) => `${sub}${sup}`,
   );
 
   // 6. Convert Unicode subscript runs (including decimal subscripts like A₀.₀₁)
   s = s.replace(
-    new RegExp(`([${SUB_CHARS}]+(?:\\.[${SUB_CHARS}]+)?)`, 'g'),
+    SUB_RUN_RE,
     (m) => {
       const mapped = [...m].map((ch) => SUBSCRIPT_MAP[ch] ?? ch).join('');
       return `_{${mapped}}`;
@@ -284,7 +317,7 @@ export function plainMathToTex(raw: string): string {
   );
 
   // 7. Convert Unicode superscript runs
-  s = s.replace(new RegExp(`([${SUP_CHARS}]+)`, 'g'), (m) => {
+  s = s.replace(SUP_RUN_RE, (m) => {
     const mapped = [...m].map((ch) => SUPERSCRIPT_MAP[ch] ?? ch).join('');
     return `^{${mapped}}`;
   });
@@ -324,7 +357,7 @@ export function plainMathToTex(raw: string): string {
   s = s.replace(/(?<![A-Za-z\\])(TM|TE|TEM)(?=_)/g, '\\mathrm{$1}');
 
   // 12. Greek letters & ℓ -> TeX commands (space-padded safely so \lambda_0 or \lambda x doesn't glue)
-  s = s.replace(new RegExp(`[${GREEK_CHARS}]`, 'g'), (ch) => {
+  s = s.replace(GREEK_GLOBAL_RE, (ch) => {
     const cmd = GREEK_TO_TEX[ch];
     return cmd ? `${cmd} ` : ch;
   });
@@ -535,31 +568,11 @@ function isCohesiveMathChunk(core: string): boolean {
     return false;
   }
 
-  // Check for prose-only English words (3+ consecutive ASCII letters) not in math allowlist
-  const ALLOWED_WORDS = new Set([
-    'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan',
-    'sinh', 'cosh', 'tanh', 'exp', 'log', 'ln', 'sinc', 'det', 'max', 'min', 'mod',
-    'dBi', 'dBm', 'dBW', 'GHz', 'MHz', 'kHz', 'rad', 'deg',
-    'HPBW', 'FNBW', 'VSWR', 'FSPL', 'SINR', 'EIRP', 'MIMO', 'SISO', 'MVDR', 'AWGN',
-    'SLL', 'PLF', 'ECC', 'MUF', 'LUF', 'FOT', 'FBW', 'SNR', 'INR', 'BER', 'RIS', 'SVD',
-    'LMS', 'MRC', 'EGC', 'VTEC', 'STEC', 'TEC', 'TECU', 'XPD', 'RCS', 'LCR', 'AFD',
-    'TEM', 'oF2', 'oF1', 'foF2', 'foF1', 'foE', 'kRe', 'Rrad', 'Zin', 'Pin',
-    'jkr', 'jkR', 'jkx', 'jky', 'jkz', 'jkl', 'jkt',
-    // Allowed descriptive subscript words
-    'eff', 'rad', 'max', 'min', 'avg', 'rms', 'out', 'ant', 'sky', 'sys', 'iso',
-    'inc', 'ref', 'refl', 'los', 'nlos', 'LOS', 'NLOS', 'pol', 'tot', 'ohm',
-    'rain', 'gas', 'cloud', 'atmo', 'iono', 'sat', 'opt', 'crit', 'cut', 'res',
-    'int', 'ext', 'mut', 'self', 'dir', 'diff', 'dip', 'pat', 'arr', 'sub',
-    'feed', 'load', 'src', 'tar', 'jam', 'scan', 'taper', 'spill', 'illum',
-    'block', 'loss', 'noise', 'free', 'path', 'shadow', 'fade', 'coh', 'sync',
-    'open', 'short', 'sig', 'env',
-  ]);
-
   // Strip subscripts after '_' before checking standalone words
   const withoutSubs = core.replace(/_(?:\{[^}]+\}|[A-Za-z0-9]+)/g, '');
   const words = withoutSubs.match(/[A-Za-z]{3,}/g) || [];
   for (const w of words) {
-    if (!ALLOWED_WORDS.has(w)) {
+    if (!ALLOWED_MATH_WORDS.has(w)) {
       return false;
     }
   }
@@ -762,8 +775,27 @@ function processNonCjkChunk(chunk: string, out: MathSegment[]): void {
   }
 }
 
+const ALLOWED_MATH_WORDS = new Set([
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan',
+  'sinh', 'cosh', 'tanh', 'exp', 'log', 'ln', 'sinc', 'det', 'max', 'min', 'mod',
+  'dBi', 'dBm', 'dBW', 'GHz', 'MHz', 'kHz', 'rad', 'deg',
+  'HPBW', 'FNBW', 'VSWR', 'FSPL', 'SINR', 'EIRP', 'MIMO', 'SISO', 'MVDR', 'AWGN',
+  'SLL', 'PLF', 'ECC', 'MUF', 'LUF', 'FOT', 'FBW', 'SNR', 'INR', 'BER', 'RIS', 'SVD',
+  'LMS', 'MRC', 'EGC', 'VTEC', 'STEC', 'TEC', 'TECU', 'XPD', 'RCS', 'LCR', 'AFD',
+  'TEM', 'oF2', 'oF1', 'foF2', 'foF1', 'foE', 'kRe', 'Rrad', 'Zin', 'Pin',
+  'jkr', 'jkR', 'jkx', 'jky', 'jkz', 'jkl', 'jkt',
+  // Allowed descriptive subscript words
+  'eff', 'rad', 'max', 'min', 'avg', 'rms', 'out', 'ant', 'sky', 'sys', 'iso',
+  'inc', 'ref', 'refl', 'los', 'nlos', 'LOS', 'NLOS', 'pol', 'tot', 'ohm',
+  'rain', 'gas', 'cloud', 'atmo', 'iono', 'sat', 'opt', 'crit', 'cut', 'res',
+  'int', 'ext', 'mut', 'self', 'dir', 'diff', 'dip', 'pat', 'arr', 'sub',
+  'feed', 'load', 'src', 'tar', 'jam', 'scan', 'taper', 'spill', 'illum',
+  'block', 'loss', 'noise', 'free', 'path', 'shadow', 'fade', 'coh', 'sync',
+  'open', 'short', 'sig', 'env',
+]);
+
 const splitCache = new Map<string, MathSegment[]>();
-const MAX_SPLIT_CACHE = 6000;
+const MAX_SPLIT_CACHE = 8000;
 
 /**
  * Split a plain-text (or `$...$`-annotated) string into alternating plain-text and KaTeX math segments.
@@ -781,31 +813,40 @@ export function splitInlineMath(input: string): MathSegment[] {
   const cached = splitCache.get(input);
   if (cached !== undefined) return cached;
 
+  // Fast exit for plain prose with zero math candidate characters
+  if (!mightContainInlineMath(input)) {
+    const plain: MathSegment[] = [{ type: 'text', value: input }];
+    if (splitCache.size >= MAX_SPLIT_CACHE) {
+      evictOldest(splitCache, 1600);
+    }
+    splitCache.set(input, plain);
+    return plain;
+  }
+
   // 1. Handle explicit inline `$...$` delimiters first (if present)
   const explicitParts: Array<{ explicitMath: boolean; text: string }> = [];
-  let cursor = 0;
-  const dollarRe = /\$([^$\n]{1,160})\$/g;
-  let dm: RegExpExecArray | null;
-  while ((dm = dollarRe.exec(input)) !== null) {
-    const inner = dm[1].trim();
-    if (inner && !/^\d[\d,.]*\s+[\u4e00-\u9fff]/.test(inner) && isValidKatex(inner)) {
-      if (dm.index > cursor) {
-        explicitParts.push({ explicitMath: false, text: input.slice(cursor, dm.index) });
+  if (input.includes('$')) {
+    let cursor = 0;
+    DOLLAR_RE.lastIndex = 0;
+    let dm: RegExpExecArray | null;
+    while ((dm = DOLLAR_RE.exec(input)) !== null) {
+      const inner = dm[1].trim();
+      if (inner && !/^\d[\d,.]*\s+[\u4e00-\u9fff]/.test(inner) && isValidKatex(inner)) {
+        if (dm.index > cursor) {
+          explicitParts.push({ explicitMath: false, text: input.slice(cursor, dm.index) });
+        }
+        explicitParts.push({ explicitMath: true, text: inner });
+        cursor = dm.index + dm[0].length;
       }
-      explicitParts.push({ explicitMath: true, text: inner });
-      cursor = dm.index + dm[0].length;
     }
-  }
-  if (cursor < input.length) {
-    explicitParts.push({ explicitMath: false, text: input.slice(cursor) });
+    if (cursor < input.length) {
+      explicitParts.push({ explicitMath: false, text: input.slice(cursor) });
+    }
+  } else {
+    explicitParts.push({ explicitMath: false, text: input });
   }
 
   const rawSegments: MathSegment[] = [];
-
-  // Coarse splitter separating CJK prose & fullwidth punctuation from non-CJK candidate spans,
-  // while keeping CJK subscripts like `M_阴` and `τ̄_衰` attached to their math stem.
-  const cjkBoundaryRe =
-    /(?:(?<![A-Za-zΓΔΣΦΨΩα-ωℓ\u0302\u0303\u0304\u0305]_)[\u4e00-\u9fff]+|[，。、；：！？（）【】《》「」『』“”‘’…]+|\s+[→←↔⇒⇔]\s+(?=[\u4e00-\u9fff]))/g;
 
   for (const part of explicitParts) {
     if (part.explicitMath) {
@@ -814,10 +855,10 @@ export function splitInlineMath(input: string): MathSegment[] {
     }
 
     const text = part.text;
-    cjkBoundaryRe.lastIndex = 0;
+    CJK_BOUNDARY_RE.lastIndex = 0;
     let last = 0;
     let m: RegExpExecArray | null;
-    while ((m = cjkBoundaryRe.exec(text)) !== null) {
+    while ((m = CJK_BOUNDARY_RE.exec(text)) !== null) {
       if (m.index > last) {
         processNonCjkChunk(text.slice(last, m.index), rawSegments);
       }
@@ -841,7 +882,7 @@ export function splitInlineMath(input: string): MathSegment[] {
     }
   }
   if (splitCache.size >= MAX_SPLIT_CACHE) {
-    splitCache.clear();
+    evictOldest(splitCache, 1600);
   }
   splitCache.set(input, merged);
   return merged;

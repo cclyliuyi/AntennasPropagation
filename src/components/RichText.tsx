@@ -1,18 +1,27 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Formula } from './Formula.tsx';
-import { splitInlineMath } from '../utils/inlineMath.ts';
+import {
+  mightContainInlineMath,
+  splitInlineMath,
+  type MathSegment,
+} from '../utils/inlineMath.ts';
 
 interface RichTextProps {
   text: string | null | undefined;
   className?: string;
+  /** Optional pre-split segments (internal fast path from MathProse) */
+  preSplit?: MathSegment[];
 }
 
 /**
  * Renders descriptive prose with inline formulas automatically typeset via KaTeX
  * (conforming to GB/T 3102.11 via Formula -> normalizeGbTex).
  */
-export function RichText({ text, className }: RichTextProps) {
-  const segments = useMemo(() => (text ? splitInlineMath(text) : []), [text]);
+export const RichText = memo(function RichText({ text, className, preSplit }: RichTextProps) {
+  const segments = useMemo(
+    () => preSplit ?? (text ? splitInlineMath(text) : []),
+    [text, preSplit],
+  );
 
   if (!text) return null;
   if (segments.length === 1 && segments[0].type === 'text') {
@@ -28,7 +37,7 @@ export function RichText({ text, className }: RichTextProps) {
   );
 
   return className ? <span className={className}>{content}</span> : <>{content}</>;
-}
+});
 
 const SKIP_INTRINSIC_TAGS = new Set([
   'svg',
@@ -42,17 +51,26 @@ const SKIP_INTRINSIC_TAGS = new Set([
   'option',
   'textarea',
   'math',
+  'img',
+  'br',
+  'hr',
 ]);
 
-function hasInlineMath(text: string): boolean {
+function splitIfMath(text: string): MathSegment[] | null {
+  if (!mightContainInlineMath(text)) return null;
   const segs = splitInlineMath(text);
-  return segs.some((s) => s.type === 'math');
+  if (segs.length === 0 || (segs.length === 1 && segs[0].type === 'text')) {
+    return null;
+  }
+  return segs;
 }
 
 function transformNode(node: React.ReactNode): React.ReactNode {
   if (typeof node === 'string') {
-    if (!node.trim() || !hasInlineMath(node)) return node;
-    return <RichText text={node} />;
+    if (!node.trim()) return node;
+    const segs = splitIfMath(node);
+    if (!segs) return node;
+    return <RichText text={node} preSplit={segs} />;
   }
   if (node == null || typeof node === 'boolean' || typeof node === 'number') {
     return node;
@@ -65,11 +83,12 @@ function transformNode(node: React.ReactNode): React.ReactNode {
 
     const flushText = (keyIdx: number) => {
       if (textPieces.length === 0) return;
-      if (textBuf.trim() && hasInlineMath(textBuf)) {
-        out.push(<RichText key={`rt-${keyIdx}`} text={textBuf} />);
+      const segs = textBuf.trim() ? splitIfMath(textBuf) : null;
+      if (segs) {
+        out.push(<RichText key={`rt-${keyIdx}`} text={textBuf} preSplit={segs} />);
         changed = true;
       } else {
-        for (const p of textPieces) out.push(p);
+        for (let k = 0; k < textPieces.length; k++) out.push(textPieces[k]);
       }
       textBuf = '';
       textPieces = [];

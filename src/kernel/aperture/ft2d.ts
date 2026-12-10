@@ -223,6 +223,67 @@ export function getAnalyticReference(
   return null;
 }
 
+interface Ft2dScratch {
+  ns: number;
+  nf: number;
+  cutPoints: number;
+  rePad: Float64Array;
+  imPad: Float64Array;
+  magPad: Float64Array;
+  srcRe: Float64Array;
+  srcIm: Float64Array;
+  coords: Float64Array;
+  colRe: Float64Array;
+  colIm: Float64Array;
+  rowRe: Float64Array;
+  rowIm: Float64Array;
+  cosX: Float64Array;
+  sinX: Float64Array;
+  activeX: Int32Array;
+  activeY: Int32Array;
+  cutURe: Float64Array;
+  cutUIm: Float64Array;
+  cutVRe: Float64Array;
+  cutVIm: Float64Array;
+}
+
+const ft2dScratchPool = new Map<string, Ft2dScratch>();
+
+function getFt2dScratch(ns: number, nf: number, cutPoints: number): Ft2dScratch {
+  const key = `${ns}_${nf}_${cutPoints}`;
+  let s = ft2dScratchPool.get(key);
+  if (s) return s;
+  if (ft2dScratchPool.size >= 8) {
+    const firstKey = ft2dScratchPool.keys().next().value;
+    if (firstKey !== undefined) ft2dScratchPool.delete(firstKey);
+  }
+  s = {
+    ns,
+    nf,
+    cutPoints,
+    rePad: new Float64Array(nf * nf),
+    imPad: new Float64Array(nf * nf),
+    magPad: new Float64Array(nf * nf),
+    srcRe: new Float64Array(ns * ns),
+    srcIm: new Float64Array(ns * ns),
+    coords: new Float64Array(ns),
+    colRe: new Float64Array(ns),
+    colIm: new Float64Array(ns),
+    rowRe: new Float64Array(ns),
+    rowIm: new Float64Array(ns),
+    cosX: new Float64Array(ns),
+    sinX: new Float64Array(ns),
+    activeX: new Int32Array(ns),
+    activeY: new Int32Array(ns),
+    cutURe: new Float64Array(cutPoints),
+    cutUIm: new Float64Array(cutPoints),
+    cutVRe: new Float64Array(cutPoints),
+    cutVIm: new Float64Array(cutPoints),
+  };
+  ft2dScratchPool.set(key, s);
+  return s;
+}
+
 /**
  * Full 2D Aperture Field Synthesizer + Zero-Padded Radix-2 2D FFT + High-Resolution Principal Cut Evaluator.
  * Guarantees FFT vs Analytic HPBW error < 0.2% and SLL error < 0.03 dB (Iron Rule #1).
@@ -243,9 +304,11 @@ export function computeAperture2D(
   const phaseGrid = new Float32Array(ns * ns);
   const maskGrid = new Uint8Array(ns * ns);
 
-  // Zero-padded complex buffers for 2D FFT (nf x nf)
-  const rePad = new Float64Array(nf * nf);
-  const imPad = new Float64Array(nf * nf);
+  // Pooled internal Float64 scratch buffers (eliminates ~1.5 MB/tick GC allocations)
+  const scratch = getFt2dScratch(ns, nf, cutPoints);
+  const { rePad, imPad, magPad, srcRe, srcIm, coords, colRe, colIm, rowRe, rowIm, cosX, sinX, activeX, activeY, cutURe, cutUIm, cutVRe, cutVIm } = scratch;
+  rePad.fill(0);
+  imPad.fill(0);
   const padOff = (nf - ns) >> 1;
 
   // Optional correlated random surface height field (on ns x ns grid)
@@ -264,10 +327,17 @@ export function computeAperture2D(
   const halfA = 0.5 * cfg.aLambda;
   const halfB = 0.5 * (cfg.shape === 'rect' ? cfg.bLambda : cfg.aLambda);
   const radOuter = 0.5 * cfg.aLambda;
+  const radOuter2 = radOuter * radOuter;
   const radInner = cfg.shape === 'ring' ? radOuter * cfg.ringInnerRatio : 0;
+  const radInner2 = radInner * radInner;
   const radBlock = cfg.blockageRatio > 1e-6 ? radOuter * cfg.blockageRatio : 0;
+  const radBlock2 = radBlock * radBlock;
   const halfStrut = 0.5 * cfg.strutWidthLambda;
   const C_ped = Math.pow(10, cfg.edgeDb / 20);
+  const gaussAlpha = (-cfg.edgeDb * Math.LN10) / 20;
+  const twoPi = 2 * Math.PI;
+  const hasDefocusX = Math.abs(cfg.defocusSx) > 1e-9;
+  const hasDefocusY = Math.abs(cfg.defocusSy) > 1e-9;
 
   let sumRe = 0;
   let sumIm = 0;
@@ -283,28 +353,33 @@ export function computeAperture2D(
   const arrD = arrL / arrN;
 
   // Precompute 1D spatial coordinate arrays
-  const coords = new Float64Array(ns);
   for (let i = 0; i < ns; i++) {
     coords[i] = (i + 0.5) * dx - halfW;
   }
 
   for (let iy = 0; iy < ns; iy++) {
     const y = coords[iy];
+    const absY = Math.abs(y);
+    const y2 = y * y;
     const rowOff = iy * ns;
     const padRowOff = (iy + padOff) * nf;
 
     for (let ix = 0; ix < ns; ix++) {
       const x = coords[ix];
+      const absX = Math.abs(x);
       let cov = 0;
       let rho = 0;
+      const r2xy = x * x + y2;
 
       if (cfg.shape === 'rect') {
-        const cx = Math.max(0, Math.min(1, (halfA - (Math.abs(x) - 0.5 * dx)) / dx));
-        const cy = Math.max(0, Math.min(1, (halfB - (Math.abs(y) - 0.5 * dx)) / dx));
+        const cx = Math.max(0, Math.min(1, (halfA - (absX - 0.5 * dx)) / dx));
+        const cy = Math.max(0, Math.min(1, (halfB - (absY - 0.5 * dx)) / dx));
         cov = cx * cy;
-        rho = Math.hypot(x / halfA, y / halfB);
+        const rx = x / halfA;
+        const ry = y / halfB;
+        rho = Math.sqrt(rx * rx + ry * ry);
       } else if (cfg.shape === 'circle') {
-        const r = Math.hypot(x, y);
+        const r = Math.sqrt(r2xy);
         if (r + 0.72 * dx <= radOuter) {
           cov = 1;
         } else if (r - 0.72 * dx < radOuter) {
@@ -312,40 +387,42 @@ export function computeAperture2D(
           let hits = 0;
           for (let sy = 0; sy < 4; sy++) {
             const yy = y + ((sy + 0.5) / 4 - 0.5) * dx;
+            const yy2 = yy * yy;
             for (let sx = 0; sx < 4; sx++) {
               const xx = x + ((sx + 0.5) / 4 - 0.5) * dx;
-              if (xx * xx + yy * yy <= radOuter * radOuter) hits++;
+              if (xx * xx + yy2 <= radOuter2) hits++;
             }
           }
           cov = hits / 16;
         }
         rho = Math.min(1, r / radOuter);
       } else if (cfg.shape === 'ring') {
-        const r = Math.hypot(x, y);
+        const r = Math.sqrt(r2xy);
         if (r + 0.72 * dx <= radOuter && r - 0.72 * dx >= radInner) {
           cov = 1;
         } else if (r - 0.72 * dx < radOuter && r + 0.72 * dx > radInner) {
           let hits = 0;
           for (let sy = 0; sy < 4; sy++) {
             const yy = y + ((sy + 0.5) / 4 - 0.5) * dx;
+            const yy2 = yy * yy;
             for (let sx = 0; sx < 4; sx++) {
               const xx = x + ((sx + 0.5) / 4 - 0.5) * dx;
-              const rr2 = xx * xx + yy * yy;
-              if (rr2 <= radOuter * radOuter && rr2 >= radInner * radInner) hits++;
+              const rr2 = xx * xx + yy2;
+              if (rr2 <= radOuter2 && rr2 >= radInner2) hits++;
             }
           }
           cov = hits / 16;
         }
         rho = Math.min(1, r / radOuter);
       } else if (cfg.shape === 'array16') {
-        if (Math.abs(y) <= 0.35 && Math.abs(x) <= 0.5 * arrL) {
+        if (absY <= 0.35 && absX <= 0.5 * arrL) {
           const pos = (x + 0.5 * arrL) / arrD - 0.5;
           const nearest = Math.round(pos);
           if (nearest >= 0 && nearest < arrN && Math.abs(pos - nearest) <= 0.22) {
             cov = 1;
           }
         }
-        rho = Math.abs(x) / Math.max(1e-6, 0.5 * arrL);
+        rho = absX / Math.max(1e-6, 0.5 * arrL);
       }
 
       if (cov <= 0) continue;
@@ -354,8 +431,8 @@ export function computeAperture2D(
 
       // Apply central disk blockage & cross struts
       let blocked = false;
-      if (radBlock > 0 && Math.hypot(x, y) <= radBlock) blocked = true;
-      if (halfStrut > 0 && (Math.abs(x) <= halfStrut || Math.abs(y) <= halfStrut)) blocked = true;
+      if (radBlock > 0 && r2xy <= radBlock2) blocked = true;
+      if (halfStrut > 0 && (absX <= halfStrut || absY <= halfStrut)) blocked = true;
 
       let amp = 1.0;
       if (blocked) {
@@ -364,10 +441,10 @@ export function computeAperture2D(
         if (cfg.taper === 'uniform') {
           amp = 1.0;
         } else if (cfg.taper === 'te10' || cfg.taper === 'cosX') {
-          amp = Math.max(0, Math.cos((Math.PI * Math.min(halfA, Math.abs(x))) / (2 * halfA)));
+          amp = Math.max(0, Math.cos((Math.PI * Math.min(halfA, absX)) / (2 * halfA)));
         } else if (cfg.taper === 'cos2') {
-          const cx = Math.cos((Math.PI * Math.min(halfA, Math.abs(x))) / (2 * halfA));
-          const cy = Math.cos((Math.PI * Math.min(halfB, Math.abs(y))) / (2 * halfB));
+          const cx = Math.cos((Math.PI * Math.min(halfA, absX)) / (2 * halfA));
+          const cy = Math.cos((Math.PI * Math.min(halfB, absY)) / (2 * halfB));
           amp = cx * cx * cy * cy;
         } else if (cfg.taper === 'parabolic1') {
           amp = Math.max(0, 1 - rho * rho);
@@ -377,21 +454,20 @@ export function computeAperture2D(
         } else if (cfg.taper === 'pedestal') {
           amp = C_ped + (1 - C_ped) * Math.max(0, 1 - rho * rho);
         } else if (cfg.taper === 'gaussian') {
-          const alpha = (-cfg.edgeDb * Math.LN10) / 20;
-          amp = Math.exp(-alpha * rho * rho);
+          amp = Math.exp(-gaussAlpha * rho * rho);
         }
       }
 
       // Phase terms:
-      let phase = -2 * Math.PI * (x * cfg.tiltU0 + y * cfg.tiltV0);
+      let phase = -twoPi * (x * cfg.tiltU0 + y * cfg.tiltV0);
 
-      if (Math.abs(cfg.defocusSx) > 1e-9) {
+      if (hasDefocusX) {
         const xn = x / halfA;
-        phase -= 2 * Math.PI * cfg.defocusSx * xn * xn;
+        phase -= twoPi * cfg.defocusSx * xn * xn;
       }
-      if (Math.abs(cfg.defocusSy) > 1e-9) {
+      if (hasDefocusY) {
         const yn = y / halfB;
-        phase -= 2 * Math.PI * cfg.defocusSy * yn * yn;
+        phase -= twoPi * cfg.defocusSy * yn * yn;
       }
 
       if (randSurf) {
@@ -412,11 +488,14 @@ export function computeAperture2D(
       const re = effAmp * c;
       const im = effAmp * s;
 
-      maskGrid[rowOff + ix] = 1;
-      ampGrid[rowOff + ix] = effAmp;
-      let wrapped = ((phase + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-      if (wrapped < -Math.PI) wrapped += 2 * Math.PI;
-      phaseGrid[rowOff + ix] = wrapped;
+      const idx2d = rowOff + ix;
+      maskGrid[idx2d] = 1;
+      ampGrid[idx2d] = effAmp;
+      let wrapped = ((phase + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+      if (wrapped < -Math.PI) wrapped += twoPi;
+      phaseGrid[idx2d] = wrapped;
+      srcRe[idx2d] = re;
+      srcIm[idx2d] = im;
 
       rePad[padRowOff + (ix + padOff)] = re;
       imPad[padRowOff + (ix + padOff)] = im;
@@ -433,18 +512,13 @@ export function computeAperture2D(
   // Spatial Parseval energy: sum |E_a_discrete|^2
   const energySpatial = sumEffAmp2;
 
-  // Forward 2D FFT for u-v heatmap (note: standard DFT uses exp(-j 2*pi k n / N),
-  // whereas aperture integral uses exp(+j 2*pi (x u + y v)).
-  // Using inverse=true without 1/N^2 scaling computes exp(+j 2*pi (k n / N))!
-  // Let's run standard forward FFT (exp(-j...)) and flip signs of (u, v) OR run inverse=true and multiply by nf*nf.
-  // Doing inverse=true gives exact exp(+j 2*pi (x u + y v)) directly!
+  // Inverse 2D FFT gives exact exp(+j 2*pi (x u + y v)) directly; rescale by nf*nf for Parseval
   fft2d(rePad, imPad, nf, true);
-  // Multiply back by nf*nf so Parseval holds: sum |F|^2 / nf^2 = sum |E_a|^2
   const scaleInv = nf * nf;
+  const nf2 = nf * nf;
   let energySpectralSum = 0;
   let peakMag = 0;
-  const magPad = new Float64Array(nf * nf);
-  for (let i = 0; i < nf * nf; i++) {
+  for (let i = 0; i < nf2; i++) {
     const r = rePad[i] * scaleInv;
     const im = imPad[i] * scaleInv;
     const m2 = r * r + im * im;
@@ -453,7 +527,7 @@ export function computeAperture2D(
     magPad[i] = m;
     if (m > peakMag) peakMag = m;
   }
-  const energySpectral = energySpectralSum / (nf * nf);
+  const energySpectral = energySpectralSum / nf2;
 
   fftshift2d(magPad, nf);
   const shiftedMag = magPad;
@@ -461,18 +535,19 @@ export function computeAperture2D(
   const halfNf = nf >> 1;
 
   // Convert u-v heatmap to dB (with optional obliquity factor inside visible circle)
-  const uvDb = new Float32Array(nf * nf);
-  const safePeak = peakMag > 1e-12 ? peakMag : 1;
+  const uvDb = new Float32Array(nf2);
+  const invSafePeak = 1 / (peakMag > 1e-12 ? peakMag : 1);
   let peakU = cfg.tiltU0;
   let peakV = cfg.tiltV0;
   let maxVisMag = -1;
 
   for (let iy = 0; iy < nf; iy++) {
     const v = (iy - halfNf) * du;
+    const v2 = v * v;
     const rowOff = iy * nf;
     for (let ix = 0; ix < nf; ix++) {
       const u = (ix - halfNf) * du;
-      const r2 = u * u + v * v;
+      const r2 = u * u + v2;
       let m = shiftedMag[rowOff + ix];
       if (cfg.obliquityOn && r2 <= 1) {
         const cosTh = Math.sqrt(Math.max(0, 1 - r2));
@@ -483,7 +558,8 @@ export function computeAperture2D(
         peakU = u;
         peakV = v;
       }
-      uvDb[rowOff + ix] = 20 * Math.log10(Math.max(1e-6, m / safePeak));
+      const ratio = m * invSafePeak;
+      uvDb[rowOff + ix] = ratio > 1e-6 ? 20 * Math.log10(ratio) : -120;
     }
   }
 
@@ -503,14 +579,19 @@ export function computeAperture2D(
 
   // High-resolution principal cuts (cutPoints along u in [-1, 1] at v = peakV, and along v in [-1, 1] at u = peakU)
   // Step 1: Collapse 2D aperture onto 1D complex arrays along x (for v = peakV) and y (for u = peakU)
-  const colRe = new Float64Array(ns);
-  const colIm = new Float64Array(ns);
-  const rowRe = new Float64Array(ns);
-  const rowIm = new Float64Array(ns);
+  // Precompute 1D exp(+j 2*pi*x*peakU) once instead of inside iy*ix loop, and reuse exact Float64 srcRe/srcIm
+  colRe.fill(0);
+  colIm.fill(0);
+  rowRe.fill(0);
+  rowIm.fill(0);
+  for (let ix = 0; ix < ns; ix++) {
+    const angX = twoPi * coords[ix] * peakU;
+    cosX[ix] = Math.cos(angX);
+    sinX[ix] = Math.sin(angX);
+  }
 
   for (let iy = 0; iy < ns; iy++) {
-    const y = coords[iy];
-    const angY = 2 * Math.PI * y * peakV;
+    const angY = twoPi * coords[iy] * peakV;
     const cy = Math.cos(angY);
     const sy = Math.sin(angY);
     const rOff = iy * ns;
@@ -519,22 +600,19 @@ export function computeAperture2D(
     let accRowIm = 0;
 
     for (let ix = 0; ix < ns; ix++) {
-      if (!maskGrid[rOff + ix]) continue;
-      const amp = ampGrid[rOff + ix];
-      if (amp === 0) continue;
-      const ph = phaseGrid[rOff + ix];
-      const er = amp * Math.cos(ph);
-      const ei = amp * Math.sin(ph);
+      const idx2d = rOff + ix;
+      if (!maskGrid[idx2d]) continue;
+      const er = srcRe[idx2d];
+      const ei = srcIm[idx2d];
+      if (er === 0 && ei === 0) continue;
 
       // Accumulate into col[ix] weighted by exp(+j 2*pi*y*peakV)
       colRe[ix] += er * cy - ei * sy;
       colIm[ix] += er * sy + ei * cy;
 
       // Accumulate into row[iy] weighted by exp(+j 2*pi*x*peakU)
-      const x = coords[ix];
-      const angX = 2 * Math.PI * x * peakU;
-      const cx = Math.cos(angX);
-      const sx = Math.sin(angX);
+      const cx = cosX[ix];
+      const sx = sinX[ix];
       accRowRe += er * cx - ei * sx;
       accRowIm += er * sx + ei * cx;
     }
@@ -542,83 +620,114 @@ export function computeAperture2D(
     rowIm[iy] = accRowIm;
   }
 
-  // Step 2: Evaluate 1D exact DFT on cutPoints in [-1, 1]
+  // Step 2: Evaluate 1D exact DFT on uniform cutPoints in [-1, 1] via complex-phasor recurrence
+  // (~256 trig calls total instead of 256,000, exact to < 1e-12 in Float64)
   const cutAxis = new Float64Array(cutPoints);
   const cutUMag = new Float64Array(cutPoints);
   const cutVMag = new Float64Array(cutPoints);
   const cutUDb = new Float64Array(cutPoints);
   const cutVDb = new Float64Array(cutPoints);
 
-  // Only loop over non-zero support indices for maximum speed
-  const activeX: number[] = [];
-  const activeY: number[] = [];
+  let nActiveX = 0;
+  let nActiveY = 0;
   for (let i = 0; i < ns; i++) {
-    if (colRe[i] !== 0 || colIm[i] !== 0) activeX.push(i);
-    if (rowRe[i] !== 0 || rowIm[i] !== 0) activeY.push(i);
+    if (colRe[i] !== 0 || colIm[i] !== 0) activeX[nActiveX++] = i;
+    if (rowRe[i] !== 0 || rowIm[i] !== 0) activeY[nActiveY++] = i;
+  }
+
+  cutURe.fill(0);
+  cutUIm.fill(0);
+  cutVRe.fill(0);
+  cutVIm.fill(0);
+
+  const dUv = 2 / (cutPoints - 1);
+  for (let j = 0; j < nActiveX; j++) {
+    const idx = activeX[j];
+    const xCoord = coords[idx];
+    const ang0 = -twoPi * xCoord;
+    const c0 = Math.cos(ang0);
+    const s0 = Math.sin(ang0);
+    const cr0 = colRe[idx];
+    const ci0 = colIm[idx];
+    let pr = cr0 * c0 - ci0 * s0;
+    let pi = cr0 * s0 + ci0 * c0;
+    const dAng = twoPi * dUv * xCoord;
+    const sr = Math.cos(dAng);
+    const si = Math.sin(dAng);
+    for (let k = 0; k < cutPoints; k++) {
+      cutURe[k] += pr;
+      cutUIm[k] += pi;
+      const nr = pr * sr - pi * si;
+      pi = pr * si + pi * sr;
+      pr = nr;
+    }
+  }
+
+  for (let j = 0; j < nActiveY; j++) {
+    const idx = activeY[j];
+    const yCoord = coords[idx];
+    const ang0 = -twoPi * yCoord;
+    const c0 = Math.cos(ang0);
+    const s0 = Math.sin(ang0);
+    const rr0 = rowRe[idx];
+    const ri0 = rowIm[idx];
+    let pr = rr0 * c0 - ri0 * s0;
+    let pi = rr0 * s0 + ri0 * c0;
+    const dAng = twoPi * dUv * yCoord;
+    const sr = Math.cos(dAng);
+    const si = Math.sin(dAng);
+    for (let k = 0; k < cutPoints; k++) {
+      cutVRe[k] += pr;
+      cutVIm[k] += pi;
+      const nr = pr * sr - pi * si;
+      pi = pr * si + pi * sr;
+      pr = nr;
+    }
   }
 
   let peakCutU = 0;
   let peakCutV = 0;
+  const peakV2 = peakV * peakV;
+  const peakU2 = peakU * peakU;
   for (let k = 0; k < cutPoints; k++) {
-    const uv = -1 + (2 * k) / (cutPoints - 1);
+    const uv = -1 + k * dUv;
     cutAxis[k] = uv;
-    const twoPiUv = 2 * Math.PI * uv;
+    const uv2 = uv * uv;
 
-    // U-cut at v = peakV
-    let ur = 0;
-    let ui = 0;
-    for (let j = 0; j < activeX.length; j++) {
-      const idx = activeX[j];
-      const ang = twoPiUv * coords[idx];
-      const c = Math.cos(ang);
-      const s = Math.sin(ang);
-      ur += colRe[idx] * c - colIm[idx] * s;
-      ui += colRe[idx] * s + colIm[idx] * c;
-    }
-    let mu = Math.hypot(ur, ui);
+    const ur = cutURe[k];
+    const ui = cutUIm[k];
+    let mu = Math.sqrt(ur * ur + ui * ui);
     if (cfg.obliquityOn) {
-      const r2 = uv * uv + peakV * peakV;
+      const r2 = uv2 + peakV2;
       if (r2 <= 1) mu *= 0.5 * (1 + Math.sqrt(1 - r2));
     }
     cutUMag[k] = mu;
     if (mu > peakCutU) peakCutU = mu;
 
-    // V-cut at u = peakU
-    let vr = 0;
-    let vi = 0;
-    for (let j = 0; j < activeY.length; j++) {
-      const idx = activeY[j];
-      const ang = twoPiUv * coords[idx];
-      const c = Math.cos(ang);
-      const s = Math.sin(ang);
-      vr += rowRe[idx] * c - rowIm[idx] * s;
-      vi += rowRe[idx] * s + rowIm[idx] * c;
-    }
-    let mv = Math.hypot(vr, vi);
+    const vr = cutVRe[k];
+    const vi = cutVIm[k];
+    let mv = Math.sqrt(vr * vr + vi * vi);
     if (cfg.obliquityOn) {
-      const r2 = peakU * peakU + uv * uv;
+      const r2 = peakU2 + uv2;
       if (r2 <= 1) mv *= 0.5 * (1 + Math.sqrt(1 - r2));
     }
     cutVMag[k] = mv;
     if (mv > peakCutV) peakCutV = mv;
   }
 
-  const normU = peakCutU > 1e-12 ? peakCutU : 1;
-  const normV = peakCutV > 1e-12 ? peakCutV : 1;
-  const uArr = Array.from(cutAxis);
-  const uMagNorm = new Array<number>(cutPoints);
-  const vMagNorm = new Array<number>(cutPoints);
+  const invNormU = 1 / (peakCutU > 1e-12 ? peakCutU : 1);
+  const invNormV = 1 / (peakCutV > 1e-12 ? peakCutV : 1);
   for (let k = 0; k < cutPoints; k++) {
-    uMagNorm[k] = cutUMag[k] / normU;
-    vMagNorm[k] = cutVMag[k] / normV;
-    cutUMag[k] = uMagNorm[k];
-    cutVMag[k] = vMagNorm[k];
-    cutUDb[k] = 20 * Math.log10(Math.max(1e-6, uMagNorm[k]));
-    cutVDb[k] = 20 * Math.log10(Math.max(1e-6, vMagNorm[k]));
+    const un = cutUMag[k] * invNormU;
+    const vn = cutVMag[k] * invNormV;
+    cutUMag[k] = un;
+    cutVMag[k] = vn;
+    cutUDb[k] = un > 1e-6 ? 20 * Math.log10(un) : -120;
+    cutVDb[k] = vn > 1e-6 ? 20 * Math.log10(vn) : -120;
   }
 
-  const metX = extractCutMetrics(uArr, uMagNorm);
-  const metY = extractCutMetrics(uArr, vMagNorm);
+  const metX = extractCutMetrics(cutAxis, cutUMag);
+  const metY = extractCutMetrics(cutAxis, cutVMag);
 
   // Aperture efficiencies & directivity
   const refArea =

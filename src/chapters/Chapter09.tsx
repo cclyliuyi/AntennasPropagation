@@ -338,8 +338,9 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
     [dispatchSandboxPreset],
   );
 
-  // Live Golden Verification Snapshot for Kernel Peek Drawer (G-01 ~ G-12)
+  // Live Golden Verification Snapshot for Kernel Peek Drawer (G-01 ~ G-12), computed lazily when drawer opens
   const goldenBenchmarks = useMemo(() => {
+    if (!kernelOpen) return [];
     const ecAvg1G = epsC(GROUND_PRESETS.average.epsR, GROUND_PRESETS.average.sigma, 1e9);
     const brewAvg = pseudoBrewster(ecAvg1G);
     const spine45 = evaluateProfile({
@@ -378,7 +379,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
       { id: 'G-11', name: '单刃形 ν=0 / ν=1 (ITU)', val: `${knifeEdgeLossDb(0).toFixed(2)} / ${knifeEdgeLossDb(1).toFixed(2)} dB (${knifeEdgeItuDb(1).toFixed(2)})`, ref: '6.02 / 13.86 dB' },
       { id: 'G-12', name: '1 MHz 50 km 中等地面地波', val: `${gw50.eMvPerM.toFixed(3)} mV/m (p=${gw50.p.toFixed(2)})`, ref: '0.757 mV/m' },
     ];
-  }, []);
+  }, [kernelOpen]);
 
   const checksBySec = (sec: string) => CH09_MICRO_CHECKS.filter((c) => c.section === sec);
   const budgetLit = budgetSlot.deltaDb !== null;

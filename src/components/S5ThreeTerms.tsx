@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause } from 'lucide-react';
 import {
   hertzTerms,
@@ -9,6 +9,7 @@ import {
   formatLength,
 } from '../kernel/index.ts';
 import { MathProse } from './RichText.tsx';
+import { useElementVisible } from '../hooks/useElementVisible.ts';
 
 export interface S5State {
   rLambda: number; // 0.01..10
@@ -25,26 +26,34 @@ interface S5ThreeTermsProps {
 const R_LOG_MIN = Math.log10(0.01);
 const R_LOG_MAX = Math.log10(10);
 
-export function S5ThreeTerms({ state, onChange }: S5ThreeTermsProps) {
+export const S5ThreeTerms = memo(function S5ThreeTerms({ state, onChange }: S5ThreeTermsProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
   const [phase, setPhase] = useState(0.4);
   const [playing, setPlaying] = useState(true);
   const [draggingSphere, setDraggingSphere] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef<number>(0.4);
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!playing || reduced) return;
+    if (!playing || !isVisible || reduced) return;
     let raf = 0;
     let last = performance.now();
+    let lastCommit = last;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      setPhase((p) => (p + dt * 2.2) % (2 * Math.PI));
+      phaseRef.current = (phaseRef.current + dt * 2.2) % (2 * Math.PI);
+      if (now - lastCommit >= 33) {
+        lastCommit = now;
+        setPhase(phaseRef.current);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, isVisible]);
 
   const terms = useMemo(() => hertzTerms(state.rLambda), [state.rLambda]);
   const power = useMemo(() => hertzComplexPower(state.rLambda, 1, 0.02), [state.rLambda]);
@@ -248,7 +257,7 @@ export function S5ThreeTerms({ state, onChange }: S5ThreeTermsProps) {
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S5">
+    <div className="sb" id="sb-S5" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S5</span>
         <span className="sb-title">三项对决与赫兹偶极子场线</span>
@@ -491,4 +500,4 @@ export function S5ThreeTerms({ state, onChange }: S5ThreeTermsProps) {
     </div>
       </MathProse>
   );
-}
+});

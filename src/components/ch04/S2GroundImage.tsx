@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import {
   elevationPattern,
@@ -11,6 +11,7 @@ import {
 } from '../../kernel/wire/index.ts';
 import { ModelValidityBadge } from './ModelValidityBadge.tsx';
 import { MathProse } from '../RichText.tsx';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 
 export interface S2State {
   type: GroundAntennaType;
@@ -56,11 +57,14 @@ const NARRATIVE_PRESETS: Array<{ label: string; note: string; patch: Partial<S2S
  * Supports both geometric ray/path-difference view and 2D wave-ripple interference canvas,
  * plus PEC and Chapter 9 Fresnel real-ground reflection overlay.
  */
-export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImageProps) {
+export const S2GroundImage = memo(function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImageProps) {
   const { type, h, probeDeg, ground, freqMhz, epsR, sigma, viewMode } = state;
   const [ripplePlaying, setRipplePlaying] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const rippleCanvasRef = useRef<HTMLCanvasElement>(null);
+  const imgDataRef = useRef<ImageData | null>(null);
   const phaseRef = useRef(0);
+  const isVisible = useElementVisible(rootRef, '180px');
 
   const groundCfg: GroundConfig = useMemo(
     () => ({ surface: ground, freqMhz, epsR, sigma }),
@@ -98,7 +102,11 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
 
     const W = 280;
     const H = 180;
-    const img = ctx.createImageData(W, H);
+    let img = imgDataRef.current;
+    if (!img || img.width !== W || img.height !== H) {
+      img = ctx.createImageData(W, H);
+      imgDataRef.current = img;
+    }
     const data = img.data;
     const k = 2 * Math.PI;
     const hSim = type === 'monopole_qwave' ? 0.02 : Math.max(0.08, Math.min(2.2, effH));
@@ -113,20 +121,27 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
     const drawFrame = (omegaT: number) => {
       for (let py = 0; py < H; py++) {
         const z = ((groundRow - py) / groundRow) * zSpan;
+        const dz1 = z - hSim;
+        const dz2 = z + hSim;
+        const dz1_2 = dz1 * dz1;
+        const dz2_2 = dz2 * dz2;
         for (let px = 0; px < W; px++) {
           const idx = (py * W + px) * 4;
           if (py >= groundRow) {
             // Subsurface earth shading
             const depth = (py - groundRow) / (H - groundRow);
-            data[idx] = Math.round(196 - depth * 28);
-            data[idx + 1] = Math.round(182 - depth * 28);
-            data[idx + 2] = Math.round(160 - depth * 26);
+            data[idx] = (196 - depth * 28 + 0.5) | 0;
+            data[idx + 1] = (182 - depth * 28 + 0.5) | 0;
+            data[idx + 2] = (160 - depth * 26 + 0.5) | 0;
             data[idx + 3] = 255;
             continue;
           }
           const x = ((px - W / 2) / (W / 2)) * xSpan;
-          const r1 = Math.max(0.08, Math.hypot(x, z - hSim));
-          const r2 = Math.max(0.08, Math.hypot(x, z + hSim));
+          const x2 = x * x;
+          const r1Raw = Math.sqrt(x2 + dz1_2);
+          const r2Raw = Math.sqrt(x2 + dz2_2);
+          const r1 = r1Raw > 0.08 ? r1Raw : 0.08;
+          const r2 = r2Raw > 0.08 ? r2Raw : 0.08;
           const ph1 = omegaT - k * r1;
           const ph2 = omegaT - k * r2;
           const inv1 = 1 / Math.sqrt(r1 + 0.12);
@@ -179,7 +194,7 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
     };
 
     drawFrame(phaseRef.current);
-    if (!ripplePlaying) return;
+    if (!ripplePlaying || !isVisible) return;
 
     let alive = true;
     let raf = 0;
@@ -197,7 +212,7 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [viewMode, ripplePlaying, effH, type, ground, isHorizontal, probeGamma.re, probeGamma.im]);
+  }, [viewMode, ripplePlaying, isVisible, effH, type, ground, isHorizontal, probeGamma.re, probeGamma.im]);
 
   // Build semicircular elevation polar path (0 deg = right horizon, 90 deg = zenith, 180 deg = left horizon)
   const polarPaths = useMemo(() => {
@@ -236,7 +251,7 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
 
   return (
     <MathProse>
-    <div className="sbx" id="S2">
+    <div className="sbx" id="S2" ref={rootRef}>
       <div className="sbx-h">
         <span className="tag">S2</span>
         <strong>地面镜像干涉模拟器（理想地与真实地面）</strong>
@@ -773,4 +788,4 @@ export function S2GroundImage({ state, onChange, onJumpToLineage }: S2GroundImag
     </div>
       </MathProse>
   );
-}
+});

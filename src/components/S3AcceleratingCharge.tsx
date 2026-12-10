@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, SkipForward, SkipBack } from 'lucide-react';
 import {
   MotionPreset,
@@ -9,6 +9,7 @@ import {
   fieldLineAngles,
 } from '../kernel/index.ts';
 import { MathProse } from './RichText.tsx';
+import { useElementVisible } from '../hooks/useElementVisible.ts';
 
 export interface S3State {
   preset: MotionPreset;
@@ -41,7 +42,9 @@ const PRESET_LIST: Array<{ id: MotionPreset; label: string }> = [
   { id: 'manual', label: '手动拖拽' },
 ];
 
-export function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3AcceleratingChargeProps) {
+export const S3AcceleratingCharge = memo(function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3AcceleratingChargeProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [playing, setPlaying] = useState(true);
   const [reverse, setReverse] = useState(false);
@@ -70,7 +73,7 @@ export function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3Accel
   // Animation loop (dt-clamped, throttled ~30fps so 120Hz/144Hz monitors stay crisp and light)
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!playing || reduced) return;
+    if (!playing || !isVisible || reduced) return;
     let raf = 0;
     let last = performance.now();
     let lastCommit = last;
@@ -109,7 +112,7 @@ export function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3Accel
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, reverse, speed, state.preset, onChange]);
+  }, [playing, isVisible, reverse, speed, state.preset, onChange]);
 
   // Evaluate exact LW field at probe
   const probeLW = useMemo(
@@ -411,7 +414,7 @@ export function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3Accel
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S3">
+    <div className="sb" id="sb-S3" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S3</span>
         <span className="sb-title">加速电荷场线模拟器</span>
@@ -690,4 +693,4 @@ export function S3AcceleratingCharge({ state, onChange, onGateG3Pulse }: S3Accel
     </div>
       </MathProse>
   );
-}
+});

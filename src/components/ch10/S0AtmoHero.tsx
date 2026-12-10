@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, Database } from 'lucide-react';
 import {
   slantGasEquivalent,
@@ -7,6 +7,7 @@ import {
   slantRainAttenuation,
 } from '../../kernel/propAtmo/index';
 import { MathProse } from '../RichText.tsx';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 
 interface S0AtmoHeroProps {
   /** Allow switching 12/20/30 GHz (highlighted in 10.R recap and available on hero) */
@@ -21,12 +22,14 @@ interface S0AtmoHeroProps {
  * cloud deck, rain cell (below 0°C isotherm), and thinning air to an orbiting LEO satellite.
  * Every attenuation segment is computed live by propAtmo/{gas,cloud,rain}.
  */
-export function S0AtmoHero({
+export const S0AtmoHero = memo(function S0AtmoHero({
   initialFreqGhz = 12,
   showFreqSwitch = true,
   onOpenProvenance,
   compact = false,
 }: S0AtmoHeroProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
   const [freqGhz, setFreqGhz] = useState<12 | 20 | 30>(initialFreqGhz);
   const [elDeg, setElDeg] = useState<number>(40);
   const [playing, setPlaying] = useState<boolean>(() => {
@@ -37,7 +40,7 @@ export function S0AtmoHero({
   const elapsedRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !isVisible) return;
     let raf = 0;
     let last = performance.now();
     let lastCommit = last;
@@ -55,7 +58,7 @@ export function S0AtmoHero({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, isVisible]);
 
   // Live kernel computation along slant path
   const metrics = useMemo(() => {
@@ -143,6 +146,7 @@ export function S0AtmoHero({
   return (
     <MathProse>
     <div
+      ref={rootRef}
       style={{
         background: 'var(--c-paper)',
         border: '1px solid var(--c-rule)',
@@ -503,4 +507,4 @@ export function S0AtmoHero({
     </div>
       </MathProse>
   );
-}
+});

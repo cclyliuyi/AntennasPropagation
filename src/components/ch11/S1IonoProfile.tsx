@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   ChapmanLayerParams,
   IonoLayerId,
@@ -57,7 +57,7 @@ export function resolveEffectiveLayers(s: S1ProfileState): {
   return { layers, chiDeg: s.manualChiDeg };
 }
 
-export function S1IonoProfile({
+export const S1IonoProfile = memo(function S1IonoProfile({
   state,
   onChange,
   highlightedLayer = null,
@@ -502,4 +502,4 @@ export function S1IonoProfile({
     </div>
       </MathProse>
   );
-}
+});

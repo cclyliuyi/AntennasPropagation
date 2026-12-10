@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import {
   HERO_STAGE_SPECS,
@@ -56,7 +56,7 @@ export interface ChapterHeroStageProps {
   portalDocument?: Document;
 }
 
-export function ChapterHeroStage({
+export const ChapterHeroStage = memo(function ChapterHeroStage({
   stageId,
   controlledParam,
   onParamChange,
@@ -107,22 +107,29 @@ export function ChapterHeroStage({
     const host = canvasHostRef.current;
     if (!host) return;
 
+    const win = host.ownerDocument.defaultView ?? window;
+    let cancelled = false;
     let handle: HeroRuntimeHandle | null = null;
-    try {
-      handle = mountHeroObservatory({
-        container: host,
-        cameraPos: spec.cameraPos,
-        cameraTarget: spec.cameraTarget,
-        buildScene: SCENE_BUILDERS[stageId],
-        getState: () => stateRef.current,
-        onContextLost: () => setWebglFailed(true),
-      });
-      runtimeRef.current = handle;
-    } catch {
-      setWebglFailed(true);
-    }
+    const rafId = win.requestAnimationFrame(() => {
+      if (cancelled) return;
+      try {
+        handle = mountHeroObservatory({
+          container: host,
+          cameraPos: spec.cameraPos,
+          cameraTarget: spec.cameraTarget,
+          buildScene: SCENE_BUILDERS[stageId],
+          getState: () => stateRef.current,
+          onContextLost: () => setWebglFailed(true),
+        });
+        runtimeRef.current = handle;
+      } catch {
+        setWebglFailed(true);
+      }
+    });
 
     return () => {
+      cancelled = true;
+      win.cancelAnimationFrame(rafId);
       runtimeRef.current = null;
       handle?.dispose();
     };
@@ -296,4 +303,4 @@ export function ChapterHeroStage({
       )}
     </section>
   );
-}
+});

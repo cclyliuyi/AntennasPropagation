@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause } from 'lucide-react';
 import { computeVDipole, twoWireCancelFactor, vDipolePatternCut } from '../kernel/index.ts';
 import { MathProse } from './RichText.tsx';
+import { useElementVisible } from '../hooks/useElementVisible.ts';
 
 export interface S2State {
   gamma: number; // 0..180 deg
@@ -18,20 +19,28 @@ interface S2VDipoleProps {
   onChange: (next: Partial<S2State>) => void;
 }
 
-export function S2VDipole({ state, onChange }: S2VDipoleProps) {
+export const S2VDipole = memo(function S2VDipole({ state, onChange }: S2VDipoleProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
   const [phase, setPhase] = useState(0);
   const [playing, setPlaying] = useState(true);
   const rafRef = useRef<number | null>(null);
   const lastTRef = useRef<number>(0);
+  const phaseRef = useRef<number>(0);
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!playing || reduced || state.animSpeed <= 0) return;
+    if (!playing || !isVisible || reduced || state.animSpeed <= 0) return;
 
+    let lastCommit = 0;
     const tick = (now: number) => {
       if (lastTRef.current) {
         const dt = Math.min(0.05, (now - lastTRef.current) / 1000);
-        setPhase((p) => (p + dt * state.animSpeed * 2 * Math.PI) % (2 * Math.PI));
+        phaseRef.current = (phaseRef.current + dt * state.animSpeed * 2 * Math.PI) % (2 * Math.PI);
+        if (now - lastCommit >= 33) {
+          lastCommit = now;
+          setPhase(phaseRef.current);
+        }
       }
       lastTRef.current = now;
       rafRef.current = requestAnimationFrame(tick);
@@ -41,7 +50,7 @@ export function S2VDipole({ state, onChange }: S2VDipoleProps) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       lastTRef.current = 0;
     };
-  }, [playing, state.animSpeed]);
+  }, [playing, isVisible, state.animSpeed]);
 
   const metrics = useMemo(
     () => computeVDipole(state.gamma, state.armLambda),
@@ -147,7 +156,7 @@ export function S2VDipole({ state, onChange }: S2VDipoleProps) {
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S2">
+    <div className="sb" id="sb-S2" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S2</span>
         <span className="sb-title">双线展开演化器</span>
@@ -431,4 +440,4 @@ export function S2VDipole({ state, onChange }: S2VDipoleProps) {
     </div>
       </MathProse>
   );
-}
+});

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, AlertTriangle } from 'lucide-react';
 import { MathProse } from '../RichText.tsx';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 
 export interface S1HuygensState {
   daLambda: number; // 1..12
@@ -20,35 +21,73 @@ interface S1HuygensWaveletsProps {
 
 const SOURCE_OPTIONS = [1, 8, 16, 32, 64, 128];
 
+const HUYGENS_GW = 160;
+const HUYGENS_GH = 92;
+const HUYGENS_CELLS = HUYGENS_GW * HUYGENS_GH;
+const TRIG_LUT_N = 4096;
+const TRIG_LUT_MASK = TRIG_LUT_N - 1;
+const COS_LUT = new Float32Array(TRIG_LUT_N);
+const SIN_LUT = new Float32Array(TRIG_LUT_N);
+for (let i = 0; i < TRIG_LUT_N; i++) {
+  const ang = (2 * Math.PI * i) / TRIG_LUT_N;
+  COS_LUT[i] = Math.cos(ang);
+  SIN_LUT[i] = Math.sin(ang);
+}
+
 /**
  * S1 Huygens Wavelet Synthesizer (Spec §6.1 & §8 S1).
  * Exact 2D cylindrical wave superposition E(x,z,t) = Re{ sum w_n exp(-jkR_n)/sqrt(R_n) exp(j wt) }
  * rendered on a crisp Canvas 2D with instantaneous wave animation and time-averaged dB intensity.
  */
-export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
+export const S1HuygensWavelets = memo(function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [playing, setPlaying] = useState(true);
   const phaseRef = useRef(0);
+  const isVisible = useElementVisible(rootRef, '180px');
 
-  // Precompute complex time-averaged field (Re, Im) on a 240 x 136 grid whenever parameters change.
-  // Then instantaneous animation at 60 fps is just Re * cos(wt) - Im * sin(wt) (zero trig per source per frame!).
+  // Persistent zero-allocation scratch buffers across parameter drags
+  const buffersRef = useRef<{
+    reArr: Float32Array;
+    imArr: Float32Array;
+    ampArr: Float32Array;
+    zz2Arr: Float64Array;
+    sx: Float64Array;
+    swRe: Float64Array;
+    swIm: Float64Array;
+    offCanvas: HTMLCanvasElement | null;
+    offCtx: CanvasRenderingContext2D | null;
+    imgData: ImageData | null;
+  } | null>(null);
+
+  if (!buffersRef.current) {
+    buffersRef.current = {
+      reArr: new Float32Array(HUYGENS_CELLS),
+      imArr: new Float32Array(HUYGENS_CELLS),
+      ampArr: new Float32Array(HUYGENS_CELLS),
+      zz2Arr: new Float64Array(HUYGENS_GW),
+      sx: new Float64Array(128),
+      swRe: new Float64Array(128),
+      swIm: new Float64Array(128),
+      offCanvas: null,
+      offCtx: null,
+      imgData: null,
+    };
+  }
+
+  // Precompute complex time-averaged field (Re, Im) on a 160 x 92 grid whenever parameters change.
+  // Uses precomputed 4096-entry trig LUT & reused TypedArrays (0 bytes allocated per tick).
   const fieldGrid = useMemo(() => {
-    const gw = 240;
-    const gh = 136;
-    const reArr = new Float32Array(gw * gh);
-    const imArr = new Float32Array(gw * gh);
-    const ampArr = new Float32Array(gw * gh);
+    const bufs = buffersRef.current!;
+    const gw = HUYGENS_GW;
+    const gh = HUYGENS_GH;
+    const { reArr, imArr, ampArr, zz2Arr, sx, swRe, swIm } = bufs;
 
     const N = state.sources;
     const Da = state.daLambda;
     const sinSteer = Math.sin((state.steerDeg * Math.PI) / 180);
 
-    // Precompute source positions x_n, weights w_n, and excitation phases phi_n
-    const sx = new Float64Array(N);
-    const swRe = new Float64Array(N);
-    const swIm = new Float64Array(N);
     let wSum = 0;
-
     for (let n = 0; n < N; n++) {
       const frac = N === 1 ? 0 : (n + 0.5) / N - 0.5; // [-0.5, 0.5]
       const xn = frac * Da;
@@ -60,7 +99,6 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
       }
       wSum += w;
       // Linear phase steer: exp(-j k x_n sin(theta_s)) + quadratic phase: exp(-j 8*pi*s*frac^2)
-      // Note: negative sQuad -> phase advances at edges -> waves converge (focus!)
       const phi = -2 * Math.PI * xn * sinSteer - 8 * Math.PI * state.sQuad * frac * frac;
       sx[n] = xn;
       swRe[n] = w * Math.cos(phi);
@@ -75,41 +113,53 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
 
     const zMax = Math.max(40, 2 * Da * Da * 0.7);
     const xHalf = 12;
-    const twoPi = 2 * Math.PI;
-    let maxAmp = 1e-6;
+    const invGw1 = 1 / (gw - 1);
+    const invGh1 = 1 / (gh - 1);
 
+    // Precompute zz^2 once per column instead of gw * gh times
+    if (state.logZ) {
+      const base = 1 + zMax;
+      for (let ix = 0; ix < gw; ix++) {
+        const z = Math.pow(base, ix * invGw1) - 1;
+        const zz = z > 0.15 ? z : 0.15;
+        zz2Arr[ix] = zz * zz;
+      }
+    } else {
+      for (let ix = 0; ix < gw; ix++) {
+        const z = ix * invGw1 * zMax;
+        const zz = z > 0.15 ? z : 0.15;
+        zz2Arr[ix] = zz * zz;
+      }
+    }
+
+    let maxAmp = 1e-6;
     for (let iy = 0; iy < gh; iy++) {
-      // y=0 top (+xHalf), y=gh-1 bottom (-xHalf)
-      const x = xHalf - (2 * xHalf * iy) / (gh - 1);
+      const x = xHalf - 2 * xHalf * iy * invGh1;
       const rowOff = iy * gw;
       for (let ix = 0; ix < gw; ix++) {
-        const u = ix / (gw - 1);
-        const z = state.logZ
-          ? Math.pow(1 + zMax, u) - 1
-          : u * zMax;
-        const zz = Math.max(0.15, z);
-
+        const zz2 = zz2Arr[ix];
         let re = 0;
         let im = 0;
         for (let n = 0; n < N; n++) {
           const dx = x - sx[n];
-          const R = Math.max(0.05, Math.hypot(dx, zz));
+          const rRaw = Math.sqrt(dx * dx + zz2);
+          const R = rRaw > 0.05 ? rRaw : 0.05;
           const invSqrtR = 1 / Math.sqrt(R);
-          const ang = -twoPi * R;
-          const c = Math.cos(ang) * invSqrtR;
-          const s = Math.sin(ang) * invSqrtR;
+          const lutIdx = ((R * TRIG_LUT_N) | 0) & TRIG_LUT_MASK;
+          const c = COS_LUT[lutIdx] * invSqrtR;
+          const s = -SIN_LUT[lutIdx] * invSqrtR;
           re += swRe[n] * c - swIm[n] * s;
           im += swRe[n] * s + swIm[n] * c;
         }
         reArr[rowOff + ix] = re;
         imArr[rowOff + ix] = im;
-        const mag = Math.hypot(re, im);
+        const mag = Math.sqrt(re * re + im * im);
         ampArr[rowOff + ix] = mag;
         if (ix > 4 && mag > maxAmp) maxAmp = mag;
       }
     }
 
-    return { gw, gh, reArr, imArr, ampArr, maxAmp, zMax, xHalf };
+    return { gw, gh, reArr, imArr, ampArr, maxAmp, zMax, xHalf, rev: Math.random() };
   }, [state.daLambda, state.sources, state.taper, state.steerDeg, state.sQuad, state.logZ]);
 
   useEffect(() => {
@@ -118,21 +168,30 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const bufs = buffersRef.current!;
     const { gw, gh, reArr, imArr, ampArr, maxAmp, zMax, xHalf } = fieldGrid;
-    const off = document.createElement('canvas');
-    off.width = gw;
-    off.height = gh;
-    const offCtx = off.getContext('2d')!;
-    const img = offCtx.createImageData(gw, gh);
+    if (!bufs.offCanvas) {
+      const off = document.createElement('canvas');
+      off.width = gw;
+      off.height = gh;
+      const offCtx = off.getContext('2d')!;
+      bufs.offCanvas = off;
+      bufs.offCtx = offCtx;
+      bufs.imgData = offCtx.createImageData(gw, gh);
+    }
+    const off = bufs.offCanvas;
+    const offCtx = bufs.offCtx!;
+    const img = bufs.imgData!;
     const data = img.data;
 
     let rafId = 0;
     let lastTime = performance.now();
+    const shouldAnimate = playing && state.view === 'instantaneous' && isVisible;
 
     const drawFrame = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
-      if (playing && state.view === 'instantaneous') {
+      if (shouldAnimate) {
         phaseRef.current = (phaseRef.current + dt * 4.2) % (2 * Math.PI);
       }
 
@@ -144,50 +203,48 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
         const gain = 2.6 / maxAmp;
         for (let i = 0; i < gw * gh; i++) {
           const val = (reArr[i] * cosT - imArr[i] * sinT) * gain;
-          // Smooth amplitude compression tanh-like mapping
           const comp = Math.tanh(val * 1.15);
           const idx = i * 4;
           if (isDark) {
             if (comp >= 0) {
-              data[idx] = Math.round(18 + 44 * comp);
-              data[idx + 1] = Math.round(24 + 188 * comp);
-              data[idx + 2] = Math.round(32 + 162 * comp);
+              data[idx] = (18 + 44 * comp + 0.5) | 0;
+              data[idx + 1] = (24 + 188 * comp + 0.5) | 0;
+              data[idx + 2] = (32 + 162 * comp + 0.5) | 0;
             } else {
               const a = -comp;
-              data[idx] = Math.round(18 + 205 * a);
-              data[idx + 1] = Math.round(24 + 92 * a);
-              data[idx + 2] = Math.round(32 + 24 * a);
+              data[idx] = (18 + 205 * a + 0.5) | 0;
+              data[idx + 1] = (24 + 92 * a + 0.5) | 0;
+              data[idx + 2] = (32 + 24 * a + 0.5) | 0;
             }
           } else {
             if (comp >= 0) {
-              data[idx] = Math.round(251 - 220 * comp);
-              data[idx + 1] = Math.round(250 - 106 * comp);
-              data[idx + 2] = Math.round(247 - 118 * comp);
+              data[idx] = (251 - 220 * comp + 0.5) | 0;
+              data[idx + 1] = (250 - 106 * comp + 0.5) | 0;
+              data[idx + 2] = (247 - 118 * comp + 0.5) | 0;
             } else {
               const a = -comp;
-              data[idx] = Math.round(251 - 34 * a);
-              data[idx + 1] = Math.round(250 - 135 * a);
-              data[idx + 2] = Math.round(247 - 220 * a);
+              data[idx] = (251 - 34 * a + 0.5) | 0;
+              data[idx + 1] = (250 - 135 * a + 0.5) | 0;
+              data[idx + 2] = (247 - 220 * a + 0.5) | 0;
             }
           }
           data[idx + 3] = 255;
         }
       } else {
-        // Time-averaged intensity in dB (floor -26 dB)
+        const invMaxAmp = 1 / maxAmp;
         for (let i = 0; i < gw * gh; i++) {
-          const db = 20 * Math.log10(Math.max(1e-4, ampArr[i] / maxAmp));
+          const ratio = ampArr[i] * invMaxAmp;
+          const db = ratio > 1e-4 ? 20 * Math.log10(ratio) : -80;
           const t = Math.max(0, Math.min(1, (db + 26) / 26));
           const idx = i * 4;
           if (isDark) {
-            // Deep slate -> royal blue -> bright cyan/gold peak
-            data[idx] = Math.round(14 + 30 * t + 205 * Math.pow(t, 3));
-            data[idx + 1] = Math.round(18 + 115 * t + 110 * Math.pow(t, 2));
-            data[idx + 2] = Math.round(26 + 195 * Math.pow(t, 0.7) - 40 * Math.pow(t, 3));
+            data[idx] = (14 + 30 * t + 205 * t * t * t + 0.5) | 0;
+            data[idx + 1] = (18 + 115 * t + 110 * t * t + 0.5) | 0;
+            data[idx + 2] = (26 + 195 * Math.pow(t, 0.7) - 40 * t * t * t + 0.5) | 0;
           } else {
-            // Paper -> soft blue -> deep beam cobalt -> bright teal-ink
-            data[idx] = Math.round(250 - 215 * Math.pow(t, 0.85));
-            data[idx + 1] = Math.round(249 - 155 * Math.pow(t, 0.9));
-            data[idx + 2] = Math.round(245 - 32 * t - 90 * Math.pow(t, 2.5));
+            data[idx] = (250 - 215 * Math.pow(t, 0.85) + 0.5) | 0;
+            data[idx + 1] = (249 - 155 * Math.pow(t, 0.9) + 0.5) | 0;
+            data[idx + 2] = (245 - 32 * t - 90 * Math.pow(t, 2.5) + 0.5) | 0;
           }
           data[idx + 3] = 255;
         }
@@ -198,9 +255,11 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const cw = canvas.clientWidth || 720;
       const ch = canvas.clientHeight || 380;
-      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
-        canvas.width = Math.round(cw * dpr);
-        canvas.height = Math.round(ch * dpr);
+      const targetW = Math.round(cw * dpr);
+      const targetH = Math.round(ch * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
 
       ctx.save();
@@ -277,14 +336,14 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
 
       ctx.restore();
 
-      if (playing && state.view === 'instantaneous') {
+      if (shouldAnimate) {
         rafId = requestAnimationFrame(drawFrame);
       }
     };
 
     rafId = requestAnimationFrame(drawFrame);
     return () => cancelAnimationFrame(rafId);
-  }, [fieldGrid, playing, state.view, state.showRuler, state.daLambda, state.sources, state.steerDeg, state.logZ]);
+  }, [fieldGrid, playing, isVisible, state.view, state.showRuler, state.daLambda, state.sources, state.steerDeg, state.logZ]);
 
   const dSpacing = state.sources > 1 ? state.daLambda / state.sources : 0;
   const isSparseGrating = state.sources > 1 && dSpacing > 0.5;
@@ -298,7 +357,7 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S1">
+    <div className="sb" id="sb-S1" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S1</span>
         <span className="sb-title">惠更斯子波合成器</span>
@@ -580,4 +639,4 @@ export function S1HuygensWavelets({ state, onChange }: S1HuygensWaveletsProps) {
     </div>
       </MathProse>
   );
-}
+});

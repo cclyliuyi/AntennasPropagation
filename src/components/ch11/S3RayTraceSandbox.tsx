@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   ChapmanLayerParams,
   R_EARTH_KM,
@@ -45,7 +45,7 @@ function projectS3(sKm: number, hKm: number, gamma = 2.0) {
   return { x: svgX, y: svgY };
 }
 
-export function S3RayTraceSandbox({
+export const S3RayTraceSandbox = memo(function S3RayTraceSandbox({
   globalLayers,
   globalChiDeg,
   externalPreset,
@@ -66,11 +66,13 @@ export function S3RayTraceSandbox({
     if (externalPreset.showMirrorCompare !== undefined) setShowMirrorCompare(externalPreset.showMirrorCompare);
   }, [externalPreset]);
 
-  const lut = useMemo(() => {
-    const layers = profileSrc === 'singleF2' ? SINGLE_F2_LAYER : globalLayers;
-    const chi = profileSrc === 'singleF2' ? 0 : globalChiDeg;
-    return buildProfileLUT(layers, chi, 1400, 1.0);
-  }, [profileSrc, globalLayers, globalChiDeg]);
+  const activeLayers = profileSrc === 'singleF2' ? SINGLE_F2_LAYER : globalLayers;
+  const activeChi = profileSrc === 'singleF2' ? 0 : globalChiDeg;
+
+  const lut = useMemo(
+    () => buildProfileLUT(activeLayers, activeChi, 1400, 1.0),
+    [activeLayers, activeChi],
+  );
 
   // Real RK4 ray fan (25 rays from 2° to 88°, fast & crisp)
   const fanElevs = useMemo(() => {
@@ -510,4 +512,4 @@ export function S3RayTraceSandbox({
     </div>
       </MathProse>
   );
-}
+});

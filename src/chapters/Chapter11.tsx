@@ -315,6 +315,32 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
     clearLinkBudgetSlot('iono');
   }, []);
 
+  const handleChangeTime = useCallback((t: number) => {
+    setProfileState((prev) => ({ ...prev, driveMode: 'diurnal', localTimeH: t }));
+  }, []);
+
+  const handleCheckComplete = useCallback(
+    (id: string, ok: boolean) => {
+      if (ok) markCheckSolved(id);
+    },
+    [markCheckSolved],
+  );
+
+  const handleGate1Pass = useCallback(() => markGatePassed('G1'), [markGatePassed]);
+  const handleGate3Pass = useCallback(() => markGatePassed('G3'), [markGatePassed]);
+  const handleApplyE5 = useCallback(() => {
+    setS6Preset({
+      bandPair: 'B1CB2a',
+      vtecTecu: 50,
+      elevDeg: 90,
+      applyIf: true,
+      seq: Date.now(),
+    });
+    scrollToEl('sandbox-S6');
+  }, []);
+
+  const s0LegacyView = useMemo(() => <S0DuskSkyHero onSelectQuestion={scrollToEl} />, []);
+
   // Unified preset dispatcher for Derivations, Misconceptions & What-Ifs
   const dispatchSandboxPreset = useCallback((sandbox: string, preset: Record<string, unknown>) => {
     const seq = Date.now() + Math.floor(Math.random() * 1000);
@@ -584,7 +610,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
           <ChapterHeroStage
             stageId="ch11"
             legacyLabel="2D 暮色天穹视图"
-            legacyView={<S0DuskSkyHero onSelectQuestion={(secId) => scrollToEl(secId)} />}
+            legacyView={s0LegacyView}
           />
 
           <div
@@ -702,7 +728,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               section="11.1"
               checks={checks111}
               completedIds={completedChecksMap}
-              onComplete={(id, ok) => { if (ok) markCheckSolved(id); }}
+              onComplete={handleCheckComplete}
             />
           </section>
 
@@ -741,7 +767,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
                 globalLayers={effectiveProfile.layers}
                 globalChiDeg={effectiveProfile.chiDeg}
                 externalPreset={s2Preset}
-                onGate1Pass={() => markGatePassed('G1')}
+                onGate1Pass={handleGate1Pass}
               />
             </div>
 
@@ -771,7 +797,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               section="11.2"
               checks={checks112}
               completedIds={completedChecksMap}
-              onComplete={(id, ok) => { if (ok) markCheckSolved(id); }}
+              onComplete={handleCheckComplete}
             />
           </section>
 
@@ -859,15 +885,13 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
             <div className="wide">
               <S4MufLufWindow
                 localTimeH={profileState.localTimeH}
-                onChangeTime={(t) =>
-                  setProfileState((prev) => ({ ...prev, driveMode: 'diurnal', localTimeH: t }))
-                }
+                onChangeTime={handleChangeTime}
                 latDeg={profileState.latDeg}
                 season={profileState.season}
                 activity={profileState.activity}
                 externalPreset={s4Preset}
                 onWriteBudget={handleWriteBudget}
-                onGate3Pass={() => markGatePassed('G3')}
+                onGate3Pass={handleGate3Pass}
               />
             </div>
 
@@ -910,7 +934,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               section="11.3"
               checks={checks113}
               completedIds={completedChecksMap}
-              onComplete={(id, ok) => { if (ok) markCheckSolved(id); }}
+              onComplete={handleCheckComplete}
             />
           </section>
 
@@ -996,7 +1020,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               section="11.4"
               checks={checks114}
               completedIds={completedChecksMap}
-              onComplete={(id, ok) => { if (ok) markCheckSolved(id); }}
+              onComplete={handleCheckComplete}
             />
           </section>
 
@@ -1035,16 +1059,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
             <div className="wide">
               <EngineeringCaseCard
                 spec={ENGINEERING_CASES.E5}
-                onApplyPreset={() => {
-                  setS6Preset({
-                    bandPair: 'B1CB2a',
-                    vtecTecu: 50,
-                    elevDeg: 90,
-                    applyIf: true,
-                    seq: Date.now(),
-                  });
-                  scrollToEl('sandbox-S6');
-                }}
+                onApplyPreset={handleApplyE5}
               />
             </div>
 
@@ -1067,7 +1082,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
               section="11.5"
               checks={checks115}
               completedIds={completedChecksMap}
-              onComplete={(id, ok) => { if (ok) markCheckSolved(id); }}
+              onComplete={handleCheckComplete}
             />
           </section>
 
@@ -1114,7 +1129,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
 
             <div className="wide">
               <Ch11KnowledgeGraph
-                onJumpToSection={(secId) => scrollToEl(secId)}
+                onJumpToSection={scrollToEl}
                 onSelectChapter={onSelectChapter}
               />
             </div>

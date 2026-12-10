@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import {
   R_EARTH_KM,
@@ -6,7 +6,9 @@ import {
   buildProfileLUT,
   teachingAbsorptionDb,
   traceRay,
+  type RayTraceResult,
 } from '../../kernel/propIono/index.ts';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S0DuskSkyHeroProps {
@@ -34,10 +36,84 @@ function projectCurved(sKm: number, hKm: number, gamma = 3.0) {
   return { x: svgX, y: svgY };
 }
 
-export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
+interface DuskScene {
+  chiDeg: number;
+  foF2: number;
+  hmF2: number;
+  dStrength: number;
+  rays: Array<{
+    freqMhz: number;
+    label: string;
+    strokeW: number;
+    color: string;
+    el: number;
+    tr: RayTraceResult;
+    absDb: number;
+    opacity: number;
+  }>;
+}
+
+const duskSceneCache = new Map<number, DuskScene>();
+
+function getOrComputeDuskScene(qTime: number): DuskScene {
+  const hit = duskSceneCache.get(qTime);
+  if (hit) return hit;
+
+  const diurnal = buildDiurnalLayers({
+    localTimeH: qTime,
+    latDeg: 30,
+    season: 'equinox',
+    activity: 0.5,
+    f2NightHold: true,
+  });
+  const lut = buildProfileLUT(diurnal.layers, 0, 1100, 2.0);
+  const dLayer = diurnal.layers.find((l) => l.id === 'D');
+  const f2Layer = diurnal.layers.find((l) => l.id === 'F2');
+  const dStrength = Math.min(1, (dLayer?.Nm ?? 0) / 1e9);
+
+  const rays = HERO_FREQS.flatMap((cfg) =>
+    ELEVATIONS.map((el) => {
+      const tr = traceRay(cfg.freqMhz, el, lut, {
+        hops: 1,
+        maxPoints: 90,
+        hEscapeKm: 760,
+        fineStepKm: 0.65,
+        coarseStepKm: 4.0,
+      });
+      const abs = teachingAbsorptionDb({
+        freqMhz: cfg.freqMhz,
+        chiDeg: diurnal.chiDeg,
+        elevDeg: el,
+        A0: 430,
+      }).lossDb;
+      const opacity = Math.max(0.08, Math.min(0.95, Math.exp(-abs / 28)));
+      return {
+        ...cfg,
+        el,
+        tr,
+        absDb: abs,
+        opacity,
+      };
+    }),
+  );
+
+  const scene: DuskScene = {
+    chiDeg: diurnal.chiDeg,
+    foF2: lut.foPeakMhz,
+    hmF2: f2Layer?.hm ?? 300,
+    dStrength,
+    rays,
+  };
+  duskSceneCache.set(qTime, scene);
+  return scene;
+}
+
+export const S0DuskSkyHero = memo(function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
   const [timeH, setTimeH] = useState(17.5);
   const [playing, setPlaying] = useState(false);
   const timeRef = useRef(timeH);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const visible = useElementVisible(rootRef);
 
   useEffect(() => {
     if (!playing) {
@@ -45,9 +121,9 @@ export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
     }
   }, [timeH, playing]);
 
-  // Smooth dusk-to-midnight loop (16:00 -> 24:00) with clamped dt & throttled state commits
+  // Smooth dusk-to-midnight loop (16:00 -> 24:00) with clamped dt, paused when offscreen
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !visible) return;
     let raf = 0;
     let last = performance.now();
     let lastCommit = last;
@@ -57,7 +133,7 @@ export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
       let next = timeRef.current + dt * 0.35; // ~23 s per 8 h sweep
       if (next > 24) next = 16;
       timeRef.current = next;
-      if (now - lastCommit >= 40) {
+      if (now - lastCommit >= 60) {
         lastCommit = now;
         setTimeH(next);
       }
@@ -65,58 +141,12 @@ export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, visible]);
 
   // Quantize to 0.25 h so dragging & animation stay silky smooth while strictly using RK4 ray tracing
   const qTime = Math.round(timeH * 4) / 4;
 
-  const scene = useMemo(() => {
-    const diurnal = buildDiurnalLayers({
-      localTimeH: qTime,
-      latDeg: 30,
-      season: 'equinox',
-      activity: 0.5,
-      f2NightHold: true,
-    });
-    const lut = buildProfileLUT(diurnal.layers, 0, 1100, 2.0);
-    const dLayer = diurnal.layers.find((l) => l.id === 'D');
-    const f2Layer = diurnal.layers.find((l) => l.id === 'F2');
-    const dStrength = Math.min(1, (dLayer?.Nm ?? 0) / 1e9);
-
-    const rays = HERO_FREQS.flatMap((cfg) =>
-      ELEVATIONS.map((el) => {
-        const tr = traceRay(cfg.freqMhz, el, lut, {
-          hops: 1,
-          maxPoints: 90,
-          hEscapeKm: 760,
-          fineStepKm: 0.65,
-          coarseStepKm: 4.0,
-        });
-        const abs = teachingAbsorptionDb({
-          freqMhz: cfg.freqMhz,
-          chiDeg: diurnal.chiDeg,
-          elevDeg: el,
-          A0: 430,
-        }).lossDb;
-        const opacity = Math.max(0.08, Math.min(0.95, Math.exp(-abs / 28)));
-        return {
-          ...cfg,
-          el,
-          tr,
-          absDb: abs,
-          opacity,
-        };
-      }),
-    );
-
-    return {
-      chiDeg: diurnal.chiDeg,
-      foF2: lut.foPeakMhz,
-      hmF2: f2Layer?.hm ?? 300,
-      dStrength,
-      rays,
-    };
-  }, [qTime]);
+  const scene = useMemo(() => getOrComputeDuskScene(qTime), [qTime]);
 
   const earthArcPath = useMemo(() => {
     const pts: string[] = [];
@@ -150,7 +180,7 @@ export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
 
   return (
     <MathProse>
-    <div className="card" style={{ overflow: 'hidden' }}>
+    <div ref={rootRef} className="card" style={{ overflow: 'hidden' }}>
       <div
         style={{
           position: 'relative',
@@ -366,4 +396,4 @@ export function S0DuskSkyHero({ onSelectQuestion }: S0DuskSkyHeroProps) {
     </div>
       </MathProse>
   );
-}
+});

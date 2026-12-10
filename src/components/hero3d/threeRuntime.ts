@@ -287,20 +287,23 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
   scene.background = new THREE.Color(0x090f1d);
   scene.fog = new THREE.FogExp2(0x090f1d, 0.022);
 
-  // Studio IBL environment map
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomEnv = new RoomEnvironment();
-  const envTarget = pmrem.fromScene(roomEnv, 0.04);
-  scene.environment = envTarget.texture;
-  scene.environmentIntensity = 0.72;
-  roomEnv.dispose();
-  pmrem.dispose();
+  // Studio IBL environment map (hardware GPU only; software WebGL uses fast analytical studio lights to avoid 1.5s cubemap stall)
+  let envTarget: THREE.WebGLRenderTarget | null = null;
+  if (!isSoftwareGl) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.72;
+    roomEnv.dispose();
+    pmrem.dispose();
+  }
 
   // Three-point observatory lighting
-  const hemi = new THREE.HemisphereLight(0x8ec5ff, 0x162033, 0.78);
+  const hemi = new THREE.HemisphereLight(0x8ec5ff, 0x162033, isSoftwareGl ? 1.25 : 0.78);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xffeed6, 2.25);
+  const keyLight = new THREE.DirectionalLight(0xffeed6, isSoftwareGl ? 2.5 : 2.25);
   keyLight.position.set(6, 9, 7);
   if (!isSoftwareGl) {
     keyLight.castShadow = true;
@@ -315,7 +318,7 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
   }
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x52a8ff, 1.15);
+  const rimLight = new THREE.DirectionalLight(0x52a8ff, isSoftwareGl ? 1.45 : 1.15);
   rimLight.position.set(-7, 4, -6);
   scene.add(rimLight);
 
@@ -327,7 +330,7 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(cameraTarget[0], cameraTarget[1], cameraTarget[2]);
-  controls.enableDamping = true;
+  controls.enableDamping = !isSoftwareGl;
   controls.dampingFactor = 0.07;
   controls.enablePan = false;
   controls.enableZoom = false; // Never hijack textbook vertical scroll!
@@ -344,22 +347,53 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
   let lastNow = performance.now();
   let rafId: number | null = null;
   let timerId: number | null = null;
-  let pendingSync = false;
+  let activeSync: WebGLSync | null = null;
+  let renderBusy = false;
+  let renderDirty = false;
+  let isUpdatingControls = false;
+  let userDragging = false;
 
   const gl2 = renderer.getContext() as WebGL2RenderingContext;
   const hasFence = isSoftwareGl && typeof gl2.fenceSync === 'function';
 
-  const scheduleNext = () => {
-    if (disposed || !visible) return;
-    if (rafId !== null || timerId !== null || pendingSync) return;
+  const cancelScheduled = () => {
+    if (rafId !== null) {
+      win.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (timerId !== null) {
+      win.clearTimeout(timerId);
+      timerId = null;
+    }
+    if (activeSync) {
+      try {
+        gl2.deleteSync(activeSync);
+      } catch {
+        // Ignore if context already lost
+      }
+      activeSync = null;
+    }
+    renderBusy = false;
+  };
 
+  const afterSoftwareDraw = (cb: () => void) => {
+    if (disposed) return;
     if (hasFence) {
-      pendingSync = true;
       const sync = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      activeSync = sync;
       gl2.flush();
       const poll = () => {
-        if (disposed) {
-          if (sync) gl2.deleteSync(sync);
+        timerId = null;
+        if (disposed || !visible) {
+          if (activeSync) {
+            try {
+              gl2.deleteSync(activeSync);
+            } catch {
+              // Ignore
+            }
+            activeSync = null;
+          }
+          renderBusy = false;
           return;
         }
         const status = sync ? gl2.clientWaitSync(sync, 0, 0) : gl2.ALREADY_SIGNALED;
@@ -367,57 +401,120 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
           timerId = win.setTimeout(poll, 16);
           return;
         }
-        if (sync) gl2.deleteSync(sync);
-        pendingSync = false;
+        if (activeSync) {
+          try {
+            gl2.deleteSync(activeSync);
+          } catch {
+            // Ignore
+          }
+          activeSync = null;
+        }
         timerId = win.setTimeout(() => {
           timerId = null;
-          tick();
+          cb();
         }, 85);
       };
       timerId = win.setTimeout(poll, 16);
-    } else if (isSoftwareGl) {
+    } else {
       timerId = win.setTimeout(() => {
         timerId = null;
-        tick();
+        cb();
       }, 95);
-    } else {
-      rafId = win.requestAnimationFrame(() => {
-        rafId = null;
-        tick();
-      });
     }
   };
 
-  const renderOnce = (advanceTime: boolean) => {
-    if (disposed) return;
-    const now = performance.now();
-    const rawDt = Math.min(0.08, Math.max(0, (now - lastNow) / 1000));
-    lastNow = now;
-    const st = getState();
-    const dt = advanceTime && st.playing && !prefersReducedMotion ? rawDt : 0;
-    elapsed += dt;
-
-    controls.update();
-    controller.update(elapsed, dt, st.param, st.mode);
-    renderer.render(scene, camera);
+  const scheduleNextLoop = () => {
+    if (disposed || !visible || renderBusy) return;
+    if (rafId !== null || timerId !== null) return;
+    rafId = win.requestAnimationFrame(() => {
+      rafId = null;
+      renderFrame();
+    });
   };
 
-  const tick = () => {
+  const requestRender = () => {
     if (disposed || !visible) return;
-    renderOnce(true);
-    scheduleNext();
-  };
-
-  const handleControlChange = () => {
-    if (disposed) return;
-    if (!getState().playing || prefersReducedMotion) {
-      renderOnce(false);
+    renderDirty = true;
+    if (!renderBusy && rafId === null && timerId === null) {
+      lastNow = performance.now();
+      scheduleNextLoop();
     }
   };
+
+  const renderFrame = () => {
+    if (disposed || !visible) return;
+    if (renderBusy) {
+      renderDirty = true;
+      return;
+    }
+    renderBusy = true;
+    renderDirty = false;
+    let controlsMoved = false;
+
+    try {
+      const now = performance.now();
+      const rawDt = Math.min(0.08, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      const st = getState();
+      const isActiveLoop = st.playing && !prefersReducedMotion;
+      const dt = isActiveLoop ? rawDt : 0;
+      elapsed += dt;
+
+      // Guard against OrbitControls 'change' re-entering render while updating
+      isUpdatingControls = true;
+      try {
+        controlsMoved = Boolean(controls.update());
+      } finally {
+        isUpdatingControls = false;
+      }
+
+      controller.update(elapsed, dt, st.param, st.mode);
+      renderer.render(scene, camera);
+    } catch {
+      renderBusy = false;
+      return;
+    }
+
+    const finishFrame = () => {
+      renderBusy = false;
+      if (disposed || !visible) return;
+      const stNow = getState();
+      const shouldContinue =
+        (stNow.playing && !prefersReducedMotion) ||
+        renderDirty ||
+        userDragging ||
+        (controls.enableDamping && controlsMoved);
+      if (shouldContinue) {
+        scheduleNextLoop();
+      }
+    };
+
+    if (isSoftwareGl) {
+      afterSoftwareDraw(finishFrame);
+    } else {
+      finishFrame();
+    }
+  };
+
+  const handleControlStart = () => {
+    userDragging = true;
+    requestRender();
+  };
+  const handleControlEnd = () => {
+    userDragging = false;
+    requestRender();
+  };
+  const handleControlChange = () => {
+    if (disposed || isUpdatingControls) return;
+    requestRender();
+  };
+  controls.addEventListener('start', handleControlStart);
+  controls.addEventListener('end', handleControlEnd);
   controls.addEventListener('change', handleControlChange);
 
   const handleContextLost = (e: Event) => {
     e.preventDefault();
+    cancelScheduled();
     disposed = true;
     onContextLost?.();
   };
@@ -430,17 +527,20 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
-    renderOnce(false);
+    requestRender();
   });
   resizeObserver.observe(container);
 
   const intersectionObserver = new win.IntersectionObserver(
     (entries) => {
       const isVis = entries.some((entry) => entry.isIntersecting);
+      if (isVis === visible) return;
       visible = isVis;
-      if (visible && !disposed) {
+      if (!visible) {
+        cancelScheduled();
+      } else if (!disposed) {
         lastNow = performance.now();
-        tick();
+        requestRender();
       }
     },
     { threshold: 0.02 },
@@ -448,25 +548,27 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
   intersectionObserver.observe(container);
 
   // Initial synchronous hero frame
-  renderOnce(true);
-  scheduleNext();
+  renderFrame();
 
   return {
     resetCamera: () => {
       if (disposed) return;
-      camera.position.set(cameraPos[0], cameraPos[1], cameraPos[2]);
-      controls.target.set(cameraTarget[0], cameraTarget[1], cameraTarget[2]);
-      controls.update();
-      renderOnce(false);
+      isUpdatingControls = true;
+      try {
+        camera.position.set(cameraPos[0], cameraPos[1], cameraPos[2]);
+        controls.target.set(cameraTarget[0], cameraTarget[1], cameraTarget[2]);
+        controls.update();
+      } finally {
+        isUpdatingControls = false;
+      }
+      requestRender();
     },
-    requestRender: () => {
-      if (disposed) return;
-      renderOnce(false);
-    },
+    requestRender,
     dispose: () => {
       disposed = true;
-      if (rafId !== null) win.cancelAnimationFrame(rafId);
-      if (timerId !== null) win.clearTimeout(timerId);
+      cancelScheduled();
+      controls.removeEventListener('start', handleControlStart);
+      controls.removeEventListener('end', handleControlEnd);
       controls.removeEventListener('change', handleControlChange);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       resizeObserver.disconnect();
@@ -474,7 +576,7 @@ export function mountHeroObservatory(opts: HeroRuntimeOptions): HeroRuntimeHandl
       controls.dispose();
       controller.dispose?.();
       disposeSceneSubtree(scene);
-      envTarget.dispose();
+      envTarget?.dispose();
       for (const m of Object.values(palette)) {
         m.dispose();
       }

@@ -381,7 +381,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
     'frequency',
   ]);
 
-  const benchmarks = useMemo(() => computeCh12Benchmarks(), []);
+  const benchmarks = useMemo(() => (kernelOpen ? computeCh12Benchmarks() : []), [kernelOpen]);
   const passCount = benchmarks.filter((b) => b.pass).length;
 
   // Persist progress
@@ -521,7 +521,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             title="查看第 12 章标准数值基准校验 (G-01..G-14)"
           >
             <Cpu size={14} />
-            <span className="num">{passCount}/{benchmarks.length}</span>
+            <span className="num">{benchmarks.length > 0 ? `${passCount}/${benchmarks.length}` : '基准校验'}</span>
           </button>
           <button
             type="button"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, RotateCcw, Paintbrush, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   ApertureConfig,
@@ -113,7 +113,7 @@ interface S2FourierLabProps {
 /**
  * S2 Flagship 2D Aperture <-> Far-Field FFT Dual Lab (Spec §6.2, §8 S2, Iron Rule #1).
  */
-export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLabProps) {
+export const S2FourierLab = memo(function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLabProps) {
   const [layer, setLayer] = useState<S2LayerMode>('split');
   const [brushTool, setBrushTool] = useState<S2BrushTool>('none');
   const [dbFloor, setDbFloor] = useState<-30 | -40 | -60>(-40);
@@ -126,6 +126,9 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
   const apCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const uvCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+  const apAmpOffRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; size: number } | null>(null);
+  const apPhaseOffRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; size: number } | null>(null);
+  const uvOffRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; size: number } | null>(null);
 
   const result = useMemo(
     () =>
@@ -159,11 +162,17 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
     const isDark = document.documentElement.dataset.theme === 'dark';
 
     const drawGrid = (mode: 'amp' | 'phase') => {
-      const off = document.createElement('canvas');
-      off.width = ns;
-      off.height = ns;
-      const octx = off.getContext('2d')!;
-      const img = octx.createImageData(ns, ns);
+      const slotRef = mode === 'amp' ? apAmpOffRef : apPhaseOffRef;
+      let slot = slotRef.current;
+      if (!slot || slot.size !== ns) {
+        const off = document.createElement('canvas');
+        off.width = ns;
+        off.height = ns;
+        const octx = off.getContext('2d')!;
+        slot = { canvas: off, ctx: octx, img: octx.createImageData(ns, ns), size: ns };
+        slotRef.current = slot;
+      }
+      const { canvas: off, ctx: octx, img } = slot;
       const d = img.data;
       for (let iy = 0; iy < ns; iy++) {
         const srcRow = (ns - 1 - iy) * ns; // flip y so +y is up
@@ -223,8 +232,12 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
     const cw = 320;
     const ch = layer === 'split' ? 168 : 268;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(ch * dpr);
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(ch * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     ctx.save();
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, cw, ch);
@@ -268,11 +281,16 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
     const isDark = document.documentElement.dataset.theme === 'dark';
     const uvRange = 1.28; // show unit visible circle r=1 plus evanescent rim out to 1.28
     const outN = 220;
-    const off = document.createElement('canvas');
-    off.width = outN;
-    off.height = outN;
-    const octx = off.getContext('2d')!;
-    const img = octx.createImageData(outN, outN);
+    let uvSlot = uvOffRef.current;
+    if (!uvSlot || uvSlot.size !== outN) {
+      const off = document.createElement('canvas');
+      off.width = outN;
+      off.height = outN;
+      const octx = off.getContext('2d')!;
+      uvSlot = { canvas: off, ctx: octx, img: octx.createImageData(outN, outN), size: outN };
+      uvOffRef.current = uvSlot;
+    }
+    const { canvas: off, ctx: octx, img } = uvSlot;
     const d = img.data;
     const halfNf = nf >> 1;
 
@@ -322,8 +340,12 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
     const cw = 248;
     const ch = 248;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(ch * dpr);
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(ch * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     ctx.save();
     ctx.scale(dpr, dpr);
     ctx.drawImage(off, 0, 0, cw, ch);
@@ -929,4 +951,4 @@ export function S2FourierLab({ config, onChange, onMetricsUpdate }: S2FourierLab
     </div>
       </MathProse>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, AlertTriangle, Lock, Unlock } from 'lucide-react';
 import {
   C0,
@@ -13,6 +13,7 @@ import {
 } from '../../kernel/index.ts';
 import { KernelPeek } from '../KernelPeek.tsx';
 import { MathProse } from '../RichText.tsx';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 
 export interface S2State {
   WMm: number;
@@ -40,17 +41,20 @@ interface S2CavitySimulatorProps {
  * - Top-right: 3×3 (m,n) mode thumbnail selector + ideal vs corrected frequency ruler (A4)
  * - Bottom-right: E-plane & H-plane upper-hemisphere polar pattern + G1, G12, R_edge, Directivity, HPBW
  */
-export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
+export const S2CavitySimulator = memo(function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   });
-  const [phase, setPhase] = useState(0);
   const [darkTheme, setDarkTheme] = useState<boolean>(() =>
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark',
   );
   const phaseRef = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imgDataRef = useRef<ImageData | null>(null);
+  const arrowGroupRefs = useRef<Array<SVGGElement | null>>([]);
+  const isVisible = useElementVisible(rootRef, '180px');
 
   const effW = state.squareLock ? state.LMm : state.WMm;
   const effL = state.LMm;
@@ -62,25 +66,6 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => obs.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    let raf = 0;
-    let last = performance.now();
-    let lastCommit = last;
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      phaseRef.current = (phaseRef.current + dt * 2.2) % (Math.PI * 2);
-      if (now - lastCommit >= 33) {
-        lastCommit = now;
-        setPhase(phaseRef.current);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
 
   const modeInfo = useMemo(
     () => cavityModeFrequency(state.m, state.n, effW, effL, state.epsR, state.hMm),
@@ -115,19 +100,83 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
     [state.m, state.n, effW, effL, state.epsR, state.hMm, wallSel],
   );
 
-  // Render live Canvas Ez(x, y, t) diverging colormap
+  // Precompute static spatial standing-wave grid Ez(x, y) once per mode/geometry change
+  const ezGrid = useMemo(() => {
+    const cw = 126;
+    const ch = 92;
+    const grid = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) {
+      const yMm = -0.5 * effW + ((j + 0.5) / ch) * effW;
+      const rowOff = j * cw;
+      for (let i = 0; i < cw; i++) {
+        const xMm = ((i + 0.5) / cw) * effL;
+        grid[rowOff + i] = cavityEz(state.m, state.n, xMm, yMm, effL, effW);
+      }
+    }
+    return grid;
+  }, [state.m, state.n, effW, effL]);
+
+  // Precompute base wall magnetic-current arrows at cos(wt) = 1; rAF scales them smoothly via SVG transform
+  const arrowScale = 18;
+  const baseWallArrows = useMemo(() => {
+    const items: { cx: number; cy: number; amp: number; axis: 'y' | 'x'; radiating: boolean }[] = [];
+    const nPerEdge = 6;
+    const x0 = 64;
+    const y0 = 48;
+    const pw = 252;
+    const ph = 184;
+
+    for (let i = 0; i < nPerEdge; i++) {
+      const frac = (i + 0.5) / nPerEdge;
+      const yMm = -0.5 * effW + frac * effW;
+      const py = y0 + frac * ph;
+
+      const my0 = -cavityEz(state.m, state.n, 0, yMm, effL, effW);
+      if (Math.abs(my0) > 0.08) {
+        items.push({ cx: x0 - 11, cy: py, amp: my0, axis: 'y', radiating: true });
+      }
+      const myL = cavityEz(state.m, state.n, effL, yMm, effL, effW);
+      if (Math.abs(myL) > 0.08) {
+        items.push({ cx: x0 + pw + 11, cy: py, amp: myL, axis: 'y', radiating: true });
+      }
+    }
+
+    if (state.view === 'cavity' && state.showAllWalls) {
+      for (let i = 0; i < nPerEdge; i++) {
+        const frac = (i + 0.5) / nPerEdge;
+        const xMm = frac * effL;
+        const px = x0 + frac * pw;
+
+        const mxTop = cavityEz(state.m, state.n, xMm, -0.5 * effW, effL, effW);
+        if (Math.abs(mxTop) > 0.08) {
+          items.push({ cx: px, cy: y0 - 11, amp: mxTop, axis: 'x', radiating: false });
+        }
+        const mxBot = -cavityEz(state.m, state.n, xMm, 0.5 * effW, effL, effW);
+        if (Math.abs(mxBot) > 0.08) {
+          items.push({ cx: px, cy: y0 + ph + 11, amp: mxBot, axis: 'x', radiating: false });
+        }
+      }
+    }
+    return items;
+  }, [state.m, state.n, effW, effL, state.view, state.showAllWalls]);
+
+  // Direct canvas + SVG transform animation loop (zero React re-renders & zero ImageData allocations per frame)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
     const cw = canvas.width;
     const ch = canvas.height;
-    const img = ctx.createImageData(cw, ch);
+    let img = imgDataRef.current;
+    if (!img || img.width !== cw || img.height !== ch) {
+      img = ctx.createImageData(cw, ch);
+      imgDataRef.current = img;
+    }
     const data = img.data;
-    const cosT = Math.cos(phase);
+    const total = cw * ch;
 
-    // Diverging colors: positive --c-efield (#0E8F80 => 14,143,128), negative (#3B4252 => 59,66,82), zero paper (#FBFAF7 => 251,250,247)
     const isDark = darkTheme;
     const pR = isDark ? 62 : 14;
     const pG = isDark ? 211 : 143;
@@ -139,81 +188,57 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
     const zG = isDark ? 25 : 250;
     const zB = isDark ? 32 : 247;
 
-    for (let j = 0; j < ch; j++) {
-      const yMm = -0.5 * effW + ((j + 0.5) / ch) * effW;
-      for (let i = 0; i < cw; i++) {
-        const xMm = ((i + 0.5) / cw) * effL;
-        const v = cavityEz(state.m, state.n, xMm, yMm, effL, effW) * cosT;
-        const a = Math.min(1, Math.abs(v));
+    const paint = (cosT: number) => {
+      for (let k = 0; k < total; k++) {
+        const v = ezGrid[k] * cosT;
+        const a = v < 0 ? (-v > 1 ? 1 : -v) : (v > 1 ? 1 : v);
         const tR = v >= 0 ? pR : nR;
         const tG = v >= 0 ? pG : nG;
         const tB = v >= 0 ? pB : nB;
-        const idx = (j * cw + i) * 4;
-        data[idx] = Math.round(zR + (tR - zR) * a);
-        data[idx + 1] = Math.round(zG + (tG - zG) * a);
-        data[idx + 2] = Math.round(zB + (tB - zB) * a);
+        const idx = k * 4;
+        data[idx] = (zR + (tR - zR) * a + 0.5) | 0;
+        data[idx + 1] = (zG + (tG - zG) * a + 0.5) | 0;
+        data[idx + 2] = (zB + (tB - zB) * a + 0.5) | 0;
         data[idx + 3] = 255;
       }
-    }
-    ctx.putImageData(img, 0, 0);
-  }, [state.m, state.n, effW, effL, phase, darkTheme]);
+      ctx.putImageData(img!, 0, 0);
 
-  // Helper to build double-line magnetic current arrows along the 4 edges
-  const cosT = Math.cos(phase);
-  const arrowScale = 18;
-  const wallArrows = useMemo(() => {
-    const items: { x1: number; y1: number; x2: number; y2: number; radiating: boolean }[] = [];
-    const nPerEdge = 6;
-    const x0 = 64;
-    const y0 = 48;
-    const pw = 252;
-    const ph = 184;
-
-    // Radiating edges: x = 0 (left) and x = L (right), M_s along y
-    for (let i = 0; i < nPerEdge; i++) {
-      const frac = (i + 0.5) / nPerEdge;
-      const yMm = -0.5 * effW + frac * effW;
-      const py = y0 + frac * ph;
-
-      const ez0 = cavityEz(state.m, state.n, 0, yMm, effL, effW) * cosT;
-      const my0 = -ez0; // Wall x=0: -2 Ez y_hat
-      if (Math.abs(my0) > 0.08) {
-        const len = Math.sign(my0) * Math.min(arrowScale, Math.abs(my0) * arrowScale);
-        items.push({ x1: x0 - 11, y1: py - len / 2, x2: x0 - 11, y2: py + len / 2, radiating: true });
-      }
-
-      const ezL = cavityEz(state.m, state.n, effL, yMm, effL, effW) * cosT;
-      const myL = ezL; // Wall x=L: +2 Ez y_hat
-      if (Math.abs(myL) > 0.08) {
-        const len = Math.sign(myL) * Math.min(arrowScale, Math.abs(myL) * arrowScale);
-        items.push({ x1: x0 + pw + 11, y1: py - len / 2, x2: x0 + pw + 11, y2: py + len / 2, radiating: true });
-      }
-    }
-
-    // Non-radiating edges: y = -W/2 (top) and y = +W/2 (bottom), M_s along x
-    if (state.view === 'cavity' && state.showAllWalls) {
-      for (let i = 0; i < nPerEdge; i++) {
-        const frac = (i + 0.5) / nPerEdge;
-        const xMm = frac * effL;
-        const px = x0 + frac * pw;
-
-        const ezTop = cavityEz(state.m, state.n, xMm, -0.5 * effW, effL, effW) * cosT;
-        const mxTop = ezTop; // +2 Ez x_hat
-        if (Math.abs(mxTop) > 0.08) {
-          const len = Math.sign(mxTop) * Math.min(arrowScale, Math.abs(mxTop) * arrowScale);
-          items.push({ x1: px - len / 2, y1: y0 - 11, x2: px + len / 2, y2: y0 - 11, radiating: false });
-        }
-
-        const ezBot = cavityEz(state.m, state.n, xMm, 0.5 * effW, effL, effW) * cosT;
-        const mxBot = -ezBot; // -2 Ez x_hat
-        if (Math.abs(mxBot) > 0.08) {
-          const len = Math.sign(mxBot) * Math.min(arrowScale, Math.abs(mxBot) * arrowScale);
-          items.push({ x1: px - len / 2, y1: y0 + ph + 11, x2: px + len / 2, y2: y0 + ph + 11, radiating: false });
+      for (let i = 0; i < baseWallArrows.length; i++) {
+        const gEl = arrowGroupRefs.current[i];
+        if (!gEl) continue;
+        const a = baseWallArrows[i];
+        const scaled = a.amp * cosT;
+        if (Math.abs(scaled) <= 0.08) {
+          gEl.setAttribute('opacity', '0');
+        } else {
+          gEl.setAttribute('opacity', a.radiating ? '1' : '0.72');
+          const s = Math.max(-1, Math.min(1, scaled));
+          const sx = a.axis === 'x' ? s : 1;
+          const sy = a.axis === 'y' ? s : 1;
+          gEl.setAttribute('transform', `translate(${a.cx},${a.cy}) scale(${sx.toFixed(3)},${sy.toFixed(3)})`);
         }
       }
-    }
-    return items;
-  }, [state.m, state.n, effW, effL, cosT, state.view, state.showAllWalls]);
+    };
+
+    paint(Math.cos(phaseRef.current));
+    if (!playing || !isVisible) return;
+
+    let raf = 0;
+    let last = performance.now();
+    let lastDraw = last;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      phaseRef.current = (phaseRef.current + dt * 2.2) % (Math.PI * 2);
+      if (now - lastDraw >= 33) {
+        lastDraw = now;
+        paint(Math.cos(phaseRef.current));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ezGrid, baseWallArrows, playing, isVisible, darkTheme]);
 
   // Build SVG polar upper-hemisphere paths for E-plane & H-plane
   const polarR = 92;
@@ -249,7 +274,7 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
 
   return (
     <MathProse>
-    <div className="sb wide" id="sb-S2">
+    <div className="sb wide" id="sb-S2" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S2</span>
         <span className="sb-title">腔模电场 / 双辐射缝模拟器</span>
@@ -305,28 +330,38 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
               {/* Patch outline */}
               <rect x={64} y={48} width={252} height={184} fill="none" stroke="var(--c-ink)" strokeWidth={1.6} />
 
-              {/* Equivalent magnetic current double-line arrows (--c-hfield) */}
-              {wallArrows.map((a, idx) => {
-                const dx = a.x2 - a.x1;
-                const dy = a.y2 - a.y1;
-                const len = Math.hypot(dx, dy);
-                if (len < 1) return null;
-                const ux = dx / len;
-                const uy = dy / len;
-                const nx = -uy * 1.4;
-                const ny = ux * 1.4;
-                const tipX = a.x2;
-                const tipY = a.y2;
-                const bx = tipX - ux * 5.5;
-                const by = tipY - uy * 5.5;
+              {/* Equivalent magnetic current double-line arrows (--c-hfield), scaled directly in rAF */}
+              {baseWallArrows.map((a, idx) => {
+                const half = arrowScale / 2;
+                const head = 5.5;
+                if (a.axis === 'y') {
+                  return (
+                    <g
+                      key={idx}
+                      ref={(el) => {
+                        arrowGroupRefs.current[idx] = el;
+                      }}
+                      transform={`translate(${a.cx},${a.cy}) scale(1,${Math.max(-1, Math.min(1, a.amp)).toFixed(3)})`}
+                      opacity={a.radiating ? 1 : 0.72}
+                    >
+                      <line x1={-1.4} y1={-half} x2={-1.4} y2={half - head} stroke="var(--c-hfield)" strokeWidth={1.2} />
+                      <line x1={1.4} y1={-half} x2={1.4} y2={half - head} stroke="var(--c-hfield)" strokeWidth={1.2} />
+                      <polygon points={`0,${half} -3.8,${half - head} 3.8,${half - head}`} fill="var(--c-hfield)" />
+                    </g>
+                  );
+                }
                 return (
-                  <g key={idx} opacity={a.radiating ? 1 : 0.72}>
-                    <line x1={a.x1 + nx} y1={a.y1 + ny} x2={bx + nx} y2={by + ny} stroke="var(--c-hfield)" strokeWidth={1.2} />
-                    <line x1={a.x1 - nx} y1={a.y1 - ny} x2={bx - nx} y2={by - ny} stroke="var(--c-hfield)" strokeWidth={1.2} />
-                    <polygon
-                      points={`${tipX},${tipY} ${bx - uy * 3.8},${by + ux * 3.8} ${bx + uy * 3.8},${by - ux * 3.8}`}
-                      fill="var(--c-hfield)"
-                    />
+                  <g
+                    key={idx}
+                    ref={(el) => {
+                      arrowGroupRefs.current[idx] = el;
+                    }}
+                    transform={`translate(${a.cx},${a.cy}) scale(${Math.max(-1, Math.min(1, a.amp)).toFixed(3)},1)`}
+                    opacity={a.radiating ? 1 : 0.72}
+                  >
+                    <line x1={-half} y1={-1.4} x2={half - head} y2={-1.4} stroke="var(--c-hfield)" strokeWidth={1.2} />
+                    <line x1={-half} y1={1.4} x2={half - head} y2={1.4} stroke="var(--c-hfield)" strokeWidth={1.2} />
+                    <polygon points={`${half},0 ${half - head},-3.8 ${half - head},3.8`} fill="var(--c-hfield)" />
                   </g>
                 );
               })}
@@ -566,4 +601,4 @@ export function S2CavitySimulator({ state, onChange }: S2CavitySimulatorProps) {
     </div>
       </MathProse>
   );
-}
+});

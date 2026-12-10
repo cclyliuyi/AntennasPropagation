@@ -233,6 +233,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
   // Live 12/12 Golden Benchmarks Drawer (G-01..G-12 + live P1 curl check)
   const benchmarks = useMemo(() => {
+    if (!benchOpen) return [];
     const rr01 = hertzRadiationResistance(0.1, 'uniform');
     const p02 = hertzComplexPower(1.0);
     const tSqrt2 = hertzTerms(Math.SQRT2);
@@ -263,7 +264,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
       { id: 'G-11', name: '通用积分方向性 D₀', value: `${dir.directivity.toFixed(5)}`, target: '1.50000', ok: Math.abs(dir.directivity - 1.5) < 1e-5 },
       { id: 'P1', name: '麦克斯韦四阶旋度残差', value: `${Math.max(curlSample.faradayRelResidual, curlSample.ampereRelResidual).toExponential(1)}`, target: '< 1e-5', ok: Math.max(curlSample.faradayRelResidual, curlSample.ampereRelResidual) < 1e-5 },
     ];
-  }, []);
+  }, [benchOpen]);
 
   const passBenchCount = benchmarks.filter((b) => b.ok).length;
   const activeSecIdx = CH02_SECTIONS.findIndex((s) => s.id === activeSec);
@@ -305,7 +306,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
             onClick={() => setBenchOpen((v) => !v)}
             title="查看第 2 章 12 项标准数值基准实时校验"
           >
-            <FlaskConical size={13} /> 基准校验 {passBenchCount}/{benchmarks.length}
+            <FlaskConical size={13} /> 基准校验{benchmarks.length > 0 ? ` ${passBenchCount}/${benchmarks.length}` : ''}
           </button>
           <button
             type="button"

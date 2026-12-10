@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Radio, CheckCircle2 } from 'lucide-react';
 import {
   R_EARTH_KM,
@@ -46,7 +46,7 @@ function projectMiniCurved(sKm: number, hKm: number, maxDistKm: number) {
   return { x: svgX, y: svgY };
 }
 
-export function S4MufLufWindow({
+export const S4MufLufWindow = memo(function S4MufLufWindow({
   localTimeH,
   onChangeTime,
   latDeg,
@@ -559,4 +559,4 @@ export function S4MufLufWindow({
     </div>
       </MathProse>
   );
-}
+});

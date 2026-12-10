@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, StepForward } from 'lucide-react';
 import {
   ETA0,
@@ -8,6 +8,7 @@ import {
   FDTD1D,
 } from '../kernel/index.ts';
 import { MathProse } from './RichText.tsx';
+import { useElementVisible } from '../hooks/useElementVisible.ts';
 
 export interface S4State {
   source: SheetSourceKind;
@@ -22,12 +23,16 @@ interface S4MaxwellRelayProps {
   onChange: (next: Partial<S4State>) => void;
 }
 
-export function S4MaxwellRelay({ state, onChange }: S4MaxwellRelayProps) {
+export const S4MaxwellRelay = memo(function S4MaxwellRelay({ state, onChange }: S4MaxwellRelayProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
   const [tPeriod, setTPeriod] = useState(2.2);
   const [playing, setPlaying] = useState(true);
   const [highlightRow, setHighlightRow] = useState<'none' | 'faraday' | 'ampere'>('none');
   const [fdtdTick, setFdtdTick] = useState(0);
   const fdtdRef = useRef<FDTD1D>(new FDTD1D(state.source, 6, 20, 1));
+  const tPeriodRef = useRef<number>(2.2);
+  tPeriodRef.current = tPeriod;
 
   // Rebuild FDTD when source changes
   useEffect(() => {
@@ -38,24 +43,27 @@ export function S4MaxwellRelay({ state, onChange }: S4MaxwellRelayProps) {
     setHighlightRow('none');
   }, [state.source]);
 
-  // Continuous run mode animation
+  // Continuous run mode animation (paused offscreen, throttled ~30fps)
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (state.mode !== 'run' || !playing || reduced) return;
+    if (state.mode !== 'run' || !playing || !isVisible || reduced) return;
     let raf = 0;
     let last = performance.now();
+    let lastCommit = last;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000) * 0.55;
       last = now;
-      setTPeriod((t) => {
-        const next = t + dt;
-        return next > 6.5 ? 0 : next;
-      });
+      const next = tPeriodRef.current + dt;
+      tPeriodRef.current = next > 6.5 ? 0 : next;
+      if (now - lastCommit >= 33) {
+        lastCommit = now;
+        setTPeriod(tPeriodRef.current);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [state.mode, playing]);
+  }, [state.mode, playing, isVisible]);
 
   const doHalfStep = () => {
     const which = fdtdRef.current.stepNextHalf();
@@ -118,7 +126,7 @@ export function S4MaxwellRelay({ state, onChange }: S4MaxwellRelayProps) {
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S4">
+    <div className="sb" id="sb-S4" ref={rootRef}>
       <div className="sb-head">
         <span className="sb-id">S4</span>
         <span className="sb-title">一维麦克斯韦接力</span>
@@ -405,4 +413,4 @@ export function S4MaxwellRelay({ state, onChange }: S4MaxwellRelayProps) {
     </div>
       </MathProse>
   );
-}
+});

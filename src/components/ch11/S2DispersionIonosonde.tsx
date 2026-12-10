@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
 import {
   ChapmanLayerParams,
@@ -9,6 +9,7 @@ import {
   plasmaFreqMhz,
   verticalSounding,
 } from '../../kernel/propIono/index.ts';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S2DispersionIonosondeProps {
@@ -18,7 +19,7 @@ interface S2DispersionIonosondeProps {
   onGate1Pass?: (foFound: number, nmFound: number) => void;
 }
 
-export function S2DispersionIonosonde({
+export const S2DispersionIonosonde = memo(function S2DispersionIonosonde({
   globalLayers,
   globalChiDeg,
   externalPreset,
@@ -35,8 +36,9 @@ export function S2DispersionIonosonde({
   const [g1NmInput, setG1NmInput] = useState('');
   const [g1Msg, setG1Msg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Wave-packet animation phase (0..1 round-trip)
-  const [packetPhase, setPacketPhase] = useState(0.28);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const packetGroupRef = useRef<SVGGElement | null>(null);
+  const visible = useElementVisible(rootRef);
   const sweepFreqRef = useRef(freqMhz);
   const packetPhaseRef = useRef(0.28);
 
@@ -55,9 +57,9 @@ export function S2DispersionIonosonde({
     }
   }, [externalPreset]);
 
-  // Sweep frequency smoothly up to 13.5 MHz (continuous ref prevents 120Hz/144Hz rounding freeze)
+  // Sweep frequency smoothly up to 13.5 MHz (paused when offscreen)
   useEffect(() => {
-    if (!sweeping) return;
+    if (!sweeping || !visible) return;
     if (sweepFreqRef.current >= 13.45) {
       sweepFreqRef.current = 1.0;
       setFreqMhz(1.0);
@@ -84,28 +86,7 @@ export function S2DispersionIonosonde({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sweeping]);
-
-  // Gentle vertical wave packet bounce animation (dt-clamped & throttled to ~30fps)
-  useEffect(() => {
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
-    let raf = 0;
-    let last = performance.now();
-    let lastCommit = last;
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      packetPhaseRef.current = (packetPhaseRef.current + dt * 0.42) % 1;
-      if (now - lastCommit >= 33) {
-        lastCommit = now;
-        setPacketPhase(packetPhaseRef.current);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [sweeping, visible]);
 
   // Deterministic unknown layer for Gate G1 (Nm in [3, 15] * 1e11 m^-3)
   const unknownLayer = useMemo<ChapmanLayerParams[]>(() => {
@@ -198,16 +179,43 @@ export function S2DispersionIonosonde({
     return { oSegs, xSegs, mapX, mapY };
   }, [ionogram, sweeping, freqMhz, showOX]);
 
-  // Wave packet altitude for center vertical sounder
-  const packetHKm = useMemo(() => {
-    if (sounding.penetrates || sounding.trueHeightKm === null) {
-      return packetPhase * 520;
-    }
-    // Round-trip: slow down quadratically near turning height to show v_g -> 0
-    const u = packetPhase < 0.5 ? packetPhase * 2 : (1 - packetPhase) * 2;
-    const ease = 1 - (1 - u) * (1 - u);
-    return ease * sounding.trueHeightKm;
-  }, [packetPhase, sounding]);
+  // Gentle vertical wave packet bounce animation driven directly via SVG ref (0 React re-renders, paused offscreen)
+  const soundingRef = useRef(sounding);
+  soundingRef.current = sounding;
+
+  useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const updateDom = () => {
+      const grp = packetGroupRef.current;
+      if (!grp) return;
+      const snd = soundingRef.current;
+      const ph = packetPhaseRef.current;
+      let hKm: number;
+      if (snd.penetrates || snd.trueHeightKm === null) {
+        hKm = ph * 520;
+      } else {
+        const u = ph < 0.5 ? ph * 2 : (1 - ph) * 2;
+        const ease = 1 - (1 - u) * (1 - u);
+        hKm = ease * snd.trueHeightKm;
+      }
+      const py = 214 - (hKm / 520) * 188;
+      grp.setAttribute('transform', `translate(118, ${py.toFixed(1)})`);
+    };
+
+    updateDom();
+    if (reduced || !visible) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      packetPhaseRef.current = (packetPhaseRef.current + dt * 0.42) % 1;
+      updateDom();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [visible, sounding]);
 
   const checkGate1 = () => {
     const fVal = parseFloat(g1FoInput);
@@ -236,7 +244,7 @@ export function S2DispersionIonosonde({
 
   return (
     <MathProse>
-    <div className="sbx" id="sandbox-S2">
+    <div ref={rootRef} className="sbx" id="sandbox-S2">
       <div className="sbx-h">
         <span className="tag-badge">S2 · 等离子体色散仪与虚拟测高仪</span>
         <span className="tag-badge warn">模型剖面</span>
@@ -426,16 +434,11 @@ export function S2DispersionIonosonde({
               strokeDasharray={sounding.penetrates ? '5 4' : undefined}
             />
 
-            {/* Moving wave packet */}
-            {(() => {
-              const py = 214 - (packetHKm / 520) * 188;
-              return (
-                <g transform={`translate(118, ${py.toFixed(1)})`}>
-                  <ellipse cx={0} cy={0} rx={18} ry={7} fill={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} fillOpacity={0.25} stroke={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} strokeWidth={1.5} />
-                  <circle cx={0} cy={0} r={3} fill={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} />
-                </g>
-              );
-            })()}
+            {/* Moving wave packet (ref-animated, zero React renders) */}
+            <g ref={packetGroupRef} transform="translate(118, 160)">
+              <ellipse cx={0} cy={0} rx={18} ry={7} fill={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} fillOpacity={0.25} stroke={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} strokeWidth={1.5} />
+              <circle cx={0} cy={0} r={3} fill={sounding.penetrates ? 'var(--c-warn)' : 'var(--c-beam)'} />
+            </g>
 
             <text x={118} y={230} textAnchor="middle" fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
               垂直测高仪 TX/RX
@@ -614,4 +617,4 @@ export function S2DispersionIonosonde({
     </div>
       </MathProse>
   );
-}
+});

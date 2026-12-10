@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { GNSS_FREQS_MHZ, evalGnssLink } from '../../kernel/propIono/index.ts';
 import { MathProse } from '../RichText.tsx';
 
@@ -16,7 +16,7 @@ interface S6GnssDualFreqProps {
   } | null;
 }
 
-export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFreqProps) {
+export const S6GnssDualFreq = memo(function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFreqProps) {
   const [vtecTecu, setVtecTecu] = useState(50);
   const [useGlobalVtec, setUseGlobalVtec] = useState(false);
   const [elevDeg, setElevDeg] = useState(90);
@@ -297,4 +297,4 @@ export function S6GnssDualFreq({ globalVtecTecu, externalPreset }: S6GnssDualFre
     </div>
       </MathProse>
   );
-}
+});

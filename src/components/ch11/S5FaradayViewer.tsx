@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Radio, AlertTriangle } from 'lucide-react';
 import {
   ChapmanLayerParams,
@@ -33,7 +33,7 @@ const FREQ_PRESETS = [
   { f: 12000, label: '12 GHz Ku' },
 ];
 
-export function S5FaradayViewer({
+export const S5FaradayViewer = memo(function S5FaradayViewer({
   globalLayers,
   globalChiDeg,
   externalPreset,
@@ -76,19 +76,23 @@ export function S5FaradayViewer({
   const qlInvalid = thetaBDeg > 80; // A7 warning threshold
 
   // IRON RULE #5: Real >= 400-step path integral over active Chapman profile
+  const activeLayers = tecMode === 'global' ? globalLayers : DEFAULT_NOON_LAYERS;
+  const activeChi = tecMode === 'global' ? globalChiDeg : 0;
+  const activeOverrideTec = tecMode === 'direct' ? directTec : null;
+
   const integral = useMemo(
     () =>
       faradayProfileIntegral({
         freqMhz,
-        layers: tecMode === 'global' ? globalLayers : DEFAULT_NOON_LAYERS,
-        chiDeg: tecMode === 'global' ? globalChiDeg : 0,
-        overrideStecTecu: tecMode === 'direct' ? directTec : null,
+        layers: activeLayers,
+        chiDeg: activeChi,
+        overrideStecTecu: activeOverrideTec,
         bLMicroT,
         elevDeg,
         hTopKm: 1000,
         steps: 480,
       }),
-    [freqMhz, tecMode, globalLayers, globalChiDeg, directTec, bLMicroT, elevDeg],
+    [freqMhz, activeLayers, activeChi, activeOverrideTec, bLMicroT, elevDeg],
   );
 
   const plfInfo = useMemo(
@@ -572,4 +576,4 @@ export function S5FaradayViewer({
     </div>
       </MathProse>
   );
-}
+});

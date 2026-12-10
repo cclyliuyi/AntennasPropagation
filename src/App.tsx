@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Chapter01 } from './chapters/Chapter01.tsx';
-import { Chapter02 } from './chapters/Chapter02.tsx';
-import { Chapter03 } from './chapters/Chapter03.tsx';
-import { Chapter04 } from './chapters/Chapter04.tsx';
-import { Chapter05 } from './chapters/Chapter05.tsx';
-import { Chapter06 } from './chapters/Chapter06.tsx';
-import { Chapter07 } from './chapters/Chapter07.tsx';
-import { Chapter08 } from './chapters/Chapter08.tsx';
-import { Chapter09 } from './chapters/Chapter09.tsx';
-import { Chapter10 } from './chapters/Chapter10.tsx';
-import { Chapter11 } from './chapters/Chapter11.tsx';
-import { Chapter12 } from './chapters/Chapter12.tsx';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+
+const Chapter01 = lazy(() => import('./chapters/Chapter01.tsx').then((m) => ({ default: m.Chapter01 })));
+const Chapter02 = lazy(() => import('./chapters/Chapter02.tsx').then((m) => ({ default: m.Chapter02 })));
+const Chapter03 = lazy(() => import('./chapters/Chapter03.tsx').then((m) => ({ default: m.Chapter03 })));
+const Chapter04 = lazy(() => import('./chapters/Chapter04.tsx').then((m) => ({ default: m.Chapter04 })));
+const Chapter05 = lazy(() => import('./chapters/Chapter05.tsx').then((m) => ({ default: m.Chapter05 })));
+const Chapter06 = lazy(() => import('./chapters/Chapter06.tsx').then((m) => ({ default: m.Chapter06 })));
+const Chapter07 = lazy(() => import('./chapters/Chapter07.tsx').then((m) => ({ default: m.Chapter07 })));
+const Chapter08 = lazy(() => import('./chapters/Chapter08.tsx').then((m) => ({ default: m.Chapter08 })));
+const Chapter09 = lazy(() => import('./chapters/Chapter09.tsx').then((m) => ({ default: m.Chapter09 })));
+const Chapter10 = lazy(() => import('./chapters/Chapter10.tsx').then((m) => ({ default: m.Chapter10 })));
+const Chapter11 = lazy(() => import('./chapters/Chapter11.tsx').then((m) => ({ default: m.Chapter11 })));
+const Chapter12 = lazy(() => import('./chapters/Chapter12.tsx').then((m) => ({ default: m.Chapter12 })));
 import {
   BOOK_IMPRINT,
   getChapterMeta,
@@ -114,7 +115,9 @@ export default function App() {
 
   const handleSelectChapter = useCallback(
     (ch: ActiveChapter, sectionNum?: string) => {
-      setView(ch);
+      startTransition(() => {
+        setView(ch);
+      });
       updateReader((prev) => ({
         ...prev,
         lastChapter: ch,
@@ -174,7 +177,9 @@ export default function App() {
   }, [pendingAnchor, view]);
 
   const handleReturnToBook = useCallback((sectionAnchor?: string) => {
-    setView('book');
+    startTransition(() => {
+      setView('book');
+    });
     if (sectionAnchor) {
       window.setTimeout(() => {
         const el = document.getElementById(sectionAnchor);
@@ -391,10 +396,27 @@ export default function App() {
           onOpenSearch={() => setSearchOpen(true)}
         />
       ) : (
-        <>
+        <Suspense
+          fallback={
+            <div
+              style={{
+                minHeight: '72vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--f-mono)',
+                fontSize: 13,
+                color: 'var(--c-ink3)',
+                background: 'var(--c-bg)',
+              }}
+            >
+              正在载入第 {view} 章互动教材…
+            </div>
+          }
+        >
           {renderChapter(view)}
           {view !== 5 && <ChapterFooter currentChapter={view} />}
-        </>
+        </Suspense>
       )}
 
       <GlobalSearchModal

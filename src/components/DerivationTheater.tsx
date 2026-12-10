@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Play, CheckCircle2, Calculator } from 'lucide-react';
 import { DerivationSpec, DerivationStep } from '../data/ch01Data.ts';
 import { Formula } from './Formula.tsx';
@@ -13,7 +13,7 @@ interface DerivationTheaterProps {
   onOpenCurlSheet?: (row?: 1 | 2 | 3) => void;
 }
 
-export function DerivationTheater({
+export const DerivationTheater = memo(function DerivationTheater({
   spec,
   onSyncSandbox,
   onCheckpointPass,
@@ -361,4 +361,4 @@ export function DerivationTheater({
     </div>
     </MathProse>
   );
-}
+});

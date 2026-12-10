@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, Link2 } from 'lucide-react';
 import {
   CHANNEL_SYSTEM_PRESETS,
@@ -36,7 +36,7 @@ function heatColor(db: number): [number, number, number] {
   return [Math.round(208 + u * 44), Math.round(174 + u * 72), Math.round(78 + u * 130)];
 }
 
-export function S5ChannelQuadrants({
+export const S5ChannelQuadrants = memo(function S5ChannelQuadrants({
   syncedRmsDelayNs,
   syncedFmHz,
   onQuadrantChange,
@@ -49,6 +49,7 @@ export function S5ChannelQuadrants({
   const [seed, setSeed] = useState(7);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const offRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; w: number; h: number } | null>(null);
 
   const activeSys =
     CHANNEL_SYSTEM_PRESETS.find((s) => s.id === selectedSystemId) ?? CHANNEL_SYSTEM_PRESETS[3];
@@ -96,7 +97,16 @@ export function S5ChannelQuadrants({
     if (!ctx) return;
 
     const { nT, nF, magDb, tGridS, fGridHz } = tfGrid;
-    const img = ctx.createImageData(nT, nF);
+    let slot = offRef.current;
+    if (!slot || slot.w !== nT || slot.h !== nF) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = nT;
+      offscreen.height = nF;
+      const octx = offscreen.getContext('2d')!;
+      slot = { canvas: offscreen, ctx: octx, img: octx.createImageData(nT, nF), w: nT, h: nF };
+      offRef.current = slot;
+    }
+    const { canvas: offscreen, ctx: octx, img } = slot;
     for (let it = 0; it < nT; it++) {
       for (let jf = 0; jf < nF; jf++) {
         const db = magDb[it * nF + jf];
@@ -111,17 +121,10 @@ export function S5ChannelQuadrants({
       }
     }
 
-    // Upscale cleanly to canvas resolution
-    const offscreen = document.createElement('canvas');
-    offscreen.width = nT;
-    offscreen.height = nF;
-    const octx = offscreen.getContext('2d');
-    if (octx) {
-      octx.putImageData(img, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
-    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
 
     const tSpan = tGridS[nT - 1] - tGridS[0];
     const fSpan = fGridHz[nF - 1] - fGridHz[0];
@@ -445,4 +448,4 @@ export function S5ChannelQuadrants({
     </div>
       </MathProse>
   );
-}
+});

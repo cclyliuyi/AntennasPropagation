@@ -1,6 +1,6 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -56,6 +56,21 @@ import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 
 const STORAGE_KEY = 'em_ch06_progress_v1';
+
+const MemoS0ArrayToAperture = memo(S0ArrayToAperture);
+const MemoS3HornBench = memo(S3HornBench);
+const MemoS4ReflectorBench = memo(S4ReflectorBench);
+const MemoS5ToleranceBlockage = memo(S5ToleranceBlockage);
+const MemoS6DualReflector = memo(S6DualReflector);
+const MemoS7SlotWaveguide = memo(S7SlotWaveguide);
+const MemoCh06Workshop = memo(Ch06Workshop);
+const MemoCh06KnowledgeGraph = memo(Ch06KnowledgeGraph);
+
+const CH06_CHECKS_61 = CH06_MICRO_CHECKS.filter((c) => c.section === '6.1');
+const CH06_CHECKS_62 = CH06_MICRO_CHECKS.filter((c) => c.section === '6.2');
+const CH06_CHECKS_63 = CH06_MICRO_CHECKS.filter((c) => c.section === '6.3');
+const CH06_CHECKS_64 = CH06_MICRO_CHECKS.filter((c) => c.section === '6.4');
+const CH06_CHECKS_65 = CH06_MICRO_CHECKS.filter((c) => c.section === '6.5');
 
 interface SavedProgress {
   completedChecks: string[];
@@ -403,16 +418,43 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
   );
   const activeLine: Ch06MainlineKey = activeSecMeta.mainline ?? 'equivalence';
 
-  // Snapshots for KernelPeek drawer
-  const s0Snap = useMemo(() => arrayToApertureMetrics(8.0, s0N), [s0N]);
-  const s4RaySnap = useMemo(() => traceParabolaRays(s4.fOverD, 15, 1.0), [s4.fOverD]);
+  const handleS1Change = useCallback((p: Partial<S1HuygensState>) => setS1((prev) => ({ ...prev, ...p })), []);
+  const handleS2Change = useCallback((patch: Partial<ApertureConfig>) => setS2((prev) => ({ ...prev, ...patch })), []);
+  const handleS3Change = useCallback((p: Partial<S3HornState>) => setS3((prev) => ({ ...prev, ...p })), []);
+  const handleS4Change = useCallback((p: Partial<S4ReflectorState>) => setS4((prev) => ({ ...prev, ...p })), []);
+  const handleS5Change = useCallback((p: Partial<S5ToleranceState>) => setS5((prev) => ({ ...prev, ...p })), []);
+  const handleS6Change = useCallback((p: Partial<S6DualState>) => setS6((prev) => ({ ...prev, ...p })), []);
+  const handleS7Change = useCallback((p: Partial<S7SlotState>) => setS7((prev) => ({ ...prev, ...p })), []);
+  const handleJumpSection = useCallback((sec: string) => scrollToEl(`sec-${sec}`), []);
+  const handleApplyE3 = useCallback(() => {
+    setS5((prev) => ({
+      ...prev,
+      diameterM: 300,
+      epsMm: 5.0,
+      freqGhz: 3.0,
+      blockRatio: 0.04,
+    }));
+    scrollToEl('sb-S5');
+  }, []);
+  const handlePassD1 = useCallback(() => handlePassDeriv('D1'), [handlePassDeriv]);
+  const handlePassD2 = useCallback(() => handlePassDeriv('D2'), [handlePassDeriv]);
+  const handlePassD3 = useCallback(() => handlePassDeriv('D3'), [handlePassDeriv]);
+  const handlePassD4 = useCallback(() => handlePassDeriv('D4'), [handlePassDeriv]);
+  const handlePassD5 = useCallback(() => handlePassDeriv('D5'), [handlePassDeriv]);
+  const handlePassD6 = useCallback(() => handlePassDeriv('D6'), [handlePassDeriv]);
+  const handlePassD7 = useCallback(() => handlePassDeriv('D7'), [handlePassDeriv]);
+  const handlePassD8 = useCallback(() => handlePassDeriv('D8'), [handlePassDeriv]);
+
+  // Snapshots for KernelPeek drawer (computed lazily only when drawer is open)
+  const s0Snap = useMemo(() => (kernelOpen ? arrayToApertureMetrics(8.0, s0N) : null), [kernelOpen, s0N]);
+  const s4RaySnap = useMemo(() => (kernelOpen ? traceParabolaRays(s4.fOverD, 15, 1.0) : null), [kernelOpen, s4.fOverD]);
   const s6Snap = useMemo(
-    () => traceDualReflector(s6.type, s6.fOverD, s6.e, s6.dsOverD, s6.offsetClearance, 11),
-    [s6],
+    () => (kernelOpen ? traceDualReflector(s6.type, s6.fOverD, s6.e, s6.dsOverD, s6.offsetClearance, 11) : null),
+    [kernelOpen, s6],
   );
   const s7Snap = useMemo(
-    () => analyzeSlotWaveguide(22.86, s7.freqGhz, s7.f0Ghz, s7.nSlots, s7.taper),
-    [s7],
+    () => (kernelOpen ? analyzeSlotWaveguide(22.86, s7.freqGhz, s7.f0Ghz, s7.nSlots, s7.taper) : null),
+    [kernelOpen, s7],
   );
 
   // Three-question contract status
@@ -512,7 +554,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
       {/* ---------- S0 Full-Bleed Hero ---------- */}
       <div id="sec-hero">
-        <S0ArrayToAperture nElements={s0N} onChangeN={setS0N} />
+        <MemoS0ArrayToAperture nElements={s0N} onChangeN={setS0N} />
       </div>
 
       {/* ---------- Main Textbook Sections ---------- */}
@@ -622,7 +664,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S1 Huygens Wavelet Synthesizer */}
           <div className="wide">
-            <S1HuygensWavelets state={s1} onChange={(p) => setS1((prev) => ({ ...prev, ...p }))} />
+            <S1HuygensWavelets state={s1} onChange={handleS1Change} />
           </div>
 
           {/* D1 Derivation */}
@@ -630,7 +672,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <DerivationTheater
               spec={CH06_DERIVATIONS.D1}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D1')}
+              onCheckpointPass={handlePassD1}
             />
           </div>
 
@@ -640,7 +682,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* Micro-checks 6.1 */}
           <MicroCheckGroup
             section="6.1"
-            checks={CH06_MICRO_CHECKS.filter((c) => c.section === '6.1')}
+            checks={CH06_CHECKS_61}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -702,7 +744,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           <div className="wide">
             <S2FourierLab
               config={s2}
-              onChange={(patch) => setS2((prev) => ({ ...prev, ...patch }))}
+              onChange={handleS2Change}
               onMetricsUpdate={setS2Metrics}
             />
           </div>
@@ -764,17 +806,17 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <DerivationTheater
               spec={CH06_DERIVATIONS.D2}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D2')}
+              onCheckpointPass={handlePassD2}
             />
             <DerivationTheater
               spec={CH06_DERIVATIONS.D3}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D3')}
+              onCheckpointPass={handlePassD3}
             />
             <DerivationTheater
               spec={CH06_DERIVATIONS.D4}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D4')}
+              onCheckpointPass={handlePassD4}
             />
           </div>
 
@@ -826,7 +868,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* Micro-checks 6.2 */}
           <MicroCheckGroup
             section="6.2"
-            checks={CH06_MICRO_CHECKS.filter((c) => c.section === '6.2')}
+            checks={CH06_CHECKS_62}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -882,7 +924,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S3 Horn Bench */}
           <div className="wide">
-            <S3HornBench state={s3} onChange={(p) => setS3((prev) => ({ ...prev, ...p }))} />
+            <MemoS3HornBench state={s3} onChange={handleS3Change} />
           </div>
 
           {/* D5 Derivation */}
@@ -890,7 +932,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <DerivationTheater
               spec={CH06_DERIVATIONS.D5}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D5')}
+              onCheckpointPass={handlePassD5}
             />
           </div>
 
@@ -922,7 +964,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* Micro-checks 6.3 */}
           <MicroCheckGroup
             section="6.3"
-            checks={CH06_MICRO_CHECKS.filter((c) => c.section === '6.3')}
+            checks={CH06_CHECKS_63}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -982,7 +1024,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S4 Reflector Workbench */}
           <div className="wide">
-            <S4ReflectorBench state={s4} onChange={(p) => setS4((prev) => ({ ...prev, ...p }))} />
+            <MemoS4ReflectorBench state={s4} onChange={handleS4Change} />
           </div>
 
           {/* Derivations D6 & D7 */}
@@ -990,12 +1032,12 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <DerivationTheater
               spec={CH06_DERIVATIONS.D6}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D6')}
+              onCheckpointPass={handlePassD6}
             />
             <DerivationTheater
               spec={CH06_DERIVATIONS.D7}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D7')}
+              onCheckpointPass={handlePassD7}
             />
           </div>
 
@@ -1033,9 +1075,9 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S5 Tolerance & Blockage & Full 6-Ring Efficiency Chain */}
           <div className="wide">
-            <S5ToleranceBlockage
+            <MemoS5ToleranceBlockage
               state={s5}
-              onChange={(p) => setS5((prev) => ({ ...prev, ...p }))}
+              onChange={handleS5Change}
               s4EtaSpill={s4Metrics.etaS}
               s4EtaIllum={s4Metrics.etaT}
             />
@@ -1045,16 +1087,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           <div className="wide">
             <EngineeringCaseCard
               spec={ENGINEERING_CASES.E3}
-              onApplyPreset={() => {
-                setS5((prev) => ({
-                  ...prev,
-                  diameterM: 300,
-                  epsMm: 5.0,
-                  freqGhz: 3.0,
-                  blockRatio: 0.04,
-                }));
-                scrollToEl('sb-S5');
-              }}
+              onApplyPreset={handleApplyE3}
             />
           </div>
 
@@ -1063,7 +1096,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <DerivationTheater
               spec={CH06_DERIVATIONS.D8}
               onSyncSandbox={handleSyncSandbox}
-              onCheckpointPass={() => handlePassDeriv('D8')}
+              onCheckpointPass={handlePassD8}
             />
           </div>
 
@@ -1081,7 +1114,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* Micro-checks 6.4 */}
           <MicroCheckGroup
             section="6.4"
-            checks={CH06_MICRO_CHECKS.filter((c) => c.section === '6.4')}
+            checks={CH06_CHECKS_64}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -1138,7 +1171,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S6 Dual Reflector & Offset Ray Tracer */}
           <div className="wide">
-            <S6DualReflector state={s6} onChange={(p) => setS6((prev) => ({ ...prev, ...p }))} />
+            <MemoS6DualReflector state={s6} onChange={handleS6Change} />
           </div>
 
           <h3 style={{ marginTop: 28 }}>拓展衔接：WR-90 波导宽边纵缝阵（从连续口径回到离散阵列）</h3>
@@ -1153,7 +1186,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
 
           {/* S7 Slot Waveguide */}
           <div className="wide">
-            <S7SlotWaveguide state={s7} onChange={(p) => setS7((prev) => ({ ...prev, ...p }))} />
+            <MemoS7SlotWaveguide state={s7} onChange={handleS7Change} />
           </div>
 
           <h3 style={{ marginTop: 28 }}>前沿演进：空间馈电平面阵——反射阵（Reflectarray）与透射阵（Transmitarray）</h3>
@@ -1172,7 +1205,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* Micro-check 6.5 */}
           <MicroCheckGroup
             section="6.5"
-            checks={CH06_MICRO_CHECKS.filter((c) => c.section === '6.5')}
+            checks={CH06_CHECKS_65}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -1214,7 +1247,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           </p>
 
           <div className="wide">
-            <Ch06Workshop onChallengeScore={handleChallengeScore} />
+            <MemoCh06Workshop onChallengeScore={handleChallengeScore} />
           </div>
         </section>
 
@@ -1230,9 +1263,9 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           <h2>第 6 章小结：知识脉络与全书衔接</h2>
 
           <div className="wide" style={{ marginBottom: 24 }}>
-            <Ch06KnowledgeGraph
+            <MemoCh06KnowledgeGraph
               masteredSections={masteredSections}
-              onJumpSection={(sec) => scrollToEl(`sec-${sec}`)}
+              onJumpSection={handleJumpSection}
               onSwitchChapter={onSelectChapter}
             />
           </div>
@@ -1327,7 +1360,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
               <tbody>
                 <tr>
                   <td>S0 阵列→口径 (L=8λ)</td>
-                  <td className="num">N={s0N} · 栅瓣 {s0Snap.gratingLobes.length} 个 · SLL {s0Snap.firstSllDb.toFixed(2)} dB</td>
+                  <td className="num">N={s0N} · 栅瓣 {s0Snap?.gratingLobes.length ?? 0} 个 · SLL {(s0Snap?.firstSllDb ?? 0).toFixed(2)} dB</td>
                 </tr>
                 <tr>
                   <td>S2 2D FFT 口径实验室</td>
@@ -1339,7 +1372,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
                 </tr>
                 <tr>
                   <td>S4 抛物面光线追迹</td>
-                  <td className="num">光程 Δ={s4RaySnap.maxPathError.toExponential(1)}F · ∠={s4RaySnap.maxAngleErrorRad.toExponential(1)} rad</td>
+                  <td className="num">光程 Δ={(s4RaySnap?.maxPathError ?? 0).toExponential(1)}F · ∠={(s4RaySnap?.maxAngleErrorRad ?? 0).toExponential(1)} rad</td>
                 </tr>
                 <tr>
                   <td>S5 Ruze 公差折返点</td>
@@ -1347,11 +1380,11 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
                 </tr>
                 <tr>
                   <td>S6 双镜二次反射</td>
-                  <td className="num">{s6.type} · M={s6Snap.M.toFixed(2)} · 极差 {s6Snap.maxPathSpread.toExponential(1)}F</td>
+                  <td className="num">{s6.type} · M={(s6Snap?.M ?? 0).toFixed(2)} · 极差 {(s6Snap?.maxPathSpread ?? 0).toExponential(1)}F</td>
                 </tr>
                 <tr>
                   <td>S7 WR-90 波导缝隙</td>
-                  <td className="num">λ_g={s7Snap.lambdaGMm.toFixed(2)}mm · 频扫 θ_s={s7Snap.squintDeg >= 0 ? '+' : ''}{s7Snap.squintDeg.toFixed(2)}°</td>
+                  <td className="num">λ_g={(s7Snap?.lambdaGMm ?? 0).toFixed(2)}mm · 频扫 θ_s={(s7Snap?.squintDeg ?? 0) >= 0 ? '+' : ''}{(s7Snap?.squintDeg ?? 0).toFixed(2)}°</td>
                 </tr>
               </tbody>
             </table>

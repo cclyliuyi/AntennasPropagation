@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { simulatePhaseScreen } from '../../kernel/propIono/index.ts';
 import { MathProse } from '../RichText.tsx';
 
-export function S7Scintillation() {
+export const S7Scintillation = memo(function S7Scintillation() {
   const [freqMhz, setFreqMhz] = useState(1575.42);
   const [sigmaPhiRefRad, setSigmaPhiRefRad] = useState(0.8);
   const [outerScaleM, setOuterScaleM] = useState(1500);
   const [driftSpeedMps, setDriftSpeedMps] = useState(100);
   const [seed, setSeed] = useState(1107);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imgDataRef = useRef<ImageData | null>(null);
 
   const sim = useMemo(
     () =>
@@ -39,7 +40,11 @@ export function S7Scintillation() {
     const cols = sim.wavefield[0]?.length ?? 128;
     const w = canvas.width;
     const h = canvas.height;
-    const img = ctx.createImageData(w, h);
+    let img = imgDataRef.current;
+    if (!img || img.width !== w || img.height !== h) {
+      img = ctx.createImageData(w, h);
+      imgDataRef.current = img;
+    }
     const data = img.data;
 
     for (let y = 0; y < h; y++) {
@@ -214,4 +219,4 @@ export function S7Scintillation() {
     </div>
       </MathProse>
   );
-}
+});

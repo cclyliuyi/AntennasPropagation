@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import {
   DEFAULT_NEAR_FIELD_PARAMS,
@@ -10,12 +10,13 @@ import { Formula } from './Formula.tsx';
 
 type ViewMode = 'nf' | 'ff';
 
-export function NearFieldFocusingSandbox() {
+export const NearFieldFocusingSandbox = memo(function NearFieldFocusingSandbox() {
   const [params, setParams] = useState<NearFieldFocusingParams>({
     ...DEFAULT_NEAR_FIELD_PARAMS,
   });
   const [mapMode, setMapMode] = useState<ViewMode>('nf');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const offRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; w: number; h: number } | null>(null);
 
   const result = useMemo(() => evaluateNearFieldFocusing(params), [params]);
   const grid = useMemo(() => computeNearFieldGrid2D(params, 84, 60), [params]);
@@ -29,7 +30,16 @@ export function NearFieldFocusingSandbox() {
 
     const { nx, ny, xMinM, xMaxM, yMinM, yMaxM, nfValues, ffValues } = grid;
     const vals = mapMode === 'nf' ? nfValues : ffValues;
-    const img = ctx.createImageData(nx, ny);
+    let slot = offRef.current;
+    if (!slot || slot.w !== nx || slot.h !== ny) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = nx;
+      offscreen.height = ny;
+      const octx = offscreen.getContext('2d')!;
+      slot = { canvas: offscreen, ctx: octx, img: octx.createImageData(nx, ny), w: nx, h: ny };
+      offRef.current = slot;
+    }
+    const { canvas: offscreen, ctx: octx, img } = slot;
 
     for (let iy = 0; iy < ny; iy++) {
       // Flip y so +y is at top
@@ -53,12 +63,6 @@ export function NearFieldFocusingSandbox() {
       }
     }
 
-    // Draw scaled bitmap cleanly
-    const offscreen = document.createElement('canvas');
-    offscreen.width = nx;
-    offscreen.height = ny;
-    const octx = offscreen.getContext('2d');
-    if (!octx) return;
     octx.putImageData(img, 0, 0);
 
     const cw = canvas.width;
@@ -448,4 +452,4 @@ export function NearFieldFocusingSandbox() {
       </div>
     </div>
   );
-}
+});

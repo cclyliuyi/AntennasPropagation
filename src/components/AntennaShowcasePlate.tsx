@@ -643,7 +643,7 @@ const PlateMedia: React.FC<{
   return <AntennaSceneSvg sceneId={plate.svgId} />;
 };
 
-export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
+export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = React.memo(({
   antennaId,
   portalDocument,
 }) => {
@@ -922,4 +922,4 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
       {lightboxNode}
     </aside>
   );
-};
+});

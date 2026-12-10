@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import type { EngineeringCaseSpec } from '../data/engineeringCasesData.ts';
 import { Formula } from './Formula.tsx';
@@ -13,7 +14,7 @@ interface EngineeringCaseCardProps {
  * Follows paper-ink discipline: hairline all-around border, quiet metadata separator,
  * tabular numbers, zero pills, zero thick left accent stripes.
  */
-export function EngineeringCaseCard({ spec, onApplyPreset }: EngineeringCaseCardProps) {
+export const EngineeringCaseCard = memo(function EngineeringCaseCard({ spec, onApplyPreset }: EngineeringCaseCardProps) {
   return (
     <aside
       className="eng-case-card"
@@ -68,4 +69,4 @@ export function EngineeringCaseCard({ spec, onApplyPreset }: EngineeringCaseCard
       </p>
     </aside>
   );
-}
+});

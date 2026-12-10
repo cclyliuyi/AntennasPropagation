@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { CheckCircle2, AlertTriangle, Sparkles, ArrowRight, RotateCcw, Eye } from 'lucide-react';
 import { MisconceptionItem, MicroCheckSpec, WhatIfItem } from '../data/ch01Data.ts';
 import { dipolePattern, solveYagi } from '../kernel/wire/index.ts';
@@ -45,7 +45,7 @@ interface GateCardProps {
   extraAction?: { label: string; onClick: () => void };
 }
 
-export function GateCard({
+export const GateCard = memo(function GateCard({
   id,
   title,
   task,
@@ -111,14 +111,14 @@ export function GateCard({
     </div>
     </MathProse>
   );
-}
+});
 
 interface MisconceptionCardProps {
   item: MisconceptionItem;
   onTryPreset: (sandboxId: string, preset: Record<string, unknown>) => void;
 }
 
-export function MisconceptionCard({ item, onTryPreset }: MisconceptionCardProps) {
+export const MisconceptionCard = memo(function MisconceptionCard({ item, onTryPreset }: MisconceptionCardProps) {
   return (
     <MathProse>
     <div className="card miscon" id={`miscon-${item.id}`}>
@@ -152,14 +152,14 @@ export function MisconceptionCard({ item, onTryPreset }: MisconceptionCardProps)
     </div>
     </MathProse>
   );
-}
+});
 
 interface WhatIfStripProps {
   items: WhatIfItem[];
   onApply: (sandboxId: string, preset: Record<string, unknown>) => void;
 }
 
-export function WhatIfStrip({ items, onApply }: WhatIfStripProps) {
+export const WhatIfStrip = memo(function WhatIfStrip({ items, onApply }: WhatIfStripProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = items.find((w) => w.id === activeId);
 
@@ -217,7 +217,7 @@ export function WhatIfStrip({ items, onApply }: WhatIfStripProps) {
     </div>
     </MathProse>
   );
-}
+});
 
 interface MicroCheckGroupProps {
   section: string;
@@ -226,7 +226,7 @@ interface MicroCheckGroupProps {
   onComplete: (id: string, ok: boolean) => void;
 }
 
-export function MicroCheckGroup({ section, checks, completedIds, onComplete }: MicroCheckGroupProps) {
+export const MicroCheckGroup = memo(function MicroCheckGroup({ section, checks, completedIds, onComplete }: MicroCheckGroupProps) {
   if (checks.length === 0) return null;
   const passedCount = checks.filter((c) => completedIds[c.id]).length;
 
@@ -248,7 +248,7 @@ export function MicroCheckGroup({ section, checks, completedIds, onComplete }: M
       </div>
     </div>
   );
-}
+});
 
 function SingleMicroCheck({
   spec,

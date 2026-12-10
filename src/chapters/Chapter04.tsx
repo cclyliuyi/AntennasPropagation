@@ -353,6 +353,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
   // Live 14/14 Golden Benchmark Self-Check Drawer (G-01 ~ G-14)
   // ========================================================
   const benchmarks = useMemo(() => {
+    if (!benchOpen) return [];
     const mHalf = dipoleMetrics(0.5, 1e-3);
     const mPeak = dipoleMetrics(1.27, 1e-3);
     const mSplit = dipoleMetrics(1.5, 1e-3);
@@ -487,7 +488,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
         ok: Math.abs(w2LowDeg - 26.1) < 0.3 && Math.abs(w2H15 - 20.4) < 0.2,
       },
     ];
-  }, []);
+  }, [benchOpen]);
 
   const passBenchCount = benchmarks.filter((b) => b.ok).length;
   const activeSecMeta = CH04_SECTIONS.find((s) => s.id === activeSec);
@@ -540,7 +541,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             onClick={() => setBenchOpen((v) => !v)}
             title="查看第 4 章 14 项标准数值基准实时校验"
           >
-            <FlaskConical size={13} /> 基准校验 {passBenchCount}/{benchmarks.length}
+            <FlaskConical size={13} /> 基准校验{benchmarks.length > 0 ? ` ${passBenchCount}/${benchmarks.length}` : ''}
           </button>
           <button
             type="button"

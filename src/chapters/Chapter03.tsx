@@ -237,6 +237,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
   // Live 14/14 Golden Benchmark Self-Check (G-01..G-14 from Spec §9.3)
   const benchmarks = useMemo(() => {
+    if (!benchOpen) return [];
     const hw = computeFullPatternMetrics({ id: 'halfwave', placement: 'wire' });
     const dish10 = computeFullPatternMetrics({ id: 'uniformCircular', diamLambda: 10, placement: 'aperture' });
     const cosq10 = computeDirectivity({ id: 'cosq', q: 181.6, placement: 'aperture' });
@@ -274,7 +275,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
       { id: 'G-13', name: 'X 波段雷达 R_max (1 m²)', val: `${(radPreset.maxRangeM / 1e3).toFixed(2)} km · P_r ${radPreset.prDbm.toFixed(2)} dBm`, target: '8.20 km · −103.44 dBm', ok: Math.abs(radPreset.maxRangeM / 1e3 - 8.20) < 0.05 && Math.abs(radPreset.prDbm + 103.44) < 0.1 },
       { id: 'G-14', name: 'C4 最省口径基准 (11.77 cm)', val: `SNR ${c4.snrDb.toFixed(2)} dB · EIRP ${c4.eirpDbm.toFixed(2)} dBm`, target: '≥15 dB · ≤36 dBm', ok: c4.passed },
     ];
-  }, []);
+  }, [benchOpen]);
 
   const passBenchCount = benchmarks.filter((b) => b.ok).length;
   const totalMcPassed = Object.values(mcDone).filter(Boolean).length;
@@ -319,7 +320,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
             onClick={() => setBenchOpen((v) => !v)}
             title="查看第 3 章 14 项标准数值基准实时校验"
           >
-            <FlaskConical size={13} /> 基准校验 {passBenchCount}/{benchmarks.length}
+            <FlaskConical size={13} /> 基准校验{benchmarks.length > 0 ? ` ${passBenchCount}/${benchmarks.length}` : ''}
           </button>
           <button
             type="button"

@@ -412,8 +412,9 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
     return { g22, g60, g60TwoKmFactor, g35, g94, slant12at40, cloudTable, rainRateTable, kuAvailRows };
   }, []);
 
-  // Live Golden Verification Snapshot for Kernel Peek Drawer (G-01 ~ G-12)
+  // Live Golden Verification Snapshot for Kernel Peek Drawer (G-01 ~ G-12), computed lazily when drawer opens
   const goldenBenchmarks = useMemo(() => {
+    if (!kernelOpen) return [];
     const g01 = dryWet(1013.25, 288.15, 10.2);
     const g04c = cutoffWavelength(20, 10);
     const g05 = specificGas(60, 1013.25, 288.15, 7.5);
@@ -462,7 +463,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
       { id: 'G-11', name: 'LEO 过顶 C/N 摆幅 & 时长', val: `${(g11Zen.cnDb - g11El25.cnDb).toFixed(2)} dB, ${visiblePassDurationS(550, 90, 25).toFixed(1)} s`, ref: '10.83 dB / 269.3 s' },
       { id: 'G-12', name: '12 dB 总余量反解可用度', val: `${g12.availabilityPct.toFixed(3)}% (Ap=${g12.allowedApDb.toFixed(2)} dB)`, ref: '99.982% (7.41 dB)' },
     ];
-  }, []);
+  }, [kernelOpen]);
 
   const checksBySec = (sec: string) => CH10_MICROCHECKS.filter((c) => c.section === sec);
   const activeSecMeta = CH10_SECTIONS.find((s) => s.id === activeSec) ?? CH10_SECTIONS[0];

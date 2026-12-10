@@ -319,7 +319,7 @@ export function quadraticPhaseLoss(
 /**
  * Extracts HPBW (in deg, u), first null, and max sidelobe level (dB) from a normalized 1D pattern cut on u in [-1, 1].
  */
-export function extractCutMetrics(uGrid: number[], magNorm: number[]): {
+export function extractCutMetrics(uGrid: ArrayLike<number>, magNorm: ArrayLike<number>): {
   peakU: number;
   hpbwU: number;
   hpbwDeg: number;

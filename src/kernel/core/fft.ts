@@ -4,6 +4,67 @@ export function isPowerOf2(n: number): boolean {
   return n > 0 && (n & (n - 1)) === 0;
 }
 
+interface FftPlan {
+  n: number;
+  bitRev: Uint32Array;
+  cosFwd: Float64Array;
+  sinFwd: Float64Array;
+  cosInv: Float64Array;
+  sinInv: Float64Array;
+  rowRe: Float64Array;
+  rowIm: Float64Array;
+}
+
+const fftPlanCache = new Map<number, FftPlan>();
+
+function getFftPlan(n: number): FftPlan {
+  let plan = fftPlanCache.get(n);
+  if (plan) return plan;
+
+  const bitRev = new Uint32Array(n);
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) {
+      j ^= bit;
+    }
+    j ^= bit;
+    bitRev[i] = j;
+  }
+
+  // Flat twiddle table indexed by stage offset (half) + j: total size = n
+  const cosFwd = new Float64Array(n);
+  const sinFwd = new Float64Array(n);
+  const cosInv = new Float64Array(n);
+  const sinInv = new Float64Array(n);
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const base = half;
+    const step = (2 * Math.PI) / len;
+    for (let j = 0; j < half; j++) {
+      const ang = step * j;
+      const c = Math.cos(ang);
+      const s = Math.sin(ang);
+      cosFwd[base + j] = c;
+      sinFwd[base + j] = -s;
+      cosInv[base + j] = c;
+      sinInv[base + j] = s;
+    }
+  }
+
+  plan = {
+    n,
+    bitRev,
+    cosFwd,
+    sinFwd,
+    cosInv,
+    sinInv,
+    rowRe: new Float64Array(n),
+    rowIm: new Float64Array(n),
+  };
+  fftPlanCache.set(n, plan);
+  return plan;
+}
+
 /**
  * In-place radix-2 Cooley-Tukey FFT.
  * re and im must have length N = 2^k.
@@ -17,13 +78,12 @@ export function fft1d(re: Float64Array, im: Float64Array, inverse = false): void
     throw new Error(`fft1d requires power-of-2 length, got ${n}`);
   }
 
-  // Bit-reversal permutation
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) {
-      j ^= bit;
-    }
-    j ^= bit;
+  const plan = getFftPlan(n);
+  const bitRev = plan.bitRev;
+
+  // Bit-reversal permutation using precomputed table
+  for (let i = 1; i < n; i++) {
+    const j = bitRev[i];
     if (i < j) {
       const tr = re[i];
       re[i] = re[j];
@@ -34,17 +94,16 @@ export function fft1d(re: Float64Array, im: Float64Array, inverse = false): void
     }
   }
 
-  const sign = inverse ? 1 : -1;
+  const cosTab = inverse ? plan.cosInv : plan.cosFwd;
+  const sinTab = inverse ? plan.sinInv : plan.sinFwd;
+
   for (let len = 2; len <= n; len <<= 1) {
     const half = len >> 1;
-    const ang = (sign * 2 * Math.PI) / len;
-    const wLenRe = Math.cos(ang);
-    const wLenIm = Math.sin(ang);
-
+    const base = half;
     for (let i = 0; i < n; i += len) {
-      let wRe = 1;
-      let wIm = 0;
       for (let j = 0; j < half; j++) {
+        const wRe = cosTab[base + j];
+        const wIm = sinTab[base + j];
         const uIdx = i + j;
         const vIdx = uIdx + half;
         const vr = re[vIdx] * wRe - im[vIdx] * wIm;
@@ -53,9 +112,6 @@ export function fft1d(re: Float64Array, im: Float64Array, inverse = false): void
         im[vIdx] = im[uIdx] - vi;
         re[uIdx] += vr;
         im[uIdx] += vi;
-        const nextWRe = wRe * wLenRe - wIm * wLenIm;
-        wIm = wRe * wLenIm + wIm * wLenRe;
-        wRe = nextWRe;
       }
     }
   }
@@ -73,8 +129,13 @@ export function fft1d(re: Float64Array, im: Float64Array, inverse = false): void
  * In-place 2D radix-2 FFT on an N x N row-major grid (re, im length = N*N).
  */
 export function fft2d(re: Float64Array, im: Float64Array, n: number, inverse = false): void {
-  const rowRe = new Float64Array(n);
-  const rowIm = new Float64Array(n);
+  if (n <= 1) return;
+  if (!isPowerOf2(n)) {
+    throw new Error(`fft2d requires power-of-2 size, got ${n}`);
+  }
+  const plan = getFftPlan(n);
+  const rowRe = plan.rowRe;
+  const rowIm = plan.rowIm;
 
   // Transform rows
   for (let y = 0; y < n; y++) {
