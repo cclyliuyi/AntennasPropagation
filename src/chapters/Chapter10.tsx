@@ -70,6 +70,7 @@ import {
   type GlobalLinkBudgetState,
 } from '../utils/globalLinkBudgetBus.ts';
 import { S0AtmoHero } from '../components/ch10/S0AtmoHero';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import {
   S1RefractionDuct,
   type S1ExternalPreset,
@@ -592,7 +593,11 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
           </p>
 
           {/* S0 Full-Bleed Live Hero Scene */}
-          <S0AtmoHero initialFreqGhz={12} showFreqSwitch onOpenProvenance={() => setProvenanceOpen(true)} />
+          <ChapterHeroStage
+            stageId="ch10"
+            legacyLabel="2D 大气链路图"
+            legacyView={<S0AtmoHero initialFreqGhz={12} showFreqSwitch onOpenProvenance={() => setProvenanceOpen(true)} />}
+          />
 
           {/* Cross-chapter Link Budget Slot Progress Strip */}
           <div

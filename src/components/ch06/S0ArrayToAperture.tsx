@@ -6,6 +6,7 @@ import {
   arrayToApertureMetrics,
 } from '../../kernel/index.ts';
 import { MathProse } from '../RichText.tsx';
+import { ChapterHeroStage } from '../hero3d/ChapterHeroStage.tsx';
 
 const L_LAMBDA = 8.0;
 const PRESET_NS = [4, 8, 16, 32, 64, 128, 256];
@@ -103,10 +104,13 @@ export function S0ArrayToAperture({ nElements, onChangeN }: S0ArrayToAperturePro
           当 <b>N</b> 个阵元在固定口径 <b>L = 8λ</b> 内密到连成一片，求和变成积分，方向图化作口径场的二维傅里叶变换。
         </p>
 
-        {/* Interactive Instrument Panel */}
+        {/* Interactive Three.js 3D Parabolic Aperture Observatory */}
+        <ChapterHeroStage
+          stageId="ch06"
+          legacyLabel="2D 离散→连续图"
+          legacyView={
         <div
           style={{
-            marginTop: 22,
             border: '1px solid var(--c-rule2)',
             borderRadius: 10,
             background: 'var(--c-panel)',
@@ -376,6 +380,8 @@ export function S0ArrayToAperture({ nElements, onChangeN }: S0ArrayToAperturePro
             </div>
           </div>
         </div>
+          }
+        />
       </div>
     </section>
       </MathProse>

@@ -56,6 +56,7 @@ import {
   publishLinkBudgetSlot,
 } from '../utils/globalLinkBudgetBus.ts';
 import { S0StreetWalkHero } from '../components/ch12/S0StreetWalkHero.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1PathLossShadow, type S1ExternalPreset } from '../components/ch12/S1PathLossShadow.tsx';
 import { S2RandomPhasorFading, type S2ExternalPreset } from '../components/ch12/S2RandomPhasorFading.tsx';
 import { S3PdpFreqSynth, type S3ExternalPreset } from '../components/ch12/S3PdpFreqSynth.tsx';
@@ -589,11 +590,17 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             ))}
           </div>
 
-          <S0StreetWalkHero
-            externalZoom={s0Zoom}
-            onJumpTo={scrollToEl}
-            onOpenWaterfall={() => setWaterfallOpen(true)}
-            fadingLit={fadingLit}
+          <ChapterHeroStage
+            stageId="ch12"
+            legacyLabel="2D 街区步行视图"
+            legacyView={
+              <S0StreetWalkHero
+                externalZoom={s0Zoom}
+                onJumpTo={scrollToEl}
+                onOpenWaterfall={() => setWaterfallOpen(true)}
+                fadingLit={fadingLit}
+              />
+            }
           />
         </div>
       </section>

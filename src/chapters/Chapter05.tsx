@@ -19,6 +19,8 @@ import {
   AntennaShowcasePlate,
   ensureAntennaPlateStyles,
 } from '../components/AntennaShowcasePlate.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
+import { ensureHero3DStyles } from '../styles/hero3dCss.ts';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 import { splitInlineMath } from '../utils/inlineMath.ts';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
@@ -524,6 +526,7 @@ export function Chapter05({
   const [kgHost, setKgHost] = useState<HTMLElement | null>(null);
   const [srsHost, setSrsHost] = useState<HTMLElement | null>(null);
   const [antennaHost, setAntennaHost] = useState<HTMLElement | null>(null);
+  const [hero3dHost, setHero3dHost] = useState<HTMLElement | null>(null);
   const [iframeDoc, setIframeDoc] = useState<Document | null>(null);
 
   const isBookmarked = bookmarks.includes(5);
@@ -657,10 +660,12 @@ export function Chapter05({
       doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
     }
 
-    // Inject unified Knowledge Graph, Review Cards, Methodology Studio & Antenna Showcase styles into Chapter 5 iframe document
+    // Inject unified Knowledge Graph, Review Cards, Methodology Studio, Antenna Showcase & Hero 3D styles into Chapter 5 iframe document
     ensureUnifiedReviewStyles(doc);
     ensureAntennaPlateStyles(doc);
+    ensureHero3DStyles(doc);
     setIframeDoc(doc);
+    setHero3dHost(doc.getElementById('ch05-hero3d-root'));
     setMethodHost(doc.getElementById('ch05-unified-method-root'));
     setKgHost(doc.getElementById('ch05-unified-kg-root'));
     setSrsHost(doc.getElementById('ch05-unified-srs-root'));
@@ -837,6 +842,15 @@ export function Chapter05({
             onNavigateSection={handleNavigateCh05Section}
           />,
           srsHost
+        )}
+
+      {hero3dHost &&
+        createPortal(
+          <ChapterHeroStage
+            stageId="ch05"
+            portalDocument={iframeDoc ?? undefined}
+          />,
+          hero3dHost
         )}
 
       {antennaHost &&

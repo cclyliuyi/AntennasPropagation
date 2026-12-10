@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { wavelength, formatFreq, formatLength, getItuBand } from '../kernel/index.ts';
 import { MathProse } from './RichText.tsx';
+import { ChapterHeroStage } from './hero3d/ChapterHeroStage.tsx';
 
 interface S0HeroProps {
   freqHz: number;
@@ -106,10 +107,15 @@ export function S0Hero({ freqHz, onFreqChange }: S0HeroProps) {
           <b className="num" style={{ marginLeft: 4 }}>{formatFreq(freqHz)}</b>
         </p>
 
-        {/* Precision Instrument Light-Paper Stage */}
+        {/* Interactive Three.js 3D Scale Observatory (with toggleable 2D drafting ruler) */}
+        <ChapterHeroStage
+          stageId="ch01"
+          controlledParam={logVal}
+          onParamChange={(nextLog) => onFreqChange(Math.pow(10, nextLog))}
+          legacyLabel="2D 比例尺图"
+          legacyView={
         <div
           style={{
-            marginTop: 24,
             border: '1px solid var(--c-rule2)',
             borderRadius: 8,
             background: 'var(--c-panel)',
@@ -392,6 +398,8 @@ export function S0Hero({ freqHz, onFreqChange }: S0HeroProps) {
             </div>
           </div>
         </div>
+          }
+        />
       </div>
     </header>
       </MathProse>

@@ -49,6 +49,7 @@ import { Formula } from '../components/Formula.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import { MicroCheckGroup, MisconceptionCard, WhatIfStrip } from '../components/PedagogyCards.tsx';
 import { S0BreathingHero } from '../components/ch02/S0BreathingHero.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1PhaseClocks } from '../components/ch02/S1PhaseClocks.tsx';
 import { HertzFieldLines, type HertzProbeState } from '../components/ch02/HertzFieldLines.tsx';
 import { S3PoyntingFlow } from '../components/ch02/S3PoyntingFlow.tsx';
@@ -452,7 +453,11 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
             <p style={{ fontSize: 13.5, color: 'var(--c-ink2)', marginTop: 4 }}>
               别担心——这一章虽然有全书最长的一条推导（D2），但每一步都只做一件事，而且每一步都有图跟着动、有 <code>[查看数值]</code> 跟着核验。
             </p>
-            <S0BreathingHero onJumpSection={jumpTo} />
+            <ChapterHeroStage
+              stageId="ch02"
+              legacyLabel="2D 坡印廷矢量图"
+              legacyView={<S0BreathingHero onJumpSection={jumpTo} />}
+            />
           </section>
 
           {/* 2.1 Vector Potential A */}

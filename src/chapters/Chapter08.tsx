@@ -31,6 +31,7 @@ import {
 } from '../components/PedagogyCards.tsx';
 import { ProcessStrip } from '../components/ch08/ProcessStrip.tsx';
 import { S0AntennaLife } from '../components/ch08/S0AntennaLife.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1MimoPipes, S1Preset } from '../components/ch08/S1MimoPipes.tsx';
 import { S2CouplingEccBench, S2Preset } from '../components/ch08/S2CouplingEccBench.tsx';
 import { S3AdaptiveBeamBench, S3Preset } from '../components/ch08/S3AdaptiveBeamBench.tsx';
@@ -336,7 +337,11 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
           </p>
 
           {/* Hero Live Visual S0 */}
-          <S0AntennaLife onJumpSection={scrollToEl} />
+          <ChapterHeroStage
+            stageId="ch08"
+            legacyLabel="2D 天线工程视图"
+            legacyView={<S0AntennaLife onJumpSection={scrollToEl} />}
+          />
 
           {/* Three-Question Learning Contract */}
           <div className="contract" style={{ marginTop: 22 }}>

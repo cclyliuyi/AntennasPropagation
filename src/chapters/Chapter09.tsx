@@ -52,6 +52,7 @@ import {
   publishLinkBudgetSlot,
 } from '../utils/globalLinkBudgetBus.ts';
 import { S0HeroWavefield } from '../components/ch09/S0HeroWavefield.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1MechanismPanorama } from '../components/ch09/S1MechanismPanorama.tsx';
 import { S2CurvatureHorizon, type S2ExternalPreset } from '../components/ch09/S2CurvatureHorizon.tsx';
 import { S3FresnelProfile, type S3ExternalPreset } from '../components/ch09/S3FresnelProfile.tsx';
@@ -500,7 +501,11 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
           </div>
 
           {/* S0 Hero Wavefield */}
-          <S0HeroWavefield onOpenBudget={() => setBudgetOpen(true)} budgetLit={budgetLit} />
+          <ChapterHeroStage
+            stageId="ch09"
+            legacyLabel="2D 地形波场图"
+            legacyView={<S0HeroWavefield onOpenBudget={() => setBudgetOpen(true)} budgetLit={budgetLit} />}
+          />
 
           {/* Three-Question Learning Contract */}
           <div className="contract" style={{ marginTop: 22 }}>

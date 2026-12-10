@@ -60,6 +60,7 @@ import {
   publishLinkBudgetSlot,
 } from '../utils/globalLinkBudgetBus.ts';
 import { S0DuskSkyHero } from '../components/ch11/S0DuskSkyHero.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import {
   S1IonoProfile,
   resolveEffectiveLayers,
@@ -580,7 +581,11 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
             第 10 章里，贴近地面的对流层空气让电磁波“略微拐弯”；再往上 60 到 1000 千米，稀薄空气被太阳的紫外线和 X 射线电离，变成了一层能够把短波<strong>整条弹回地面</strong>的天然镜子。沿着一条 <strong>2000 千米短波点对点链路</strong> 与两颗穿越电离层的卫星（<strong>137 MHz 气象卫星</strong>、<strong>1575.42 MHz 导航卫星</strong>），看清同一层天空的三种身份。
           </p>
 
-          <S0DuskSkyHero onSelectQuestion={(secId) => scrollToEl(secId)} />
+          <ChapterHeroStage
+            stageId="ch11"
+            legacyLabel="2D 暮色天穹视图"
+            legacyView={<S0DuskSkyHero onSelectQuestion={(secId) => scrollToEl(secId)} />}
+          />
 
           <div
             style={{

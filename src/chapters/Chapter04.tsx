@@ -45,6 +45,7 @@ import { Formula } from '../components/Formula.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import { MicroCheckGroup, MisconceptionCard, WhatIfStrip } from '../components/PedagogyCards.tsx';
 import { S0WireLineageHero } from '../components/ch04/S0WireLineageHero.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1DipoleFission, type S1State } from '../components/ch04/S1DipoleFission.tsx';
 import { S2GroundImage, type S2State } from '../components/ch04/S2GroundImage.tsx';
 import { S3ImpedanceTuner, type S3State } from '../components/ch04/S3ImpedanceTuner.tsx';
@@ -707,8 +708,12 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
               从这一章起，你真正开始<b>造天线</b>——同一根金属导线，改变长度、借用地面、对折并联、旁边放几根不接电的金属杆、卷成弹簧、或按等比排成队列，每一种形态都在回答一个具体的工程难题。
             </p>
 
-            {/* S0 Hero: 7-stage interactive lineage */}
-            <S0WireLineageHero onJumpSection={jumpTo} />
+            {/* S0 Hero: Three.js Wire Antenna Family Observatory + 7-stage lineage */}
+            <ChapterHeroStage
+              stageId="ch04"
+              legacyLabel="2D 七态谱系图"
+              legacyView={<S0WireLineageHero onJumpSection={jumpTo} />}
+            />
 
             {/* Three Cognitive Mainlines */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 10, marginTop: 14 }}>

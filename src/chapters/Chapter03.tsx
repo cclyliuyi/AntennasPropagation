@@ -54,6 +54,7 @@ import { Formula } from '../components/Formula.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import { MicroCheckGroup, MisconceptionCard, WhatIfStrip } from '../components/PedagogyCards.tsx';
 import { S0DeepSpaceHero } from '../components/ch03/S0DeepSpaceHero.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { PatternReader } from '../components/ch03/PatternReader.tsx';
 import { S2SolidAngleIntegrator } from '../components/ch03/S2SolidAngleIntegrator.tsx';
 import { S3EfficiencyWaterfall } from '../components/ch03/S3EfficiencyWaterfall.tsx';
@@ -486,7 +487,11 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
             <p className="lead">
               第 2 章从基本电流元出发推导了电磁波的辐射过程。本章将天线的内部几何结构抽象为等效端口与辐射体，系统建立全书通用的天线电参数体系，使读者能够准确解读天线技术指标，并完成深空通信等工程链路预算。
             </p>
-            <S0DeepSpaceHero unlockedStages={unlockedHeroStages} onJumpSection={jumpTo} />
+            <ChapterHeroStage
+              stageId="ch03"
+              legacyLabel="2D 深空链路视图"
+              legacyView={<S0DeepSpaceHero unlockedStages={unlockedHeroStages} onJumpSection={jumpTo} />}
+            />
           </section>
 
           {/* ==================== 3.1 Pattern ==================== */}

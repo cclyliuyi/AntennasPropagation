@@ -41,6 +41,7 @@ import {
 import { StackupScene } from '../components/ch07/StackupScene.tsx';
 import { TradeoffTable, TradeoffRow } from '../components/ch07/TradeoffTable.tsx';
 import { S0PhoneExplode } from '../components/ch07/S0PhoneExplode.tsx';
+import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { S1PatchDesigner, S1State } from '../components/ch07/S1PatchDesigner.tsx';
 import { S2CavitySimulator, S2State } from '../components/ch07/S2CavitySimulator.tsx';
 import { S3FeedTuner, S3State } from '../components/ch07/S3FeedTuner.tsx';
@@ -591,9 +592,15 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
               </button>
             </div>
 
-            <S0PhoneExplode
-              mode="hero"
-              onJumpToSection={(sec) => scrollToEl(`sec-${sec}`)}
+            <ChapterHeroStage
+              stageId="ch07"
+              legacyLabel="2D 手机叠层拆解"
+              legacyView={
+                <S0PhoneExplode
+                  mode="hero"
+                  onJumpToSection={(sec) => scrollToEl(`sec-${sec}`)}
+                />
+              }
             />
           </div>
         </section>
