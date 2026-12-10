@@ -22,6 +22,11 @@ import {
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 import { splitInlineMath } from '../utils/inlineMath.ts';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
+import {
+  SEMANTIC_ROLE_META,
+  lookupLegacyTokenSymbol,
+  type SemanticRole,
+} from '../utils/formulaSymbols.ts';
 
 interface Chapter05Props {
   theme: 'light' | 'dark';
@@ -38,7 +43,405 @@ const CH05_LINES = [
 ] as const;
 
 const CH05_SKIP_SELECTOR =
-  '.katex, .katex-html, .katex-mathml, .inline-math, svg, canvas, script, style, noscript, code, pre, input, textarea, select, option, .topbar, [data-no-math="true"], [data-unified-kg], [data-unified-srs], [data-methodology-bridge], [data-antenna-plate]';
+  '.katex, .katex-html, .katex-mathml, .inline-math, svg, canvas, script, style, noscript, code, pre, input, textarea, select, option, .topbar, [data-no-math="true"], [data-unified-kg], [data-unified-srs], [data-methodology-bridge], [data-antenna-plate], .ch05-fsym-popover';
+
+const CH05_TOKEN_SELECTOR =
+  '.tk-phase, .tk-geom, .tk-beam, .tk-amp, .tk-efield, .tk-hfield, .tk-current, .tk-reactive, .tk-warn, .tk-approx, .c-phase, .c-geom, .c-beam';
+
+const CH05_ROLE_CLASSES: readonly SemanticRole[] = [
+  'phase',
+  'geom',
+  'beam',
+  'amp',
+  'efield',
+  'hfield',
+  'current',
+  'reactive',
+  'warn',
+  'approx',
+  'ok',
+];
+
+function detectCh05Role(el: Element): SemanticRole {
+  for (const r of CH05_ROLE_CLASSES) {
+    if (el.classList.contains(`tk-${r}`) || el.classList.contains(`c-${r}`)) {
+      return r;
+    }
+  }
+  return 'geom';
+}
+
+/**
+ * Upgrade colored formula tokens inside the legacy Chapter 5 iframe with interactive
+ * hover/tap physical-meaning popovers matching the main book's FormulaSymbolTooltip.
+ */
+function installCh05SymbolTooltips(doc: Document, root: Element): void {
+  if (!doc.getElementById('pub-ch05-fsym-style')) {
+    const style = doc.createElement('style');
+    style.id = 'pub-ch05-fsym-style';
+    style.textContent = `
+      [data-ch05-sym] {
+        cursor: help;
+        border-radius: 3px;
+        padding: 0 2px;
+        text-decoration-line: underline;
+        text-decoration-style: dotted;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+        transition: background-color 140ms ease, text-decoration-color 140ms ease;
+      }
+      [data-ch05-sym]:hover {
+        background: color-mix(in srgb, currentColor 13%, transparent);
+        text-decoration-color: color-mix(in srgb, currentColor 82%, transparent);
+      }
+      .ch05-sym-hint {
+        margin-left: auto;
+        font-size: 11px;
+        color: var(--c-ink3, #7a7368);
+        white-space: nowrap;
+        user-select: none;
+      }
+      .ch05-fsym-popover {
+        position: fixed;
+        z-index: 950;
+        background: var(--c-paper, #FAF8F3);
+        color: var(--c-ink, #1D1B18);
+        border: 1px solid color-mix(in srgb, var(--fsym-accent, var(--c-beam, #1D5C96)) 36%, var(--c-border, #DDD6C8));
+        border-top: 3px solid var(--fsym-accent, var(--c-beam, #1D5C96));
+        border-radius: 8px;
+        padding: 10px 12px 11px;
+        box-shadow: 0 12px 28px rgba(24, 21, 16, 0.16), 0 2px 6px rgba(24, 21, 16, 0.08);
+        pointer-events: auto;
+        font-family: "Noto Serif SC", "Source Han Serif SC", serif;
+        text-align: left;
+      }
+      [data-theme="dark"] .ch05-fsym-popover {
+        background: #23211D;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+      }
+      .ch05-fsym-popover.is-above { transform: translateY(-100%); }
+      .ch05-fsym-popover::after {
+        content: "";
+        position: absolute;
+        left: var(--fsym-caret-x, 50%);
+        width: 9px;
+        height: 9px;
+        background: inherit;
+        transform: translateX(-50%) rotate(45deg);
+      }
+      .ch05-fsym-popover.is-above::after {
+        bottom: -5px;
+        border-right: 1px solid color-mix(in srgb, var(--fsym-accent, var(--c-beam, #1D5C96)) 36%, var(--c-border, #DDD6C8));
+        border-bottom: 1px solid color-mix(in srgb, var(--fsym-accent, var(--c-beam, #1D5C96)) 36%, var(--c-border, #DDD6C8));
+      }
+      .ch05-fsym-popover.is-below::after {
+        top: -6px;
+        border-left: 1px solid var(--fsym-accent, var(--c-beam, #1D5C96));
+        border-top: 1px solid var(--fsym-accent, var(--c-beam, #1D5C96));
+      }
+      .ch05-fsym-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 6px;
+      }
+      .ch05-fsym-sym {
+        flex-shrink: 0;
+        min-width: 34px;
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--fsym-accent, var(--c-beam, #1D5C96)) 12%, transparent);
+        color: var(--fsym-accent, var(--c-beam, #1D5C96));
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.25;
+      }
+      .ch05-fsym-title-wrap {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ch05-fsym-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--c-ink, #1D1B18);
+        line-height: 1.3;
+      }
+      .ch05-fsym-role {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--c-ink3, #7a7368);
+        line-height: 1.2;
+      }
+      .ch05-fsym-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--fsym-accent, var(--c-beam, #1D5C96));
+        flex-shrink: 0;
+      }
+      .ch05-fsym-meaning {
+        margin: 0;
+        font-size: 12.2px;
+        line-height: 1.62;
+        color: var(--c-ink2, #4d473e);
+      }
+      .ch05-fsym-meta {
+        margin-top: 7px;
+        padding-top: 6px;
+        border-top: 1px dashed var(--c-border, #DDD6C8);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 11.2px;
+        line-height: 1.45;
+        color: var(--c-ink3, #7a7368);
+      }
+      .ch05-fsym-meta b {
+        font-weight: 600;
+        color: var(--c-ink2, #4d473e);
+        margin-right: 4px;
+      }
+    `;
+    doc.head?.appendChild(style);
+  }
+
+  // Tag colored tokens inside derivations & key callouts
+  const tokens = root.querySelectorAll(CH05_TOKEN_SELECTOR);
+  tokens.forEach((el) => {
+    if (el.closest('.ch05-fsym-popover')) return;
+    if (!el.hasAttribute('data-ch05-sym')) {
+      el.setAttribute('data-ch05-sym', '1');
+      el.setAttribute('data-ch05-role', detectCh05Role(el));
+    }
+  });
+
+  // Add subtle hover discovery hint on derivation headers
+  root.querySelectorAll('.th .gist').forEach((gist) => {
+    if (!gist.querySelector('.ch05-sym-hint')) {
+      const hint = doc.createElement('span');
+      hint.className = 'ch05-sym-hint';
+      hint.textContent = '悬停彩色变量 / 函数查看物理释义';
+      gist.appendChild(hint);
+    }
+  });
+
+  if (doc.documentElement?.dataset.ch05FsymBound === '1') return;
+  if (doc.documentElement) {
+    doc.documentElement.dataset.ch05FsymBound = '1';
+  }
+
+  let popEl = doc.getElementById('pub-ch05-fsym-popover') as HTMLDivElement | null;
+  if (!popEl) {
+    popEl = doc.createElement('div');
+    popEl.id = 'pub-ch05-fsym-popover';
+    popEl.className = 'ch05-fsym-popover';
+    popEl.setAttribute('role', 'tooltip');
+    popEl.hidden = true;
+    doc.body.appendChild(popEl);
+  }
+
+  let hideTimer: number | null = null;
+  let activeToken: HTMLElement | null = null;
+  let pinned = false;
+
+  const clearHide = () => {
+    if (hideTimer !== null) {
+      window.clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  };
+
+  const hidePopover = () => {
+    clearHide();
+    pinned = false;
+    activeToken = null;
+    if (popEl) popEl.hidden = true;
+  };
+
+  const scheduleHide = () => {
+    clearHide();
+    hideTimer = window.setTimeout(() => {
+      if (!pinned && popEl) {
+        popEl.hidden = true;
+        activeToken = null;
+      }
+    }, 90);
+  };
+
+  const showForToken = (tokenEl: HTMLElement, nextPinned: boolean) => {
+    if (!popEl) return;
+    clearHide();
+    const rect = tokenEl.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+
+    const rawRole = (tokenEl.getAttribute('data-ch05-role') ?? 'geom') as SemanticRole;
+    const role: SemanticRole = rawRole in SEMANTIC_ROLE_META ? rawRole : 'geom';
+    const entry = lookupLegacyTokenSymbol(tokenEl.textContent ?? '', role);
+    const meta = SEMANTIC_ROLE_META[entry.role] ?? SEMANTIC_ROLE_META[role] ?? SEMANTIC_ROLE_META.geom;
+
+    const vw = doc.defaultView?.innerWidth ?? 1200;
+    const estWidth = Math.min(304, vw - 24);
+    const anchorCenterX = rect.left + rect.width / 2;
+    const placeBelow = rect.top < 168;
+    const left = Math.max(12, Math.min(vw - estWidth - 12, anchorCenterX - estWidth / 2));
+    const caretX = Math.max(16, Math.min(estWidth - 16, anchorCenterX - left));
+    const top = placeBelow ? rect.bottom + 10 : rect.top - 10;
+
+    popEl.textContent = '';
+    popEl.className = `ch05-fsym-popover ${placeBelow ? 'is-below' : 'is-above'}`;
+    popEl.style.left = `${Math.round(left)}px`;
+    popEl.style.top = `${Math.round(top)}px`;
+    popEl.style.width = `${Math.round(estWidth)}px`;
+    popEl.style.setProperty('--fsym-accent', meta.cssVar);
+    popEl.style.setProperty('--fsym-caret-x', `${Math.round(caretX)}px`);
+
+    const head = doc.createElement('div');
+    head.className = 'ch05-fsym-head';
+
+    const symBadge = doc.createElement('span');
+    symBadge.className = 'ch05-fsym-sym';
+    symBadge.setAttribute('aria-hidden', 'true');
+    symBadge.innerHTML = katex.renderToString(normalizeGbTex(entry.symbolTex), {
+      displayMode: false,
+      throwOnError: false,
+      strict: false,
+    });
+
+    const titleWrap = doc.createElement('div');
+    titleWrap.className = 'ch05-fsym-title-wrap';
+    const nameEl = doc.createElement('strong');
+    nameEl.className = 'ch05-fsym-name';
+    nameEl.textContent = entry.name;
+    const roleEl = doc.createElement('span');
+    roleEl.className = 'ch05-fsym-role';
+    const dot = doc.createElement('i');
+    dot.className = 'ch05-fsym-dot';
+    roleEl.appendChild(dot);
+    roleEl.appendChild(doc.createTextNode(`${meta.label}${entry.kind ? ` · ${entry.kind}` : ''}`));
+    titleWrap.appendChild(nameEl);
+    titleWrap.appendChild(roleEl);
+
+    head.appendChild(symBadge);
+    head.appendChild(titleWrap);
+    popEl.appendChild(head);
+
+    const appendRich = (container: HTMLElement, text: string) => {
+      for (const seg of splitInlineMath(text)) {
+        if (seg.type === 'text') {
+          container.appendChild(doc.createTextNode(seg.value));
+        } else {
+          const sp = doc.createElement('span');
+          sp.className = 'inline-math';
+          sp.innerHTML = katex.renderToString(normalizeGbTex(seg.value), {
+            displayMode: false,
+            throwOnError: false,
+            strict: false,
+          });
+          container.appendChild(sp);
+        }
+      }
+    };
+
+    const meaningEl = doc.createElement('p');
+    meaningEl.className = 'ch05-fsym-meaning';
+    appendRich(meaningEl, entry.meaning);
+    popEl.appendChild(meaningEl);
+
+    if (entry.unit || entry.note) {
+      const metaEl = doc.createElement('div');
+      metaEl.className = 'ch05-fsym-meta';
+      if (entry.unit) {
+        const u = doc.createElement('span');
+        const b = doc.createElement('b');
+        b.textContent = '单位 / 量纲';
+        u.appendChild(b);
+        appendRich(u, entry.unit);
+        metaEl.appendChild(u);
+      }
+      if (entry.note) {
+        const n = doc.createElement('span');
+        appendRich(n, entry.note);
+        metaEl.appendChild(n);
+      }
+      popEl.appendChild(metaEl);
+    }
+
+    activeToken = tokenEl;
+    pinned = nextPinned;
+    popEl.hidden = false;
+  };
+
+  const asIframeElement = (node: EventTarget | null): Element | null => {
+    if (!node || typeof node !== 'object') return null;
+    return typeof (node as Element).closest === 'function' ? (node as Element) : null;
+  };
+
+  doc.addEventListener(
+    'pointerover',
+    (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const t = asIframeElement(e.target);
+      if (!t) return;
+      if (t.closest('.ch05-fsym-popover')) {
+        clearHide();
+        return;
+      }
+      const tokenEl = t.closest<HTMLElement>('[data-ch05-sym]');
+      if (tokenEl) {
+        showForToken(tokenEl, false);
+      } else if (activeToken) {
+        scheduleHide();
+      }
+    },
+    true,
+  );
+
+  doc.addEventListener(
+    'pointerout',
+    (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const rel = asIframeElement(e.relatedTarget);
+      if (rel && (rel.closest('[data-ch05-sym]') || rel.closest('.ch05-fsym-popover'))) {
+        return;
+      }
+      if (activeToken) scheduleHide();
+    },
+    true,
+  );
+
+  doc.addEventListener(
+    'click',
+    (e: MouseEvent) => {
+      const t = asIframeElement(e.target);
+      if (!t) return;
+      if (t.closest('.ch05-fsym-popover')) return;
+      const tokenEl = t.closest<HTMLElement>('[data-ch05-sym]');
+      if (tokenEl) {
+        e.stopPropagation();
+        if (activeToken === tokenEl && pinned) {
+          hidePopover();
+        } else {
+          showForToken(tokenEl, true);
+        }
+      } else {
+        hidePopover();
+      }
+    },
+    true,
+  );
+
+  doc.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') hidePopover();
+  });
+
+  doc.defaultView?.addEventListener('scroll', hidePopover, true);
+  doc.defaultView?.addEventListener('resize', hidePopover);
+}
 
 /**
  * Upgrade plain-text inline formulas inside the legacy static Chapter 5 iframe
@@ -270,6 +673,7 @@ export function Chapter05({
       observerRef.current?.disconnect();
       try {
         upgradeCh05IframeMath(doc, target);
+        installCh05SymbolTooltips(doc, target);
       } finally {
         observerRef.current?.observe(target, {
           childList: true,

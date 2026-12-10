@@ -462,8 +462,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
   }, [progress.completedChecks]);
 
   const fadingLit = waterfallSlots.fadingShadow.lit || waterfallSlots.fadingSmall.lit;
-  const totalChecks = 16;
-  const doneChecks = progress.completedChecks.length;
+  const activeSecIdx = CH12_SECTIONS.findIndex((s) => s.id === activeSec);
 
   const EchoBadge = ({ label, ch }: { label: string; ch?: SupportedChapter }) =>
     ch ? (
@@ -534,30 +533,30 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
         </div>
       </header>
 
-      {/* Left Floating Rail */}
-      <aside className="rail" aria-label="本章目录">
-        <div className="rail-head">
-          <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--c-beam)', fontWeight: 700 }}>
-            CHAPTER 12 · CAPSTONE
-          </div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--c-ink-3)', marginTop: 2 }}>
-            自测 {doneChecks}/{totalChecks} · 预测 {progress.passedGates.length}/3
-          </div>
-        </div>
-        <nav className="rail-nav">
-          {CH12_SECTIONS.map((s) => (
-            <button
+      {/* Unified Left Causal-Chain Tick Rail */}
+      <nav className="rail" aria-label="第 12 章因果导轨">
+        {CH12_SECTIONS.map((s, idx) => {
+          const isOn = activeSec === s.id;
+          const isDone = idx < activeSecIdx;
+          return (
+            <a
               key={s.id}
-              type="button"
-              className={`rail-item ${activeSec === s.id ? 'active' : ''}`}
-              onClick={() => scrollToEl(s.id)}
+              href={`#${s.id}`}
+              data-l={s.lane ?? 'large'}
+              className={`${isOn ? 'on' : ''}${isDone ? ' done' : ''}`}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToEl(s.id);
+              }}
             >
-              <span className="rail-num">{s.num}</span>
-              <span className="rail-label">{s.shortTitle}</span>
-            </button>
-          ))}
-        </nav>
-      </aside>
+              <i />
+              <span>
+                {s.num} {s.shortTitle}
+              </span>
+            </a>
+          );
+        })}
+      </nav>
 
       {/* Hero Section 12.0 */}
       <section className="hero-ch01" id="s12-0">

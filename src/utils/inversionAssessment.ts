@@ -784,12 +784,50 @@ export function computeVerificationFingerprint(
 // 6. Evaluator (Both Feasible Parametric Search & Infeasible Law Verification)
 // ---------------------------------------------------------------------------
 
+function resolveSafeParams(
+  task: GeneratedInversionTask,
+  params: AnyTaskParams,
+): AnyTaskParams {
+  if (!params || typeof params !== 'object') return task.defaultParams;
+  if (task.templateId === 'INV-CH04') {
+    const p = params as Partial<Ch04Params>;
+    return typeof p.aMm === 'number' && typeof p.qDesign === 'number'
+      ? (p as Ch04Params)
+      : task.defaultParams;
+  }
+  if (task.templateId === 'INV-CH05') {
+    const p = params as Partial<Ch05Params>;
+    return typeof p.nElements === 'number' &&
+      typeof p.dLambda === 'number' &&
+      typeof p.windowType === 'string'
+      ? (p as Ch05Params)
+      : task.defaultParams;
+  }
+  if (task.templateId === 'INV-CH07') {
+    const p = params as Partial<Ch07Params>;
+    return typeof p.hMm === 'number' &&
+      typeof p.wMm === 'number' &&
+      typeof p.lMm === 'number' &&
+      typeof p.y0Ratio === 'number'
+      ? (p as Ch07Params)
+      : task.defaultParams;
+  }
+  const p = params as Partial<Ch10Params>;
+  return typeof p.ptDbw === 'number' &&
+    typeof p.dishM === 'number' &&
+    typeof p.modCod === 'string' &&
+    p.modCod in CH10_MODCODS
+    ? (p as Ch10Params)
+    : task.defaultParams;
+}
+
 export function evaluateInversionSubmission(
   task: GeneratedInversionTask,
   mode: SubmissionMode,
-  params: AnyTaskParams,
+  rawParams: AnyTaskParams,
   claimedLawId: PhysicalLimitLawId | null,
 ): InversionEvaluation {
+  const params = resolveSafeParams(task, rawParams);
   const constraints: ConstraintCheckItem[] = [];
   let feasibleConstraintsPass = false;
 

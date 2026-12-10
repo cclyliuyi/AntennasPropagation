@@ -28,6 +28,7 @@ import { ChapterFooter } from './publication/ChapterFooter.tsx';
 import { GlobalSearchModal } from './publication/GlobalSearchModal.tsx';
 import { PublicationContext } from './publication/PublicationContext.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import { FormulaSymbolTooltip } from './components/FormulaSymbolTooltip.tsx';
 import {
   findSectionElement,
   scrollAndFlashSection,
@@ -403,6 +404,7 @@ export default function App() {
       />
 
       <OfflineIndicator />
+      <FormulaSymbolTooltip />
     </PublicationContext.Provider>
   );
 }

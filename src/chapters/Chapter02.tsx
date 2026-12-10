@@ -265,7 +265,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
   }, []);
 
   const passBenchCount = benchmarks.filter((b) => b.ok).length;
-  const totalMcPassed = Object.values(mcDone).filter(Boolean).length;
+  const activeSecIdx = CH02_SECTIONS.findIndex((s) => s.id === activeSec);
 
   return (
     <MathProse>
@@ -411,38 +411,33 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
       {/* Spherical Curl Cheat Sheet Modal */}
       <Ch02CurlCheatSheet open={curlOpen} activeRow={curlRow} onClose={() => setCurlOpen(false)} />
 
-      {/* Main layout with left rail + content */}
+      {/* Unified Left Causal-Chain Tick Rail */}
+      <nav className="rail" aria-label="第 2 章因果导轨">
+        {CH02_SECTIONS.map((s, idx) => {
+          const isOn = activeSec === s.id;
+          const isDone = idx < activeSecIdx;
+          return (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              data-l={s.mainline ?? 'potential'}
+              className={`${isOn ? 'on' : ''}${isDone ? ' done' : ''}`}
+              onClick={(e) => {
+                e.preventDefault();
+                jumpTo(s.id);
+              }}
+            >
+              <i />
+              <span>
+                {s.num} {s.shortTitle}
+              </span>
+            </a>
+          );
+        })}
+      </nav>
+
+      {/* Main content shell */}
       <div className="ch02-shell">
-        <aside className="ch02-rail" aria-label="第 2 章目录">
-          <div className="ch02-rail-title">第 2 章 · 电磁辐射基础</div>
-          <nav className="ch02-rail-nav">
-            {CH02_SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={activeSec === s.id ? 'on' : ''}
-                onClick={() => jumpTo(s.id)}
-              >
-                <span className="num">{s.num}</span>
-                <span>{s.shortTitle}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--c-rule)', display: 'grid', gap: 6, fontSize: 11.5 }}>
-            <div style={{ fontWeight: 700, color: 'var(--c-ink2)' }}>本章三条核心脉络</div>
-            {(['potential', 'zones', 'power'] as const).map((k) => (
-              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--c-ink2)' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: CH02_LANES[k].color, flex: 'none' }} />
-                <span>{CH02_LANES[k].label}</span>
-              </div>
-            ))}
-            <div className="num" style={{ marginTop: 8, color: 'var(--c-ink3)' }}>
-              预测 {[g1Passed, g2Passed, g3Passed].filter(Boolean).length}/3 · 自测 {totalMcPassed}/{CH02_MICRO_CHECKS.length}
-            </div>
-          </div>
-        </aside>
-
         <main className="ch02-main">
           {/* 2.0 Opening */}
           <section id="s2-0" className="ch02-sec">

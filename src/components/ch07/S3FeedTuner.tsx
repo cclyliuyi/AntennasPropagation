@@ -270,10 +270,10 @@ export function S3FeedTuner({
                 fill="var(--c-current)"
               />
             )}
-            <text x={144} y={174} fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+            <text x={250} y={174} textAnchor="end" fontSize={9.5} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
               R_edge = {slotRes.rEdgeOhm.toFixed(0)} Ω
             </text>
-            <text x={144} y={190} fontSize={10} fill="var(--c-current)" fontFamily="var(--f-mono)">
+            <text x={250} y={190} textAnchor="end" fontSize={9.5} fill="var(--c-current)" fontFamily="var(--f-mono)">
               当前 R_in = {rinOhm.toFixed(1)} Ω
             </text>
           </svg>
@@ -509,7 +509,10 @@ export function S3FeedTuner({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.25fr)', gap: 16, alignItems: 'start' }} className="cols-2">
+        <div
+          style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.05fr) minmax(0, 1fr)', gap: 16, alignItems: 'stretch' }}
+          className="cols-2"
+        >
           <StackupScene
             WMm={design.WMm}
             LMm={design.LMm}
@@ -519,28 +522,49 @@ export function S3FeedTuner({
             x0Mm={clampedX0}
             compact
           />
-          <div>
-            <div style={{ padding: '10px 12px', background: 'var(--c-sunk)', borderRadius: 6, marginBottom: 10 }}>
-              <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
-                {activeFeedCard.name} <span className="num" style={{ fontSize: 11.5, color: 'var(--c-ink3)', fontWeight: 400 }}>{activeFeedCard.en}</span>
+          <div
+            style={{
+              padding: '14px 16px',
+              background: 'var(--c-sunk)',
+              border: '1px solid var(--c-rule)',
+              borderRadius: 6,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: 8,
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.4 }}>
+              {activeFeedCard.name}{' '}
+              <span className="num" style={{ fontSize: 11.5, color: 'var(--c-ink3)', fontWeight: 400 }}>
+                {activeFeedCard.en}
+              </span>
+            </div>
+            <div style={{ fontSize: 13.5, color: 'var(--c-ink)', lineHeight: 1.6 }}>
+              {activeFeedCard.oneLiner}
+            </div>
+            <div style={{ fontSize: 12.8, color: 'var(--c-ink2)', lineHeight: 1.7 }}>
+              <div>
+                <strong style={{ color: 'var(--c-ink)' }}>优势：</strong>
+                {activeFeedCard.pros}
               </div>
-              <div style={{ fontSize: 13, color: 'var(--c-ink)', marginBottom: 6 }}>{activeFeedCard.oneLiner}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--c-ink2)' }}>
-                <strong>优势：</strong>{activeFeedCard.pros}<br />
-                <strong>代价：</strong>{activeFeedCard.cons}
+              <div style={{ marginTop: 4 }}>
+                <strong style={{ color: 'var(--c-ink)' }}>代价：</strong>
+                {activeFeedCard.cons}
               </div>
             </div>
-            <TradeoffTable
-              title="四种馈电方式代价表"
-              rows={CH07_FEED_TYPES.map((ft) => ({
-                method: ft.name,
-                bandwidth: ft.bwArrow,
-                efficiency: ft.effArrow,
-                complexity: ft.compArrow,
-              }))}
-            />
           </div>
         </div>
+
+        <TradeoffTable
+          title="四种馈电方式代价表"
+          rows={CH07_FEED_TYPES.map((ft) => ({
+            method: ft.name,
+            bandwidth: ft.bwArrow,
+            efficiency: ft.effArrow,
+            complexity: ft.compArrow,
+          }))}
+        />
       </div>
 
       <KernelPeek

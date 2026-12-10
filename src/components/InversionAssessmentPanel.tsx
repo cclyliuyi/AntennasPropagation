@@ -64,9 +64,6 @@ export function InversionAssessmentPanel({
     }
   });
   const [activeTemplate, setActiveTemplate] = useState<InversionTemplateId>(defaultTemplate);
-  const [mode, setMode] = useState<SubmissionMode>('feasible');
-  const [claimedLaw, setClaimedLaw] = useState<PhysicalLimitLawId | null>(null);
-  const [copiedToken, setCopiedToken] = useState(false);
   const [savedRecords, setSavedRecords] = useState<Record<string, SavedInversionRecord>>(() =>
     loadSavedInversionRecords(),
   );
@@ -84,15 +81,59 @@ export function InversionAssessmentPanel({
     [studentSeed, activeTemplate],
   );
 
-  const [params, setParams] = useState<AnyTaskParams>(task.defaultParams);
+  const taskKey = `${task.templateId}:${task.seed32}`;
+  const [uiState, setUiState] = useState<{
+    key: string;
+    params: AnyTaskParams;
+    mode: SubmissionMode;
+    claimedLaw: PhysicalLimitLawId | null;
+    copiedToken: boolean;
+  }>(() => ({
+    key: taskKey,
+    params: task.defaultParams,
+    mode: 'feasible',
+    claimedLaw: null,
+    copiedToken: false,
+  }));
 
-  // Reset interactive controls when seed or template changes
-  useEffect(() => {
-    setParams(task.defaultParams);
-    setMode('feasible');
-    setClaimedLaw(null);
-    setCopiedToken(false);
-  }, [task.seed32, task.templateId]);
+  // Derive active controls synchronously so switching templates/seeds never evaluates stale params
+  const isCurrentKey = uiState.key === taskKey;
+  const params: AnyTaskParams = isCurrentKey ? uiState.params : task.defaultParams;
+  const mode: SubmissionMode = isCurrentKey ? uiState.mode : 'feasible';
+  const claimedLaw: PhysicalLimitLawId | null = isCurrentKey ? uiState.claimedLaw : null;
+  const copiedToken = isCurrentKey ? uiState.copiedToken : false;
+
+  const setParams = (nextParams: AnyTaskParams) => {
+    setUiState((prev) =>
+      prev.key === taskKey
+        ? { ...prev, params: nextParams }
+        : { key: taskKey, params: nextParams, mode: 'feasible', claimedLaw: null, copiedToken: false },
+    );
+  };
+
+  const setMode = (nextMode: SubmissionMode) => {
+    setUiState((prev) =>
+      prev.key === taskKey
+        ? { ...prev, mode: nextMode }
+        : { key: taskKey, params: task.defaultParams, mode: nextMode, claimedLaw: null, copiedToken: false },
+    );
+  };
+
+  const setClaimedLaw = (nextLaw: PhysicalLimitLawId | null) => {
+    setUiState((prev) =>
+      prev.key === taskKey
+        ? { ...prev, claimedLaw: nextLaw }
+        : { key: taskKey, params: task.defaultParams, mode: 'infeasible', claimedLaw: nextLaw, copiedToken: false },
+    );
+  };
+
+  const setCopiedToken = (nextCopied: boolean) => {
+    setUiState((prev) =>
+      prev.key === taskKey
+        ? { ...prev, copiedToken: nextCopied }
+        : { key: taskKey, params: task.defaultParams, mode: 'feasible', claimedLaw: null, copiedToken: nextCopied },
+    );
+  };
 
   const evaluation = useMemo(
     () => evaluateInversionSubmission(task, mode, params, claimedLaw),
@@ -508,7 +549,7 @@ export function InversionAssessmentPanel({
                         </div>
                         <input
                           type="range"
-                          min={6}
+                          min={Math.min(6, Math.floor(s.maxPtDbw - 5))}
                           max={Math.max(26, Math.round(s.maxPtDbw + 4))}
                           step={0.2}
                           value={p.ptDbw}

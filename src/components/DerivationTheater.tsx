@@ -106,7 +106,12 @@ export function DerivationTheater({
           <Eye size={14} />
           {showAll ? '逐步模式' : '展开全部'}
         </button>
-        <div className="gist" style={{ flexBasis: '100%' }}>{spec.gist}</div>
+        <div className="gist" style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '6px 14px' }}>
+          <span>{spec.gist}</span>
+          <span className="th-sym-hint" aria-hidden="true">
+            <i className="th-sym-dot" /> 悬停彩色变量 / 函数查看物理释义
+          </span>
+        </div>
       </div>
 
       <div className="th-steps">
@@ -131,7 +136,7 @@ export function DerivationTheater({
               <div className="no">{idx + 1}</div>
               <div>
                 <div className="tex">
-                  <Formula tex={step.tex} display />
+                  <Formula tex={step.tex} display annotateSymbols />
                 </div>
                 <p className="nar">{step.narration}</p>
                 <div className="extra">

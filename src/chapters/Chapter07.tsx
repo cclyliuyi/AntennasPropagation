@@ -1320,18 +1320,20 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             回顾开篇展示的手机天线剖视结构：主板角落的印刷 IFA、陶瓷 GNSS 切角贴片、边框里的 28 GHz 毫米波 AiP、整块金属中框与底部净空区——每一毫米布局背后，均对应本章推导过的传输线尺寸、<Formula tex="\cos^2" /> 阻抗匹配、Q 值损耗条和 Chu 体积极限。
           </p>
 
-          <div style={{ margin: '18px 0 24px' }}>
+          <div className="wide" style={{ margin: '18px 0 24px' }}>
             <S0PhoneExplode
               mode="review"
               onJumpToSection={(sec) => scrollToEl(`sec-${sec}`)}
             />
           </div>
 
-          <Ch07KnowledgeGraph
-            masteredSections={masteredSections}
-            onJumpSection={(sec) => scrollToEl(`sec-${sec}`)}
-            onSwitchChapter={onSelectChapter}
-          />
+          <div className="wide">
+            <Ch07KnowledgeGraph
+              masteredSections={masteredSections}
+              onJumpSection={(sec) => scrollToEl(`sec-${sec}`)}
+              onSwitchChapter={onSelectChapter}
+            />
+          </div>
         </section>
       </main>
 

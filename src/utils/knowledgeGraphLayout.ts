@@ -108,6 +108,8 @@ export interface KgValidationResult {
   danglingEdges: Array<{ from: string; to: string }>;
   duplicateIds: string[];
   overlappingPairs: Array<[string, string]>;
+  unmatchedLanes: Array<{ nodeId: string; lane: string }>;
+  emptyLanes: string[];
 }
 
 const SVG_WIDTH = 1080;
@@ -116,8 +118,16 @@ const INNER_WIDTH = SVG_WIDTH - OUTER_X * 2;
 
 export function parseSectionOrder(section?: string): number {
   if (!section) return 9999;
-  const cleaned = section.replace(/^§\s*/, '').trim();
-  const match = cleaned.match(/(\d+)\.(\d+)/);
+  const cleaned = section.replace(/^§\s*/, '').replace(/^s/i, '').trim();
+  const workshopMatch = cleaned.match(/(\d+)[.-]([Ww])/);
+  if (workshopMatch) {
+    return Number(workshopMatch[1]) * 100 + 90;
+  }
+  const reviewMatch = cleaned.match(/(\d+)[.-]([Rr])/);
+  if (reviewMatch) {
+    return Number(reviewMatch[1]) * 100 + 95;
+  }
+  const match = cleaned.match(/(\d+)[.-](\d+)/);
   if (match) {
     return Number(match[1]) * 100 + Number(match[2]);
   }
@@ -135,6 +145,10 @@ export function parseChapterFromRef(ref?: string): number | undefined {
 
 export function sectionToAnchorId(section: string): string {
   const cleaned = section.replace(/^§\s*/, '').trim();
+  const special = cleaned.match(/(\d+)\.([WwRr])/);
+  if (special) {
+    return `s${special[1]}-${special[2].toLowerCase()}`;
+  }
   const match = cleaned.match(/(\d+)\.(\d+)/);
   if (match) {
     return `s${match[1]}-${match[2]}`;
@@ -571,14 +585,31 @@ export function validateUnifiedKg(
     }
   }
 
+  const laneIdSet = new Set(lanes.map((l) => l.id));
+  const laneCounts = new Map<string, number>(lanes.map((l) => [l.id, 0]));
+  const unmatchedLanes: Array<{ nodeId: string; lane: string }> = [];
+  for (const n of nodes) {
+    if (n.role === 'prereq' || n.role === 'method' || n.role === 'forward') continue;
+    if (laneIdSet.has(n.lane)) {
+      laneCounts.set(n.lane, (laneCounts.get(n.lane) ?? 0) + 1);
+    } else {
+      unmatchedLanes.push({ nodeId: n.id, lane: n.lane });
+    }
+  }
+  const emptyLanes = lanes.filter((l) => (laneCounts.get(l.id) ?? 0) === 0).map((l) => l.id);
+
   return {
     valid:
       danglingEdges.length === 0 &&
       duplicateIds.length === 0 &&
-      overlappingPairs.length === 0,
+      overlappingPairs.length === 0 &&
+      unmatchedLanes.length === 0 &&
+      emptyLanes.length === 0,
     danglingEdges,
     duplicateIds,
     overlappingPairs,
+    unmatchedLanes,
+    emptyLanes,
   };
 }
 

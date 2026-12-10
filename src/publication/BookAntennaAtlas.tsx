@@ -8,6 +8,7 @@ import {
   type AntennaShowcaseEntry,
 } from '../data/antennaGalleryData.ts';
 import { AntennaSceneSvg } from '../components/AntennaSceneSvg.tsx';
+import { AntennaPatternOverlay } from '../components/AntennaPatternOverlay.tsx';
 
 interface BookAntennaAtlasProps {
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
@@ -82,13 +83,20 @@ export function BookAntennaAtlas({ onSelectChapter }: BookAntennaAtlasProps) {
               >
                 <div className="ant-atlas-thumb">
                   {primary.imageSrc ? (
-                    <img
-                      src={primary.imageSrc}
-                      alt={primary.alt}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                    />
+                    <>
+                      <img
+                        src={primary.imageSrc}
+                        alt={primary.alt}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                      <AntennaPatternOverlay
+                        antennaId={entry.id}
+                        figureCode={primary.figureCode}
+                        compact
+                      />
+                    </>
                   ) : (
                     <AntennaSceneSvg sceneId={primary.svgId} />
                   )}

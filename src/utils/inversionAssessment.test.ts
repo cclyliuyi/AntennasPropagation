@@ -150,3 +150,14 @@ test('T3.1 Teacher Verifier & 1% Parameter Tamper Detection', () => {
     assert.equal(found, true);
   }
 });
+
+test('T3.1 Safety: evaluateInversionSubmission never throws on cross-template stale params', () => {
+  const ch05Task = generateInversionTask('20260101', 'INV-CH05');
+  for (const id of ALL_IDS) {
+    const targetTask = generateInversionTask('20260101', id);
+    const ev = evaluateInversionSubmission(targetTask, 'feasible', ch05Task.defaultParams, null);
+    assert.equal(ev.templateId, id);
+    assert.equal(ev.constraints.length, 4);
+    assert.match(ev.fingerprint, /^EM(4|5|7|10)-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  }
+});

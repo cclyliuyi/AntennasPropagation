@@ -490,8 +490,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
 
   const passBenchCount = benchmarks.filter((b) => b.ok).length;
   const activeSecMeta = CH04_SECTIONS.find((s) => s.id === activeSec);
-  const mcCompletedCount = Object.values(mcDone).filter(Boolean).length;
-  const gatesDone = [g1Passed, g2Passed, g3Passed].filter(Boolean).length;
+  const activeSecIdx = CH04_SECTIONS.findIndex((s) => s.id === activeSec);
 
   return (
     <MathProse>
@@ -669,50 +668,33 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
         </div>
       )}
 
-      {/* Main 2-Column Textbook Shell: Sticky Left Sidebar TOC + Flowing Chapter Content */}
+      {/* Unified Left Causal-Chain Tick Rail */}
+      <nav className="rail" aria-label="第 4 章因果导轨">
+        {CH04_SECTIONS.map((s, idx) => {
+          const isOn = activeSec === s.id;
+          const isDone = idx < activeSecIdx;
+          return (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              data-l={s.lane ?? 'current'}
+              className={`${isOn ? 'on' : ''}${isDone ? ' done' : ''}`}
+              onClick={(e) => {
+                e.preventDefault();
+                jumpTo(s.id);
+              }}
+            >
+              <i />
+              <span>
+                {s.num} {s.shortTitle}
+              </span>
+            </a>
+          );
+        })}
+      </nav>
+
+      {/* Main Content Shell */}
       <div className="ch02-shell">
-        <aside className="ch02-rail" aria-label="第 4 章目录">
-          <div className="ch02-rail-title">第 4 章 · 线天线</div>
-          <nav className="ch02-rail-nav">
-            {CH04_SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={activeSec === s.id ? 'on' : ''}
-                onClick={() => jumpTo(s.id)}
-              >
-                <span className="num">{s.num}</span>
-                <span>{s.shortTitle}</span>
-              </button>
-            ))}
-          </nav>
-
-          {/* Compact progress tracker */}
-          <div
-            style={{
-              marginTop: 14,
-              padding: '10px 12px',
-              borderRadius: 8,
-              background: 'var(--c-sunk)',
-              border: '1px solid var(--c-rule)',
-              fontSize: 11.5,
-              display: 'grid',
-              gap: 6,
-            }}
-          >
-            <div style={{ fontWeight: 700, color: 'var(--c-ink)' }}>本章探索进度</div>
-            <div className="num" style={{ color: 'var(--c-ink2)' }}>
-              • 交互预测 G1–G3：<b>{gatesDone} / 3</b>
-            </div>
-            <div className="num" style={{ color: 'var(--c-ink2)' }}>
-              • 随堂自测 MC：<b>{mcCompletedCount} / {CH04_MICRO_CHECKS.length}</b>
-            </div>
-            <div className="num" style={{ color: 'var(--c-geom)' }}>
-              • 标准基准值自检：<b>{passBenchCount} / {benchmarks.length} ✔</b>
-            </div>
-          </div>
-        </aside>
-
         <main className="ch02-main">
           {/* ========================================================== */}
           {/* 4.0 Opening: One Wire, Seven Lives                         */}

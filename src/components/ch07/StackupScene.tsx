@@ -84,16 +84,17 @@ export function StackupScene({
     return `${p1} ${p2} ${p3} ${p4}`;
   };
 
-  const cx = 170;
+  const cx = 146;
   const baseCy = compact ? 106 : 140;
-  const gndRx = 112;
-  const gndRy = 42;
+  const gndRx = 102;
+  const gndRy = 40;
 
   const subCy = baseCy - 8 - sep * 0.85;
   const patchCy = subCy - subThickPx - sep * 0.95;
 
-  const patchRx = 62;
+  const patchRx = 56;
   const patchRy = Math.max(18, Math.min(34, 24 * aspect));
+  const labelX = 262;
   const feedFrac = x0Mm !== undefined && LMm > 0 ? Math.max(0, Math.min(0.5, x0Mm / LMm)) : 0.37;
   // Position along x-axis from left corner (-patchRx, 0) to right corner (+patchRx, 0)
   const feedDx = (-0.5 + feedFrac) * patchRx * 1.15;
@@ -105,10 +106,10 @@ export function StackupScene({
     <MathProse>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <svg
-        viewBox={`0 0 340 ${wH}`}
+        viewBox={`0 0 376 ${wH}`}
         style={{
           width: '100%',
-          height: compact ? 148 : 200,
+          height: compact ? 156 : 204,
           background: 'var(--c-sunk)',
           borderRadius: 6,
           border: '1px solid var(--c-rule)',
@@ -127,14 +128,14 @@ export function StackupScene({
               strokeWidth={1}
             />
             <line
-              x1={cx - 64}
+              x1={cx - 60}
               y1={baseCy + 14 + sep * 0.4 + 18}
               x2={cx + 12}
               y2={baseCy + 14 + sep * 0.4 - 4}
               stroke="var(--c-current)"
               strokeWidth={3.5}
             />
-            <text x={294} y={baseCy + 20 + sep * 0.4} fontSize={10} fill="var(--c-ink3)" fontFamily="var(--f-mono)">
+            <text x={labelX} y={baseCy + 20 + sep * 0.4} fontSize={10} fill="var(--c-ink3)" fontFamily="var(--f-mono)">
               底馈线
             </text>
           </g>
@@ -158,7 +159,7 @@ export function StackupScene({
               strokeWidth={3}
             />
           )}
-          <text x={294} y={baseCy + 4} fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+          <text x={labelX} y={baseCy + 12} fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
             地板 z=0
           </text>
         </g>
@@ -188,10 +189,10 @@ export function StackupScene({
             stroke="var(--c-rule2)"
             strokeWidth={1}
           />
-          <text x={294} y={subCy + 4} fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+          <text x={labelX} y={subCy - 2} fontSize={10} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
             基片 εr={epsR.toFixed(1)}
           </text>
-          <text x={294} y={subCy + 16} fontSize={10} fill="var(--c-ink3)" fontFamily="var(--f-mono)">
+          <text x={labelX} y={subCy + 10} fontSize={9.5} fill="var(--c-ink3)" fontFamily="var(--f-mono)">
             h={hMm.toFixed(2)}mm
           </text>
         </g>
@@ -200,14 +201,14 @@ export function StackupScene({
         {feedType === 'proximity' && (
           <g>
             <line
-              x1={cx - 94}
+              x1={cx - 88}
               y1={subCy + 6}
               x2={cx - 8}
               y2={subCy - 6}
               stroke="var(--c-current)"
               strokeWidth={3.5}
             />
-            <text x={14} y={subCy + 4} fontSize={10} fill="var(--c-current)" fontFamily="var(--f-mono)">
+            <text x={10} y={subCy + 4} fontSize={10} fill="var(--c-current)" fontFamily="var(--f-mono)">
               中层馈线
             </text>
           </g>
@@ -256,7 +257,7 @@ export function StackupScene({
               strokeWidth={1.2}
             />
           )}
-          <text x={294} y={patchCy + 4} fontSize={10} fill="var(--c-ink)" fontFamily="var(--f-mono)">
+          <text x={labelX} y={patchCy + 4} fontSize={10} fill="var(--c-ink)" fontFamily="var(--f-mono)">
             贴片 z=h
           </text>
         </g>

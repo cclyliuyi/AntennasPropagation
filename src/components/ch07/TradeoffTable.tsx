@@ -38,9 +38,10 @@ export function TradeoffTable({ title, rows }: TradeoffTableProps) {
           fontWeight: 500,
           color: 'var(--c-ink)',
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 8,
+          gap: '4px 12px',
         }}
       >
         <span>工程代价表 · {title}</span>

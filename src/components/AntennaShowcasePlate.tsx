@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Compass, Layers, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Layers, Maximize2, Radio, X } from 'lucide-react';
 import {
   getAntennaById,
   type AntennaShowcaseEntry,
   type AntennaVisualPlate,
 } from '../data/antennaGalleryData';
 import { AntennaSceneSvg } from './AntennaSceneSvg';
+import { AntennaPatternOverlay } from './AntennaPatternOverlay';
 
 export interface AntennaShowcasePlateProps {
   /** Key in ANTENNA_GALLERY_CATALOG */
@@ -161,6 +162,7 @@ export const ANTENNA_PLATE_CSS = `
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -177,6 +179,194 @@ export const ANTENNA_PLATE_CSS = `
 .ant-plate-media-btn:hover .ant-plate-zoom-hint,
 .ant-plate-media-btn:focus-visible .ant-plate-zoom-hint {
   opacity: 0.94;
+}
+.ant-pattern-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ant-pattern-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(6, 12, 24, 0.16) 0%,
+    rgba(6, 12, 24, 0.36) 72%,
+    rgba(4, 9, 20, 0.52) 100%
+  );
+  opacity: 0;
+  transition: opacity 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ant-pattern-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ant-pattern-grid {
+  opacity: 0;
+  transition: opacity 420ms ease 40ms;
+}
+.ant-pattern-lobe-group {
+  transform: scale(0.76);
+  opacity: 0;
+  transition:
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ant-pattern-wave {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes antPatternWavePulse {
+  0% {
+    transform: scale(0.22);
+    opacity: 0.65;
+  }
+  70% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+.ant-pattern-top-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(8, 15, 29, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  backdrop-filter: blur(6px);
+  color: #f1f5f9;
+  font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  transform: translateY(-4px);
+  opacity: 0;
+  transition:
+    opacity 320ms ease 60ms,
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+}
+.ant-pattern-hud {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: rgba(8, 15, 29, 0.66);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(7px);
+  color: #f8fafc;
+  transform: translateY(6px);
+  opacity: 0;
+  transition:
+    opacity 320ms ease 70ms,
+    transform 380ms cubic-bezier(0.16, 1, 0.3, 1) 70ms;
+}
+.ant-pattern-hud-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ant-pattern-hud-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  font-family: var(--f-mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1.3;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+.ant-pattern-sep {
+  opacity: 0.5;
+}
+.ant-pattern-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.ant-plate-media-btn:hover .ant-pattern-overlay,
+.ant-plate-media-btn:focus-visible .ant-pattern-overlay,
+.ant-lightbox-stage:hover .ant-pattern-overlay,
+.ant-pattern-overlay.is-forced {
+  opacity: 1;
+}
+.ant-plate-media-btn:hover .ant-pattern-scrim,
+.ant-plate-media-btn:focus-visible .ant-pattern-scrim,
+.ant-lightbox-stage:hover .ant-pattern-scrim,
+.ant-pattern-overlay.is-forced .ant-pattern-scrim {
+  opacity: 1;
+}
+.ant-plate-media-btn:hover .ant-pattern-grid,
+.ant-plate-media-btn:focus-visible .ant-pattern-grid,
+.ant-lightbox-stage:hover .ant-pattern-grid,
+.ant-pattern-overlay.is-forced .ant-pattern-grid {
+  opacity: 1;
+}
+.ant-plate-media-btn:hover .ant-pattern-lobe-group,
+.ant-plate-media-btn:focus-visible .ant-pattern-lobe-group,
+.ant-lightbox-stage:hover .ant-pattern-lobe-group,
+.ant-pattern-overlay.is-forced .ant-pattern-lobe-group {
+  transform: scale(1);
+  opacity: 1;
+}
+.ant-plate-media-btn:hover .ant-pattern-wave,
+.ant-plate-media-btn:focus-visible .ant-pattern-wave,
+.ant-lightbox-stage:hover .ant-pattern-wave,
+.ant-pattern-overlay.is-forced .ant-pattern-wave {
+  animation: antPatternWavePulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.ant-plate-media-btn:hover .ant-pattern-top-tag,
+.ant-plate-media-btn:focus-visible .ant-pattern-top-tag,
+.ant-lightbox-stage:hover .ant-pattern-top-tag,
+.ant-pattern-overlay.is-forced .ant-pattern-top-tag,
+.ant-plate-media-btn:hover .ant-pattern-hud,
+.ant-plate-media-btn:focus-visible .ant-pattern-hud,
+.ant-lightbox-stage:hover .ant-pattern-hud,
+.ant-pattern-overlay.is-forced .ant-pattern-hud {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ant-pattern-overlay,
+  .ant-pattern-scrim,
+  .ant-pattern-grid,
+  .ant-pattern-lobe-group,
+  .ant-pattern-top-tag,
+  .ant-pattern-hud {
+    transition: opacity 150ms ease;
+    transform: none !important;
+  }
+  .ant-pattern-wave {
+    animation: none !important;
+  }
 }
 .ant-plate-caption {
   display: flex;
@@ -356,7 +546,13 @@ export const ANTENNA_PLATE_CSS = `
 .ant-lightbox-btn:hover {
   border-color: var(--c-beam, #b45309);
 }
+.ant-lightbox-btn.is-active {
+  border-color: var(--c-phase, #0f766e);
+  color: var(--c-phase, #0f766e);
+  font-weight: 600;
+}
 .ant-lightbox-stage {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
   border: 1px solid var(--c-rule, rgba(28, 25, 23, 0.14));
@@ -368,7 +564,7 @@ export const ANTENNA_PLATE_CSS = `
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   background: var(--c-sunk, #f4f1ea);
 }
 .ant-lightbox-desc {
@@ -454,6 +650,7 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
   const entry: AntennaShowcaseEntry | undefined = getAntennaById(antennaId);
   const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const [schematicMode, setSchematicMode] = useState<Record<number, boolean>>({});
+  const [lightboxPatternOn, setLightboxPatternOn] = useState(false);
 
   const toggleSchematic = (idx: number) => {
     setSchematicMode((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -501,6 +698,21 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
                   <span>{zoomedPlate.title}</span>
                 </div>
                 <div className="ant-lightbox-controls">
+                  {zoomIndex !== null &&
+                    zoomedPlate.kind === 'image' &&
+                    Boolean(zoomedPlate.imageSrc) &&
+                    !schematicMode[zoomIndex] && (
+                      <button
+                        type="button"
+                        className={`ant-lightbox-btn${lightboxPatternOn ? ' is-active' : ''}`}
+                        onClick={() => setLightboxPatternOn((v) => !v)}
+                        aria-pressed={lightboxPatternOn}
+                        aria-label={lightboxPatternOn ? '取消固定辐射方向图叠加' : '固定显示 50% 辐射方向图'}
+                      >
+                        <Radio size={14} aria-hidden="true" />
+                        <span>{lightboxPatternOn ? '方向图常显' : '叠印方向图'}</span>
+                      </button>
+                    )}
                   {zoomIndex !== null && zoomedPlate.kind === 'image' && zoomedPlate.hasSchematicToggle && (
                     <button
                       type="button"
@@ -559,6 +771,15 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
                   inLightbox
                   forceSvg={zoomIndex !== null && Boolean(schematicMode[zoomIndex])}
                 />
+                {zoomedPlate.kind === 'image' &&
+                  Boolean(zoomedPlate.imageSrc) &&
+                  !(zoomIndex !== null && Boolean(schematicMode[zoomIndex])) && (
+                    <AntennaPatternOverlay
+                      antennaId={entry.id}
+                      figureCode={zoomedPlate.figureCode}
+                      forceVisible={lightboxPatternOn}
+                    />
+                  )}
               </div>
               <p className="ant-lightbox-desc">{zoomedPlate.caption}</p>
             </div>
@@ -632,6 +853,12 @@ export const AntennaShowcasePlate: React.FC<AntennaShowcasePlateProps> = ({
                 aria-label={`放大查看 ${plate.figureCode}：${plate.title}`}
               >
                 <PlateMedia plate={plate} forceSvg={isSvgView} />
+                {!isSvgView && plate.kind === 'image' && plate.imageSrc && (
+                  <AntennaPatternOverlay
+                    antennaId={entry.id}
+                    figureCode={plate.figureCode}
+                  />
+                )}
                 <span className="ant-plate-zoom-hint">
                   <Maximize2 size={11} aria-hidden="true" />
                   放大
