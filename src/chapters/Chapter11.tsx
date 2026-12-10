@@ -565,25 +565,31 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         </button>
       </header>
 
-      {/* Floating Left Causal-Chain Tick Rail (matches Chapters 1-10) */}
+      {/* Floating Left Causal-Chain Tick Rail (matches Chapters 1-10 & 12) */}
       <nav className="rail" aria-label="第 11 章因果导轨">
-        {CH11_SECTIONS.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            data-l={s.lane}
-            className={activeSec === s.id ? 'on' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToEl(s.id);
-            }}
-          >
-            <i />
-            <span>
-              {s.num} {s.title}
-            </span>
-          </a>
-        ))}
+        {CH11_SECTIONS.map((s, idx) => {
+          const activeSecIdx = CH11_SECTIONS.findIndex((sec) => sec.id === activeSec);
+          const isOn = activeSec === s.id;
+          const isDone = activeSecIdx >= 0 && idx < activeSecIdx;
+          return (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              data-l={s.lane}
+              title={`${s.num} ${s.title}`}
+              className={`${isOn ? 'on' : ''}${isDone ? ' done' : ''}`.trim() || undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToEl(s.id);
+              }}
+            >
+              <i />
+              <span>
+                {s.num} {s.shortTitle}
+              </span>
+            </a>
+          );
+        })}
       </nav>
 
       {/* ==============================================================

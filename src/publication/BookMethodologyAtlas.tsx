@@ -17,6 +17,7 @@ import {
 import { Formula } from '../components/Formula.tsx';
 import { RichText } from '../components/RichText.tsx';
 import { ensureUnifiedReviewStyles } from '../components/UnifiedKnowledgeGraph.tsx';
+import { MethodologyInteractiveStage } from './MethodologyInteractiveStage.tsx';
 
 interface BookMethodologyAtlasProps {
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
@@ -26,7 +27,7 @@ export function BookMethodologyAtlas({
   onSelectChapter,
 }: BookMethodologyAtlasProps) {
   const [viewMode, setViewMode] = useState<'method' | 'course'>('method');
-  const [activeMethodId, setActiveMethodId] = useState<MethodId>('T4');
+  const [activeMethodId, setActiveMethodId] = useState<MethodId>('T1');
   const [activeCourseId, setActiveCourseId] =
     useState<SourceCourseId>('signals-dsp');
 
@@ -141,6 +142,7 @@ export function BookMethodologyAtlas({
                     key={m.id}
                     type="button"
                     role="tab"
+                    data-testid={`bma-tab-${m.id}`}
                     aria-selected={isOn}
                     className={`bma-method-btn ${isOn ? 'is-active' : ''}`}
                     onClick={() => setActiveMethodId(m.id)}
@@ -227,6 +229,8 @@ export function BookMethodologyAtlas({
                   </div>
                 </div>
               </div>
+
+              <MethodologyInteractiveStage methodId={activeMethod.id} />
             </div>
           </>
         ) : (

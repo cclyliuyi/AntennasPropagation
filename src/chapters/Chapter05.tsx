@@ -22,6 +22,7 @@ import {
 import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import { ensureHero3DStyles } from '../styles/hero3dCss.ts';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
+import { CHAPTER_MISCONCEPTIONS_BANK } from '../data/teacherGuideData.ts';
 import { splitInlineMath } from '../utils/inlineMath.ts';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
 import {
@@ -29,6 +30,100 @@ import {
   lookupLegacyTokenSymbol,
   type SemanticRole,
 } from '../utils/formulaSymbols.ts';
+
+const CH05_WHAT_IF_CHECKS = [
+  {
+    id: 'ch05-wi-1',
+    question: '如果将均匀线阵的阵元数 N 翻倍（阵元间距 d = 0.5λ 保持不变），主瓣半功率波束宽度（HPBW）与最大方向性系数 D 会如何变化？',
+    answer: '总口径长度近似翻倍，因此边射主瓣宽度 HPBW ≈ 0.886λ/(Nd) 减半（波束更锐利），而半波间距均匀阵的方向性系数 D ≈ 2Nd/λ = N 同步翻倍（增益提升 +3.01 dB）。',
+  },
+  {
+    id: 'ch05-wi-2',
+    question: '如果相控阵波束从法向 θ₀ = 0° 电扫至 θ₀ = 60°（阵元口径与加权不变），主瓣宽度会发生什么变化？',
+    answer: '有效投影口径按 cos θ₀ 缩减，在 θ₀ = 60° 时 cos 60° = 0.5，主瓣宽度展宽为法向时的 2 倍，同时阵元方向图包络与投影面积下降导致扫描增益跌落至少 3 dB。',
+  },
+] as const;
+
+function Ch05MisconceptionsStrip({
+  onJumpSection,
+}: {
+  onJumpSection: (sectionNum: string) => void;
+}) {
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const ch5Miscons =
+    CHAPTER_MISCONCEPTIONS_BANK.find((g) => g.chapter === 5)?.items ?? [];
+
+  return (
+    <section
+      className="ch05-miscon-card"
+      data-no-math="true"
+      aria-label="第 5 章阵列高频误区与反事实自测"
+    >
+      <div className="ch05-miscon-head">
+        <div>
+          <span className="ch05-miscon-kicker">MISCONCEPTIONS &amp; WHAT-IF · 第 5 章阵列易错直觉辨析</span>
+          <h3>先排查两个典型直觉误区，再做两道“如果……会怎样”定性快测</h3>
+        </div>
+        <button
+          type="button"
+          className="ch05-miscon-jump"
+          onClick={() => onJumpSection('5.4')}
+        >
+          回到栅瓣实验室 §5.4 →
+        </button>
+      </div>
+
+      <div className="ch05-miscon-grid">
+        {ch5Miscons.map((m, i) => (
+          <article key={i} className="ch05-miscon-item">
+            <div className="ch05-miscon-myth">
+              <strong>误区 M5.{i + 1}：</strong>
+              <RichText text={m.myth} />
+            </div>
+            <div className="ch05-miscon-truth">
+              <strong>物理真相：</strong>
+              <RichText text={m.physicalTruth} />
+            </div>
+            <div className="ch05-miscon-step">
+              <RichText text={m.demoStep} />
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="ch05-whatif-list">
+        {CH05_WHAT_IF_CHECKS.map((q) => {
+          const isOpen = !!revealed[q.id];
+          return (
+            <div key={q.id} className="ch05-whatif-item">
+              <div className="ch05-whatif-q">
+                <span>
+                  <strong>反事实快测：</strong>
+                  <RichText text={q.question} />
+                </span>
+                <button
+                  type="button"
+                  className="ch05-whatif-btn"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    setRevealed((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
+                  }
+                >
+                  {isOpen ? '收起解析' : '先心算，再揭晓'}
+                </button>
+              </div>
+              {isOpen && (
+                <p className="ch05-whatif-a">
+                  <RichText text={q.answer} />
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 interface Chapter05Props {
   theme: 'light' | 'dark';
@@ -158,6 +253,107 @@ function installCh05SymbolTooltips(doc: Document, root: Element): void {
         text-align: center;
         font-size: 14px;
         line-height: 1.25;
+      }
+      .ch05-miscon-card {
+        margin: 24px 0;
+        padding: 20px 22px;
+        background: var(--c-panel, #FFFFFF);
+        border: 1px solid var(--c-rule, #E2DDD3);
+        border-radius: 8px;
+        font-family: var(--f-ui, system-ui, sans-serif);
+        color: var(--c-ink, #1A1815);
+      }
+      .ch05-miscon-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--c-rule, #E2DDD3);
+      }
+      .ch05-miscon-kicker {
+        display: block;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--c-ink3, #746E64);
+        margin-bottom: 4px;
+      }
+      .ch05-miscon-head h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--c-ink, #1A1815);
+      }
+      .ch05-miscon-jump,
+      .ch05-whatif-btn {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--c-rule2, #CFC7BA);
+        border-radius: 5px;
+        background: var(--c-sunk, #F4F1EA);
+        color: var(--c-ink, #1A1815);
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .ch05-miscon-jump:hover,
+      .ch05-whatif-btn:hover {
+        border-color: var(--c-beam, #1D5C96);
+        color: var(--c-beam, #1D5C96);
+      }
+      .ch05-miscon-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+      @media (max-width: 760px) {
+        .ch05-miscon-grid { grid-template-columns: 1fr; }
+      }
+      .ch05-miscon-item {
+        padding: 13px 15px;
+        border: 1px solid var(--c-rule, #E2DDD3);
+        border-radius: 6px;
+        background: var(--c-sunk, #F4F1EA);
+        font-size: 13px;
+        line-height: 1.65;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .ch05-miscon-myth strong { color: var(--c-warn, #B45309); }
+      .ch05-miscon-truth strong { color: var(--c-ok, #2E7D32); }
+      .ch05-miscon-step { font-size: 12px; color: var(--c-ink3, #746E64); }
+      .ch05-whatif-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--c-rule, #E2DDD3);
+      }
+      .ch05-whatif-item {
+        padding: 11px 14px;
+        border: 1px solid var(--c-rule, #E2DDD3);
+        border-radius: 6px;
+        background: var(--c-panel, #FFFFFF);
+      }
+      .ch05-whatif-q {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .ch05-whatif-a {
+        margin: 10px 0 0;
+        padding-top: 9px;
+        border-top: 1px dashed var(--c-rule, #E2DDD3);
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--c-ink2, #46423B);
       }
       .ch05-fsym-title-wrap {
         min-width: 0;
@@ -808,6 +1004,7 @@ export function Chapter05({
                 ],
               }}
             />
+            <Ch05MisconceptionsStrip onJumpSection={handleNavigateCh05Section} />
             <EngineeringCaseCard spec={ENGINEERING_CASES.E2} />
             <ChapterMethodologyBridge
               chapter={5}

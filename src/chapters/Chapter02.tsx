@@ -500,6 +500,12 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
                   在球对称坐标下，<Formula tex={String.raw`\nabla^2 G = \frac{1}{R}\frac{d^2(RG)}{dR^2}`} />。代入 <Formula tex={String.raw`RG = \frac{e^{-jkR}}{4\pi}`} />，两次求导立得 <Formula tex={String.raw`(-k^2)G`} />，在 <Formula tex={String.raw`R\ne 0`} /> 处严格满足齐次方程。在 <Formula tex={String.raw`R\to 0`} /> 的极小球内 <Formula tex={String.raw`e^{-jkR}\to 1`} />，退化为静电场点电荷的 <Formula tex={String.raw`1/(4\pi R)`} />，高斯散度积分恰好给出 <Formula tex={String.raw`-1`} />。
                 </p>
               </details>
+              <details className="card" style={{ margin: 0, padding: '10px 14px' }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13.5 }}>物理哲思手记：为什么磁矢位 A 是“源与环境的卷积”？</summary>
+                <p style={{ fontSize: 13, lineHeight: '22px', color: 'var(--c-ink2)', marginTop: 8 }}>
+                  观察推迟磁矢位 <Formula tex={String.raw`\mathbf A(\mathbf r,t) = \frac{\mu}{4\pi}\iiint \frac{\mathbf J(\mathbf r', t-R/c)}{R}\,dV'`} />：辐射出去的场从来不是电流源 <Formula tex={String.raw`\mathbf J`} /> 孤立决定的，而是源与周围环境格林函数 <Formula tex={String.raw`G(\mathbf r,\mathbf r')`} /> 卷积的结果——同样的源放在真空、导体反射面或抛物面焦点，格局天差地别；而在时间轴上，<Formula tex={String.raw`y(t)=\int_0^t x(\tau)h(t-\tau)\,d\tau`} /> 与推迟因子 <Formula tex={String.raw`t-R/c`} /> 又提醒我们：此刻呈现的一切，都是从 <Formula tex="t=0" /> 至今与环境相互作用的因果积淀，远方尚未听见回响，往往只是波仍在路上。
+                </p>
+              </details>
             </div>
 
             <MisconceptionCard

@@ -1,6 +1,18 @@
-import { memo, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Play, CheckCircle2, Calculator } from 'lucide-react';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Eye, Play, CheckCircle2, Calculator, PenLine } from 'lucide-react';
 import { DerivationSpec, DerivationStep } from '../data/ch01Data.ts';
+import type { ActiveChapter } from '../data/bookCatalog.ts';
+import { usePublication } from '../publication/PublicationContext.tsx';
+import {
+  LEARNING_DEPTH_METAS,
+  PEDAGOGY_TIER_METAS,
+  classifySectionPedagogyTier,
+} from '../utils/learningDepth.ts';
+import {
+  buildDerivationClozeMap,
+  loadSolvedClozeIds,
+  saveSolvedClozeId,
+} from '../utils/derivationCloze.ts';
 import { Formula } from './Formula.tsx';
 import { MathProse } from './RichText.tsx';
 
@@ -21,16 +33,47 @@ export const DerivationTheater = memo(function DerivationTheater({
   onStepActive,
   onOpenCurlSheet,
 }: DerivationTheaterProps) {
-  const [showDetail, setShowDetail] = useState(false);
+  const { depthMode } = usePublication();
+  const [showDetail, setShowDetail] = useState(
+    () => LEARNING_DEPTH_METAS[depthMode].defaultShowDerivationDetail,
+  );
   const [showAll, setShowAll] = useState(false);
   const [curIdx, setCurIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, { val: string; correct: boolean }>>({});
   const [numInputs, setNumInputs] = useState<Record<string, string>>({});
   const [openEvals, setOpenEvals] = useState<Record<string, boolean>>({});
+  const [clozeMode, setClozeMode] = useState(false);
+  const [solvedClozeKeys, setSolvedClozeKeys] = useState<string[]>(() => loadSolvedClozeIds());
+  const [clozePicks, setClozePicks] = useState<Record<string, 'A' | 'B' | 'C'>>({});
+  const [clozeRevealed, setClozeRevealed] = useState<Record<string, boolean>>({});
 
-  const visibleSteps = showDetail
-    ? spec.steps
-    : spec.steps.filter((s) => s.depth === 'core');
+  useEffect(() => {
+    setShowDetail(LEARNING_DEPTH_METAS[depthMode].defaultShowDerivationDetail);
+    setCurIdx(0);
+  }, [depthMode]);
+
+  const parsedChapter = parseInt(spec.section.split('.')[0] ?? '', 10);
+  const sectionTier =
+    parsedChapter >= 1 && parsedChapter <= 12
+      ? classifySectionPedagogyTier(parsedChapter as ActiveChapter, spec.section)
+      : null;
+  const tierMeta = sectionTier ? PEDAGOGY_TIER_METAS[sectionTier] : null;
+
+  const visibleSteps = useMemo(
+    () => (showDetail ? spec.steps : spec.steps.filter((s) => s.depth === 'core')),
+    [showDetail, spec.steps],
+  );
+
+  const clozeMap = useMemo(
+    () => buildDerivationClozeMap(spec, visibleSteps),
+    [spec, visibleSteps],
+  );
+  const clozeStepIds = useMemo(() => Object.keys(clozeMap), [clozeMap]);
+  const clozeSolvedCount = useMemo(
+    () =>
+      clozeStepIds.filter((sid) => solvedClozeKeys.includes(`${spec.id}:${sid}`)).length,
+    [clozeStepIds, solvedClozeKeys, spec.id],
+  );
 
   const safeIdx = Math.min(curIdx, visibleSteps.length - 1);
   const atEnd = safeIdx === visibleSteps.length - 1;
@@ -63,6 +106,16 @@ export const DerivationTheater = memo(function DerivationTheater({
     if (ok) onCheckpointPass?.(`${spec.id}-${stepId}`);
   };
 
+  const handleClozePick = (stepId: string, optId: 'A' | 'B' | 'C', isCorrect: boolean) => {
+    setClozePicks((prev) => ({ ...prev, [stepId]: optId }));
+    if (isCorrect) {
+      const key = `${spec.id}:${stepId}`;
+      const nextKeys = saveSolvedClozeId(key);
+      setSolvedClozeKeys(nextKeys);
+      onCheckpointPass?.(`${spec.id}-cloze-${stepId}`);
+    }
+  };
+
   return (
     <MathProse>
     <div
@@ -85,8 +138,30 @@ export const DerivationTheater = memo(function DerivationTheater({
         <h4>{spec.title}</h4>
         <span className="num" style={{ color: 'var(--c-ink3)', fontSize: 12 }}>
           联动 {spec.sandbox} · {spec.lo}
+          {tierMeta ? (
+            <>
+              {' '}·{' '}
+              <span className={`pub-ptier-text is-${tierMeta.id}`}>
+                {tierMeta.glyph} {tierMeta.label}
+              </span>
+            </>
+          ) : null}
         </span>
         <span style={{ flex: 1 }} />
+        {clozeStepIds.length > 0 && (
+          <button
+            type="button"
+            className={`ibtn sm ${clozeMode ? 'pri' : 'ghost'}`}
+            aria-pressed={clozeMode}
+            onClick={() => setClozeMode((v) => !v)}
+            title="将关键推导步挖空为三选一公式填空，从“看推导”切换为“做推导”"
+          >
+            <PenLine size={13} />
+            {clozeMode
+              ? `做推导 (${clozeSolvedCount}/${clozeStepIds.length})`
+              : '做推导'}
+          </button>
+        )}
         <label className="chk" style={{ fontSize: 12 }}>
           <input
             type="checkbox"
@@ -124,6 +199,13 @@ export const DerivationTheater = memo(function DerivationTheater({
                 ? 'cur'
                 : 'future';
           const ansState = answers[step.id];
+          const cloze = clozeMode ? clozeMap[step.id] : undefined;
+          const clozeKey = `${spec.id}:${step.id}`;
+          const isClozeSolved = solvedClozeKeys.includes(clozeKey);
+          const isClozeMasked =
+            Boolean(cloze) && !isClozeSolved && !clozeRevealed[step.id];
+          const pickedClozeId = clozePicks[step.id];
+          const pickedClozeOpt = cloze?.options.find((o) => o.id === pickedClozeId);
 
           return (
             <div
@@ -135,9 +217,67 @@ export const DerivationTheater = memo(function DerivationTheater({
             >
               <div className="no">{idx + 1}</div>
               <div>
-                <div className="tex">
-                  <Formula tex={step.tex} display annotateSymbols />
-                </div>
+                {isClozeMasked && cloze ? (
+                  <div
+                    className="dt-cloze-box"
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid={`deriv-cloze-${spec.id}-${step.id}`}
+                  >
+                    <div className="dt-cloze-head">
+                      <span className="dt-cloze-prompt">{cloze.prompt}</span>
+                      <button
+                        type="button"
+                        className="ibtn sm ghost"
+                        onClick={() =>
+                          setClozeRevealed((prev) => ({ ...prev, [step.id]: true }))
+                        }
+                      >
+                        直接揭晓本步
+                      </button>
+                    </div>
+                    <div className="dt-cloze-opts">
+                      {cloze.options.map((opt) => {
+                        const isPicked = pickedClozeId === opt.id;
+                        const statusCls = isPicked
+                          ? opt.isCorrect
+                            ? ' is-ok'
+                            : ' is-err'
+                          : '';
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`dt-cloze-opt${statusCls}`}
+                            onClick={() =>
+                              handleClozePick(step.id, opt.id, opt.isCorrect)
+                            }
+                          >
+                            <span className="dt-cloze-letter num">{opt.id}</span>
+                            <span className="dt-cloze-tex">
+                              <Formula tex={opt.tex} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {pickedClozeOpt && !pickedClozeOpt.isCorrect && (
+                      <p className="dt-cloze-fb is-err" role="status">
+                        ✗ {pickedClozeOpt.reason}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="tex">
+                      <Formula tex={step.tex} display annotateSymbols />
+                    </div>
+                    {cloze && isClozeSolved && (
+                      <p className="dt-cloze-solved" role="status">
+                        ✓ 已独立完成本步堵点填空
+                      </p>
+                    )}
+                  </>
+                )}
                 <p className="nar">{step.narration}</p>
                 <div className="extra">
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

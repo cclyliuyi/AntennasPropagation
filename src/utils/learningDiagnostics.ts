@@ -200,10 +200,10 @@ export function computeDiagnosticsFromCounts(
       {
         chapter: 2,
         chapterTitle: ch2.title,
-        section: '2.2',
+        section: '2.1',
         methodId: 'T1',
-        methodShortName: '最小原型与叠加',
-        reason: '衔接第 2 章赫兹偶极子三项场，理解近场储能与远场辐射的严格分工。',
+        methodShortName: '源与场的时空卷积',
+        reason: '从第 2 章推迟磁矢位出发，打通“源 × 环境格林函数”空间卷积与时间因果积淀。',
       },
       {
         chapter: 5,

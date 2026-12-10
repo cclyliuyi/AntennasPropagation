@@ -1,4 +1,4 @@
-import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const Chapter01 = lazy(() => import('./chapters/Chapter01.tsx').then((m) => ({ default: m.Chapter01 })));
 const Chapter02 = lazy(() => import('./chapters/Chapter02.tsx').then((m) => ({ default: m.Chapter02 })));
@@ -24,9 +24,15 @@ import {
 } from './data/bookCatalog.ts';
 import type { StudyTrackId } from './data/studyTrackData.ts';
 import { loadStudyTrack, saveStudyTrack } from './utils/studyTrack.ts';
+import {
+  loadLearningDepth,
+  saveLearningDepth,
+  type LearningDepthMode,
+} from './utils/learningDepth.ts';
 import { BookFrontMatter } from './publication/BookFrontMatter.tsx';
 import { ChapterFooter } from './publication/ChapterFooter.tsx';
 import { GlobalSearchModal } from './publication/GlobalSearchModal.tsx';
+import { NavHistoryDock } from './publication/NavHistoryDock.tsx';
 import { PublicationContext } from './publication/PublicationContext.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { FormulaSymbolTooltip } from './components/FormulaSymbolTooltip.tsx';
@@ -34,10 +40,38 @@ import {
   findSectionElement,
   scrollAndFlashSection,
 } from './utils/sectionAnchorResolver.ts';
+import {
+  canGoBack as canNavGoBack,
+  canGoForward as canNavGoForward,
+  createInitialNavHistory,
+  detectCurrentBookAnchor,
+  detectCurrentChapterSection,
+  getNextNavEntry,
+  getOriginNavEntry,
+  getPreviousNavEntry,
+  jumpToNavHistoryIndex,
+  pushNavHistory,
+  stepBackNavHistory,
+  stepForwardNavHistory,
+  type NavHistoryEntry,
+  type NavHistoryState,
+  type NavSnapshot,
+} from './utils/navHistory.ts';
 
 export type { ActiveChapter };
 
 const THEME_KEY = 'em_book_theme_v1';
+
+interface PendingScrollRestore {
+  view: PublicationView;
+  scrollY: number;
+  section?: string;
+  seq: number;
+}
+
+function instantScrollTo(top: number) {
+  window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
+}
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -54,12 +88,24 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [readerState, setReaderState] = useState<BookReaderState>(() => loadReaderState());
   const [studyTrack, setStudyTrack] = useState<StudyTrackId>(() => loadStudyTrack());
+  const [depthMode, setDepthMode] = useState<LearningDepthMode>(() => loadLearningDepth());
   const [presenterMode, setPresenterMode] = useState(false);
   const [pendingAnchor, setPendingAnchor] = useState<{
     chapter: ActiveChapter;
     section: string;
     seq: number;
   } | null>(null);
+  const [pendingScrollRestore, setPendingScrollRestore] =
+    useState<PendingScrollRestore | null>(null);
+
+  const [navHistory, setNavHistory] = useState<NavHistoryState>(() =>
+    createInitialNavHistory('book', 'cover', 0),
+  );
+  const navHistoryRef = useRef<NavHistoryState>(navHistory);
+  navHistoryRef.current = navHistory;
+
+  const viewRef = useRef<PublicationView>(view);
+  viewRef.current = view;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -75,6 +121,10 @@ export default function App() {
   }, [presenterMode]);
 
   useEffect(() => {
+    document.documentElement.dataset.depth = depthMode;
+  }, [depthMode]);
+
+  useEffect(() => {
     if (view === 'book') {
       document.title = `《${BOOK_IMPRINT.title}》 · 交互式数字教材（全十二章）`;
       return;
@@ -83,19 +133,28 @@ export default function App() {
     document.title = `第 ${meta.id} 章 ${meta.title}：${meta.subtitle} · 《${BOOK_IMPRINT.title}》数字教材`;
   }, [view]);
 
-  // Global Ctrl+K / Cmd+K (search) and Alt+P (teacher presenter mode) shortcuts
+  // Seed initial browser history state so native Back/Forward aligns with entry 0
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen((v) => !v);
-      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        setPresenterMode((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    try {
+      window.history.replaceState({ emBookNavIndex: 0 }, '', window.location.href);
+    } catch {
+      // ignore sandboxed history restrictions
+    }
+  }, []);
+
+  const captureCurrentSnapshot = useCallback((): NavSnapshot | undefined => {
+    const cur = navHistoryRef.current;
+    const activeEntry = cur.entries[cur.index];
+    const curView = viewRef.current;
+    if (!activeEntry || activeEntry.view !== curView) {
+      return undefined;
+    }
+    const scrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+    const section =
+      curView === 'book'
+        ? detectCurrentBookAnchor(document)
+        : detectCurrentChapterSection(document, curView);
+    return { scrollY, section };
   }, []);
 
   const updateReader = useCallback(
@@ -109,15 +168,172 @@ export default function App() {
     [],
   );
 
+  const restoreEntry = useCallback(
+    (entry: NavHistoryEntry) => {
+      setPendingAnchor(null);
+      setView(entry.view);
+      if (entry.view !== 'book') {
+        const ch = entry.view;
+        updateReader((prev) => ({
+          ...prev,
+          lastChapter: ch,
+          visitedChapters: prev.visitedChapters.includes(ch)
+            ? prev.visitedChapters
+            : [...prev.visitedChapters, ch],
+          updatedAt: new Date().toISOString(),
+        }));
+      }
+      setPendingScrollRestore({
+        view: entry.view,
+        scrollY: entry.scrollY,
+        section: entry.section,
+        seq: Date.now(),
+      });
+    },
+    [updateReader],
+  );
+
+  const handleGoBack = useCallback(() => {
+    const cur = navHistoryRef.current;
+    if (!canNavGoBack(cur)) return;
+    const snapshot = captureCurrentSnapshot();
+    const next = stepBackNavHistory(cur, snapshot);
+    navHistoryRef.current = next;
+    setNavHistory(next);
+    const target = next.entries[next.index];
+    if (target) {
+      try {
+        window.history.replaceState({ emBookNavIndex: next.index }, '', window.location.href);
+      } catch {
+        // ignore
+      }
+      restoreEntry(target);
+    }
+  }, [captureCurrentSnapshot, restoreEntry]);
+
+  const handleGoForward = useCallback(() => {
+    const cur = navHistoryRef.current;
+    if (!canNavGoForward(cur)) return;
+    const snapshot = captureCurrentSnapshot();
+    const next = stepForwardNavHistory(cur, snapshot);
+    navHistoryRef.current = next;
+    setNavHistory(next);
+    const target = next.entries[next.index];
+    if (target) {
+      try {
+        window.history.replaceState({ emBookNavIndex: next.index }, '', window.location.href);
+      } catch {
+        // ignore
+      }
+      restoreEntry(target);
+    }
+  }, [captureCurrentSnapshot, restoreEntry]);
+
+  const handleJumpNavHistory = useCallback(
+    (targetIndex: number) => {
+      const cur = navHistoryRef.current;
+      if (
+        targetIndex < 0 ||
+        targetIndex >= cur.entries.length ||
+        targetIndex === cur.index
+      ) {
+        return;
+      }
+      const snapshot = captureCurrentSnapshot();
+      const next = jumpToNavHistoryIndex(cur, targetIndex, snapshot);
+      navHistoryRef.current = next;
+      setNavHistory(next);
+      const target = next.entries[next.index];
+      if (target) {
+        try {
+          window.history.replaceState({ emBookNavIndex: next.index }, '', window.location.href);
+        } catch {
+          // ignore
+        }
+        restoreEntry(target);
+      }
+    },
+    [captureCurrentSnapshot, restoreEntry],
+  );
+
+  // Sync browser native Back / Forward (popstate) with the textbook navigation history stack
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const stateIdx = e.state?.emBookNavIndex;
+      if (typeof stateIdx !== 'number') return;
+      const cur = navHistoryRef.current;
+      const clamped = Math.max(0, Math.min(cur.entries.length - 1, stateIdx));
+      if (clamped === cur.index) return;
+      const snapshot = captureCurrentSnapshot();
+      const next = jumpToNavHistoryIndex(cur, clamped, snapshot);
+      navHistoryRef.current = next;
+      setNavHistory(next);
+      const target = next.entries[next.index];
+      if (target) {
+        restoreEntry(target);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [captureCurrentSnapshot, restoreEntry]);
+
+  // Global shortcuts: Ctrl/Cmd+K (search), Alt+P (presenter), Alt+ArrowLeft (Back), Alt+ArrowRight (Forward)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setPresenterMode((v) => !v);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'ArrowLeft') {
+        if (canNavGoBack(navHistoryRef.current)) {
+          e.preventDefault();
+          handleGoBack();
+        }
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'ArrowRight') {
+        if (canNavGoForward(navHistoryRef.current)) {
+          e.preventDefault();
+          handleGoForward();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleGoBack, handleGoForward]);
+
   const handleToggleTheme = useCallback(() => {
     setTheme((t) => (t === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const recordNavigationJump = useCallback(
+    (target: { view: PublicationView; section?: string; scrollY?: number }) => {
+      const snapshot = captureCurrentSnapshot();
+      const prev = navHistoryRef.current;
+      const next = pushNavHistory(prev, target, snapshot);
+      navHistoryRef.current = next;
+      setNavHistory(next);
+      if (next.index !== prev.index || next.entries.length !== prev.entries.length) {
+        try {
+          window.history.pushState({ emBookNavIndex: next.index }, '', window.location.href);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [captureCurrentSnapshot],
+  );
+
   const handleSelectChapter = useCallback(
     (ch: ActiveChapter, sectionNum?: string) => {
-      startTransition(() => {
-        setView(ch);
+      const cleanSection = sectionNum?.trim() || undefined;
+      setPendingScrollRestore(null);
+      recordNavigationJump({
+        view: ch,
+        section: cleanSection,
+        scrollY: 0,
       });
+      setView(ch);
       updateReader((prev) => ({
         ...prev,
         lastChapter: ch,
@@ -126,18 +342,18 @@ export default function App() {
           : [...prev.visitedChapters, ch],
         updatedAt: new Date().toISOString(),
       }));
-      if (sectionNum && sectionNum.trim()) {
+      if (cleanSection) {
         setPendingAnchor({
           chapter: ch,
-          section: sectionNum.trim(),
+          section: cleanSection,
           seq: Date.now(),
         });
       } else {
         setPendingAnchor(null);
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        instantScrollTo(0);
       }
     },
-    [updateReader],
+    [recordNavigationJump, updateReader],
   );
 
   const handleAnchorHandled = useCallback(() => {
@@ -162,7 +378,7 @@ export default function App() {
         return;
       }
       attempts += 1;
-      if (attempts < 8) {
+      if (attempts < 24) {
         rafId = requestAnimationFrame(tryJump);
       } else {
         setPendingAnchor(null);
@@ -176,20 +392,118 @@ export default function App() {
     };
   }, [pendingAnchor, view]);
 
-  const handleReturnToBook = useCallback((sectionAnchor?: string) => {
-    startTransition(() => {
-      setView('book');
-    });
-    if (sectionAnchor) {
-      window.setTimeout(() => {
-        const el = document.getElementById(sectionAnchor);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-        else window.scrollTo({ top: 0, behavior: 'auto' });
-      }, 40);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+  // Restore exact scroll position (or section anchor) when stepping Back / Forward / Trail jump
+  useEffect(() => {
+    if (!pendingScrollRestore || view !== pendingScrollRestore.view) {
+      return;
     }
-  }, []);
+    let cancelled = false;
+    let attempts = 0;
+    let rafId = 0;
+
+    const tryRestore = () => {
+      if (cancelled) return;
+      const targetY = pendingScrollRestore.scrollY;
+      const maxScrollable = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+
+      if (targetY > 0) {
+        const canReachTarget = maxScrollable >= targetY - 80;
+        if (canReachTarget || attempts >= 28) {
+          instantScrollTo(targetY);
+          if (Math.abs((window.scrollY || 0) - targetY) <= 60 || attempts >= 32) {
+            setPendingScrollRestore(null);
+            return;
+          }
+        }
+        attempts += 1;
+        rafId = requestAnimationFrame(tryRestore);
+        return;
+      }
+
+      if (pendingScrollRestore.section) {
+        if (pendingScrollRestore.view === 'book') {
+          const el = document.getElementById(pendingScrollRestore.section);
+          if (el) {
+            el.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
+            setPendingScrollRestore(null);
+            return;
+          }
+        } else if (pendingScrollRestore.view !== 5) {
+          const el = findSectionElement(
+            document,
+            pendingScrollRestore.view,
+            pendingScrollRestore.section,
+          );
+          if (el) {
+            scrollAndFlashSection(el);
+            setPendingScrollRestore(null);
+            return;
+          }
+        }
+        attempts += 1;
+        if (attempts < 24) {
+          rafId = requestAnimationFrame(tryRestore);
+          return;
+        }
+      }
+
+      instantScrollTo(0);
+      setPendingScrollRestore(null);
+    };
+
+    rafId = requestAnimationFrame(tryRestore);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [pendingScrollRestore, view]);
+
+  const handleReturnToBook = useCallback(
+    (sectionAnchor?: string) => {
+      const cleanAnchor = sectionAnchor?.trim() || 'cover';
+      setPendingScrollRestore(null);
+      setPendingAnchor(null);
+      recordNavigationJump({
+        view: 'book',
+        section: cleanAnchor,
+        scrollY: 0,
+      });
+      setView('book');
+      if (sectionAnchor) {
+        window.setTimeout(() => {
+          const el = document.getElementById(sectionAnchor);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+          else instantScrollTo(0);
+        }, 50);
+      } else {
+        instantScrollTo(0);
+      }
+    },
+    [recordNavigationJump],
+  );
+
+  const handleNavigateBookSection = useCallback(
+    (sectionAnchor: string) => {
+      const el = document.getElementById(sectionAnchor);
+      if (!el) return;
+      const targetTop = Math.max(
+        0,
+        Math.round(el.getBoundingClientRect().top + (window.scrollY || 0) - 64),
+      );
+      if (Math.abs(targetTop - (window.scrollY || 0)) > 240) {
+        recordNavigationJump({
+          view: 'book',
+          section: sectionAnchor,
+          scrollY: targetTop,
+        });
+      }
+      el.scrollIntoView({ behavior: 'smooth' });
+    },
+    [recordNavigationJump],
+  );
 
   const handleToggleBookmark = useCallback(
     (ch: ActiveChapter) => {
@@ -231,6 +545,11 @@ export default function App() {
     saveStudyTrack(track);
   }, []);
 
+  const handleChangeDepthMode = useCallback((mode: LearningDepthMode) => {
+    setDepthMode(mode);
+    saveLearningDepth(mode);
+  }, []);
+
   const handleArchiveImported = useCallback(
     (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => {
       setReaderState(next.readerState);
@@ -247,6 +566,7 @@ export default function App() {
     () => ({
       onReturnToBook: handleReturnToBook,
       onSelectChapter: handleSelectChapter,
+      onNavigateBookSection: handleNavigateBookSection,
       onOpenSearch: () => setSearchOpen(true),
       bookmarks: readerState.bookmarks,
       completedChapters: readerState.completedChapters,
@@ -255,12 +575,25 @@ export default function App() {
       onToggleCompleted: handleToggleCompleted,
       studyTrack,
       onChangeStudyTrack: handleChangeStudyTrack,
+      depthMode,
+      onChangeDepthMode: handleChangeDepthMode,
       presenterMode,
       onTogglePresenterMode: handleTogglePresenterMode,
+      navHistoryEntries: navHistory.entries,
+      navHistoryIndex: navHistory.index,
+      canGoBack: canNavGoBack(navHistory),
+      canGoForward: canNavGoForward(navHistory),
+      previousNavEntry: getPreviousNavEntry(navHistory),
+      nextNavEntry: getNextNavEntry(navHistory),
+      originNavEntry: getOriginNavEntry(navHistory),
+      onGoBack: handleGoBack,
+      onGoForward: handleGoForward,
+      onJumpNavHistory: handleJumpNavHistory,
     }),
     [
       handleReturnToBook,
       handleSelectChapter,
+      handleNavigateBookSection,
       readerState.bookmarks,
       readerState.completedChapters,
       readerState.visitedChapters,
@@ -268,8 +601,14 @@ export default function App() {
       handleToggleCompleted,
       studyTrack,
       handleChangeStudyTrack,
+      depthMode,
+      handleChangeDepthMode,
       presenterMode,
       handleTogglePresenterMode,
+      navHistory,
+      handleGoBack,
+      handleGoForward,
+      handleJumpNavHistory,
     ],
   );
 
@@ -389,6 +728,8 @@ export default function App() {
           readerState={readerState}
           studyTrack={studyTrack}
           onChangeStudyTrack={handleChangeStudyTrack}
+          depthMode={depthMode}
+          onChangeDepthMode={handleChangeDepthMode}
           onArchiveImported={handleArchiveImported}
           onSelectChapter={handleSelectChapter}
           onToggleBookmark={handleToggleBookmark}
@@ -425,6 +766,7 @@ export default function App() {
         onSelectChapter={handleSelectChapter}
       />
 
+      <NavHistoryDock />
       <OfflineIndicator />
       <FormulaSymbolTooltip />
     </PublicationContext.Provider>

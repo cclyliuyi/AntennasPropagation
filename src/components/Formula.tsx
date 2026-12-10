@@ -1,8 +1,10 @@
 import katex from 'katex';
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { normalizeGbTex } from '../utils/gbMathNormalize.ts';
 import { expandAndAnnotateFormula } from '../utils/formulaSymbols.ts';
 import { getCachedInlineKatexHtml } from '../utils/inlineMath.ts';
+import { copyTextToClipboard, toCleanLatex } from '../utils/dataExport.ts';
 
 interface FormulaProps {
   tex: string;
@@ -14,6 +16,10 @@ interface FormulaProps {
    * Explicit \T{tag}{expr} tokens are ALWAYS interactive regardless of this flag.
    */
   annotateSymbols?: boolean;
+  /**
+   * Show subtle one-click LaTeX copy button on display formulas (default true for display mode).
+   */
+  copyable?: boolean;
 }
 
 const formulaHtmlCache = new Map<string, string>();
@@ -70,14 +76,48 @@ export const Formula = memo(function Formula({
   display = false,
   className,
   annotateSymbols = false,
+  copyable,
 }: FormulaProps) {
+  const [copied, setCopied] = useState(false);
+
   const html = useMemo(
     () => renderFormulaHtml(tex, display, annotateSymbols),
     [tex, display, annotateSymbols],
   );
 
+  const showCopy = display && copyable !== false;
+
+  const handleCopyLatex = useCallback(
+    async (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      const ok = await copyTextToClipboard(toCleanLatex(tex));
+      if (ok) {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      }
+    },
+    [tex],
+  );
+
   if (display) {
-    return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+    if (!showCopy) {
+      return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+    }
+    return (
+      <div className={`formula-copy-wrap${className ? ` ${className}` : ''}`}>
+        <div className="formula-copy-body" dangerouslySetInnerHTML={{ __html: html }} />
+        <button
+          type="button"
+          className={`formula-copy-btn${copied ? ' is-copied' : ''}`}
+          onClick={handleCopyLatex}
+          aria-label="复制公式 LaTeX 源码"
+          title="复制标准 LaTeX 公式（已去除色彩宏，可直接用于论文或笔记）"
+        >
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+          <span>{copied ? '已复制' : 'LaTeX'}</span>
+        </button>
+      </div>
+    );
   }
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 });

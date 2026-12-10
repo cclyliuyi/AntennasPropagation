@@ -49,6 +49,20 @@ import {
   getSectionTier,
   getTrackSummaryStats,
 } from '../utils/studyTrack.ts';
+import {
+  LEARNING_DEPTH_METAS,
+  PEDAGOGY_TIER_METAS,
+  classifySectionPedagogyTier,
+  getBookPedagogyTotals,
+  getChapterPedagogyBreakdown,
+  isSectionEmphasizedForDepth,
+  type LearningDepthMode,
+} from '../utils/learningDepth.ts';
+import { TaskPathExplorer } from './TaskPathExplorer.tsx';
+import { BenchmarksAndMisconceptionsPanel } from './BenchmarksAndMisconceptionsPanel.tsx';
+import { CognitivePracticeWorkbench } from './CognitivePracticeWorkbench.tsx';
+import { GraduateInnovationHub } from './GraduateInnovationHub.tsx';
+import { usePublication } from './PublicationContext.tsx';
 
 interface BookFrontMatterProps {
   theme: 'light' | 'dark';
@@ -58,6 +72,8 @@ interface BookFrontMatterProps {
   readerState: BookReaderState;
   studyTrack: StudyTrackId;
   onChangeStudyTrack: (track: StudyTrackId) => void;
+  depthMode: LearningDepthMode;
+  onChangeDepthMode: (mode: LearningDepthMode) => void;
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
   onToggleBookmark: (ch: ActiveChapter) => void;
   onResetReaderState: () => void;
@@ -80,6 +96,8 @@ export function BookFrontMatter({
   readerState,
   studyTrack,
   onChangeStudyTrack,
+  depthMode,
+  onChangeDepthMode,
   onSelectChapter,
   onToggleBookmark,
   onResetReaderState,
@@ -94,6 +112,8 @@ export function BookFrontMatter({
 
   const activeTrackMeta = STUDY_TRACK_METAS[studyTrack];
   const trackSummary = useMemo(() => getTrackSummaryStats(studyTrack), [studyTrack]);
+  const activeDepthMeta = LEARNING_DEPTH_METAS[depthMode];
+  const pedagogyTotals = useMemo(() => getBookPedagogyTotals(), []);
 
   const chapterStats = useMemo(() => {
     const map = new Map<ActiveChapter, ReturnType<typeof readChapterActivity>>();
@@ -136,9 +156,10 @@ export function BookFrontMatter({
     (c) => chapterStats.get(c.id)?.visited,
   ).length;
 
+  const { onNavigateBookSection } = usePublication();
+
   const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    onNavigateBookSection(id);
   };
 
   return (
@@ -170,15 +191,6 @@ export function BookFrontMatter({
               前言
             </a>
             <a
-              href="#methodology"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('methodology');
-              }}
-            >
-              方法论
-            </a>
-            <a
               href="#toc"
               onClick={(e) => {
                 e.preventDefault();
@@ -188,22 +200,40 @@ export function BookFrontMatter({
               总目录
             </a>
             <a
-              href="#index"
+              href="#paths"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection('index');
+                scrollToSection('paths');
               }}
             >
-              全书索引
+              跨章路径
             </a>
             <a
-              href="#assessment"
+              href="#benchmarks"
               onClick={(e) => {
                 e.preventDefault();
-                scrollToSection('assessment');
+                scrollToSection('benchmarks');
               }}
             >
-              反演考核
+              基准与误区
+            </a>
+            <a
+              href="#practice"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('practice');
+              }}
+            >
+              认知训练
+            </a>
+            <a
+              href="#graduate-hub"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('graduate-hub');
+              }}
+            >
+              研创工坊
             </a>
             <a
               href="#appendix"
@@ -486,6 +516,46 @@ export function BookFrontMatter({
             </div>
           </div>
 
+          {/* Global Dual-Level Depth Switcher: Undergraduate Engineering vs Graduate Research */}
+          <div className="pub-depth-bar" role="region" aria-label="本科与研究生双层次培养模式切换" data-testid="depth-mode-bar">
+            <div className="pub-depth-bar-copy">
+              <div className="pub-depth-bar-head">
+                <strong>培养层次：{activeDepthMeta.label}</strong>
+                <span className="pub-depth-motto">{activeDepthMeta.motto}</span>
+              </div>
+              <p className="pub-depth-bar-desc">{activeDepthMeta.description}</p>
+            </div>
+            <div className="pub-depth-bar-right">
+              <div className="pub-seg" role="tablist" aria-label="切换阅读深度层次">
+                {(['undergrad', 'grad'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={depthMode === m}
+                    className={depthMode === m ? 'on' : ''}
+                    onClick={() => onChangeDepthMode(m)}
+                  >
+                    {LEARNING_DEPTH_METAS[m].label}
+                  </button>
+                ))}
+              </div>
+              <div className="pub-depth-totals" aria-label="全书小节分层统计">
+                <span className="pub-ptier-text is-ug-core">
+                  {PEDAGOGY_TIER_METAS['ug-core'].glyph} 本科必学 <b className="num">{pedagogyTotals.ugCore}</b>
+                </span>
+                <span className="pub-track-sep" aria-hidden="true">·</span>
+                <span className="pub-ptier-text is-grad-ext">
+                  {PEDAGOGY_TIER_METAS['grad-ext'].glyph} 研深延伸 <b className="num">{pedagogyTotals.gradExt}</b>
+                </span>
+                <span className="pub-track-sep" aria-hidden="true">·</span>
+                <span className="pub-ptier-text is-frontier">
+                  {PEDAGOGY_TIER_METAS.frontier.glyph} 前沿选读 <b className="num">{pedagogyTotals.frontier}</b>
+                </span>
+              </div>
+            </div>
+          </div>
+
           <div className="pub-track-banner" role="region" aria-label="当前学时路径导学说明">
             <div className="pub-track-banner-main">
               <div className="pub-track-banner-title">
@@ -584,6 +654,29 @@ export function BookFrontMatter({
                                 {ch.sectionCount} 节 · {ch.sandboxCount} 仿真 ·{' '}
                                 {ch.derivationCount} 推导 · 约 {ch.readMinutes} 分钟
                               </span>
+                              {(() => {
+                                const bk = getChapterPedagogyBreakdown(ch.id);
+                                return (
+                                  <>
+                                    <span className="pub-toc-meta-sep">·</span>
+                                    <span className="pub-toc-ptier-summary">
+                                      <span className="pub-ptier-text is-ug-core">
+                                        {PEDAGOGY_TIER_METAS['ug-core'].glyph} 本科 {bk.ugCore}
+                                      </span>
+                                      {bk.gradExt > 0 && (
+                                        <span className="pub-ptier-text is-grad-ext">
+                                          {PEDAGOGY_TIER_METAS['grad-ext'].glyph} 研深 {bk.gradExt}
+                                        </span>
+                                      )}
+                                      {bk.frontier > 0 && (
+                                        <span className="pub-ptier-text is-frontier">
+                                          {PEDAGOGY_TIER_METAS.frontier.glyph} 前沿 {bk.frontier}
+                                        </span>
+                                      )}
+                                    </span>
+                                  </>
+                                );
+                              })()}
                               <span className="pub-toc-meta-sep">·</span>
                               <span
                                 className={
@@ -652,13 +745,16 @@ export function BookFrontMatter({
                               {ch.sections.map((sec) => {
                                 const tier = getSectionTier(ch.id, sec.num, studyTrack);
                                 const tierInfo = formatSectionTierGlyph(tier);
+                                const pTier = classifySectionPedagogyTier(ch.id, sec.num);
+                                const pMeta = PEDAGOGY_TIER_METAS[pTier];
+                                const isEmph = isSectionEmphasizedForDepth(pTier, depthMode);
                                 return (
                                   <li key={sec.num}>
                                     <button
                                       type="button"
-                                      className={`pub-toc-sec-link is-tier-${tier}`}
+                                      className={`pub-toc-sec-link is-tier-${tier}${isEmph ? ' is-depth-focus' : ''}`}
                                       onClick={() => onSelectChapter(ch.id, sec.num)}
-                                      title={`${sec.num} ${sec.title}（${activeTrackMeta.shortLabel}：${tierInfo.label}）`}
+                                      title={`${sec.num} ${sec.title}（${pMeta.label} · ${activeTrackMeta.shortLabel}：${tierInfo.label}）`}
                                     >
                                       <span
                                         className={`pub-sec-tier-glyph is-${tier}`}
@@ -668,7 +764,9 @@ export function BookFrontMatter({
                                       </span>
                                       <span className="num">{sec.num}</span>
                                       <span className="pub-toc-sec-title">{sec.title}</span>
-                                      <span className="pub-sec-tier-text">{tierInfo.label}</span>
+                                      <span className={`pub-ptier-text is-${pTier}`}>
+                                        {pMeta.glyph} {pMeta.shortLabel}
+                                      </span>
                                     </button>
                                   </li>
                                 );
@@ -684,6 +782,13 @@ export function BookFrontMatter({
             );
           })}
         </section>
+
+        {/* 3.2 Task-Driven Cross-Chapter Engineering & Graduate Research Pathways */}
+        <TaskPathExplorer
+          depthMode={depthMode}
+          readerState={readerState}
+          onSelectChapter={onSelectChapter}
+        />
 
         {/* 3.5 Whole-Book Hardware Specimen & Scenario Atlas (12 Families · 24 Plates) */}
         <BookAntennaAtlas onSelectChapter={onSelectChapter} />
@@ -765,6 +870,15 @@ export function BookFrontMatter({
             </div>
           )}
         </section>
+
+        {/* 4.3 Live 12-Chapter Numerical Benchmarks & Unified Misconception Atlas */}
+        <BenchmarksAndMisconceptionsPanel onSelectChapter={onSelectChapter} />
+
+        {/* 4.4 Phase 2 Cognitive Practice Studio (Counterfactual POE + Fermi Estimation + Parameter Fitting) */}
+        <CognitivePracticeWorkbench onSelectChapter={onSelectChapter} />
+
+        {/* 4.45 Phase 3 Graduate Comprehensive-Innovation Hub (Method Breakdown + Failure Lab + Reference Atlas + Capstone Grader) */}
+        <GraduateInnovationHub onSelectChapter={onSelectChapter} />
 
         {/* 4.5 Anti-AI Parameter-Randomized Constraint Inversion Assessment (T3.1) */}
         <InversionAssessmentPanel onSelectChapter={onSelectChapter} />

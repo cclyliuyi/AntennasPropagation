@@ -57,6 +57,7 @@ export interface GeneratedLabBundle {
   filename: string;
   markdown: string;
   pythonCode: string;
+  matlabCode: string;
 }
 
 function formatTodayDate(override?: string): { iso: string; compact: string } {
@@ -350,13 +351,223 @@ print(f"Gabor 均方根带宽  = {B_rms_Hz / 1e6:.2f} MHz")
 }
 
 /**
- * Generate a complete structured Markdown lab report + paired runnable NumPy script.
+ * Generate a minimal, self-contained runnable MATLAB (.m) reproduction script
+ * whose parameter variables are directly bound to the live sandbox state and CODATA constants.
+ */
+export function generateLabMatlabCode(input: LabReportInput): string {
+  const p = input.numericParams;
+
+  switch (input.labId) {
+    case 'ch04': {
+      const freqMhz = safeNum(p, 'freqMhz', 300);
+      const ka = safeNum(p, 'ka', 0.45);
+      const etaRad = safeNum(p, 'etaRad', 0.85);
+      const vswrMax = safeNum(p, 'vswrMax', 2.0);
+      return `% 《天线与电波传播》第 4 章 MATLAB 复现脚本：线天线与 Chu-McLean 物理极限
+clear; clc;
+
+% CODATA 精确物理常数
+C0 = 299792458.0;       % m/s
+ETA0 = 376.730313668;   % Ohm
+
+% === 1. 实验台当前参数 ===
+f_MHz = ${fmtPy(freqMhz, 2)};
+ka = ${fmtPy(ka, 3)};
+eta_rad = ${fmtPy(etaRad, 3)};
+vswr_max = ${fmtPy(vswrMax, 2)};
+
+% === 2. 核心物理计算 ===
+lam = C0 / (f_MHz * 1e6);
+a_m = ka * lam / (2 * pi);
+Q_chu = 1 / (ka^3) + 1 / ka;
+Q_eff = eta_rad * Q_chu;
+fbw_pct = 100 * (vswr_max - 1) / (Q_eff * sqrt(vswr_max));
+
+theta = linspace(1e-6, pi - 1e-6, 1001);
+F_half = cos(0.5 * pi * cos(theta)) ./ sin(theta);
+R_rad_half = (ETA0 / (2 * pi)) * trapz(theta, (F_half.^2) .* sin(theta));
+
+fprintf('波长 lambda = %.4f m, 最小包围球半径 a = %.2f mm\\n', lam, a_m * 1e3);
+fprintf('Chu 最小 Q = %.2f, 有效 Q_eff = %.2f, 相对带宽上限 = %.2f%%\\n', Q_chu, Q_eff, fbw_pct);
+fprintf('半波振子辐射电阻 = %.2f Ohm (CODATA 精确基准)\\n', R_rad_half);
+`;
+    }
+
+    case 'ch05': {
+      const nElements = Math.max(2, Math.round(safeNum(p, 'nElements', 16)));
+      const dLambda = safeNum(p, 'dLambda', 0.5);
+      const scanDeg = safeNum(p, 'scanDeg', 30);
+      const freqGhz = safeNum(p, 'freqGhz', 10);
+      return `% 《天线与电波传播》第 5 章 MATLAB 复现脚本：均匀线阵相控扫描与栅瓣检验
+clear; clc;
+
+C0 = 299792458.0;
+ETA0 = 376.730313668;
+
+N = ${nElements};
+d_lam = ${fmtPy(dLambda, 3)};
+theta0_deg = ${fmtPy(scanDeg, 1)};
+f_GHz = ${fmtPy(freqGhz, 2)};
+
+lam = C0 / (f_GHz * 1e9);
+u0 = sind(theta0_deg);
+d_max_lam = 1 / (1 + abs(u0));
+theta = linspace(-90, 90, 1801);
+u = sind(theta);
+n = (0:N-1) - (N - 1) / 2;
+w_uni = ones(N, 1) / N;
+
+AF = abs(exp(1j * 2 * pi * d_lam * ((u(:) - u0) * n)) * w_uni);
+AF_dB = 20 * log10(max(AF, 1e-6));
+
+fprintf('波长 lambda = %.2f mm, 物理口径 D = %.1f mm\\n', lam * 1e3, (N - 1) * d_lam * lam * 1e3);
+fprintf('无栅瓣间距上限 = %.3f lambda (当前 %.3f lambda)\\n', d_max_lam, d_lam);
+fprintf('最大副瓣/归一化峰检查: max(AF_dB) = %.2f dB\\n', max(AF_dB));
+`;
+    }
+
+    case 'ch07': {
+      const freqGhz = safeNum(p, 'freqGhz', 2.45);
+      const er = safeNum(p, 'er', 4.4);
+      const hMm = safeNum(p, 'hMm', 1.6);
+      const z0 = safeNum(p, 'z0', 50);
+      return `% 《天线与电波传播》第 7 章 MATLAB 复现脚本：矩形微带贴片 Hammerstad 综合
+clear; clc;
+
+C0 = 299792458.0;
+ETA0 = 376.730313668;
+
+f_GHz = ${fmtPy(freqGhz, 3)};
+eps_r = ${fmtPy(er, 2)};
+h_mm = ${fmtPy(hMm, 3)};
+Z0 = ${fmtPy(z0, 1)};
+
+f = f_GHz * 1e9;
+h = h_mm * 1e-3;
+W = (C0 / (2 * f)) * sqrt(2 / (eps_r + 1));
+eps_eff = 0.5 * (eps_r + 1) + 0.5 * (eps_r - 1) / sqrt(1 + 12 * h / W);
+delta_L = h * 0.412 * ((eps_eff + 0.3) * (W / h + 0.264)) / ((eps_eff - 0.258) * (W / h + 0.8));
+L_eff = C0 / (2 * f * sqrt(eps_eff));
+L = L_eff - 2 * delta_L;
+R_edge = 90 * (eps_r^2) / (eps_r - 1) * (L / W)^2;
+y0 = (L / pi) * acos(sqrt(min(1, Z0 / R_edge)));
+
+fprintf('贴片宽度 W = %.2f mm, 有效介电常数 = %.3f\\n', W * 1e3, eps_eff);
+fprintf('贴片物理长度 L = %.2f mm, 边缘延伸 dL = %.2f mm\\n', L * 1e3, delta_L * 1e3);
+fprintf('边缘电阻 R_edge = %.1f Ohm, 50 Ohm 馈电点 y0 = %.2f mm\\n', R_edge, y0 * 1e3);
+`;
+    }
+
+    case 'ch08': {
+      const freqGhz = safeNum(p, 'freqGhz', 28);
+      const apertureM = safeNum(p, 'apertureM', 0.337);
+      const snrDb = safeNum(p, 'snrDb', 20);
+      const lambdaReg = safeNum(p, 'lambdaReg', 0.01);
+      return `% 《天线与电波传播》第 8 章 MATLAB 复现脚本：物理引导阵流反演与远场暗室距离
+clear; clc;
+
+C0 = 299792458.0;
+f_GHz = ${fmtPy(freqGhz, 2)};
+D_m = ${fmtPy(apertureM, 3)};
+snr_dB = ${fmtPy(snrDb, 1)};
+lam_reg = ${fmtPy(lambdaReg, 5)};
+
+lam = C0 / (f_GHz * 1e9);
+R_ff = 2 * (D_m^2) / lam;
+R_fresnel = 0.62 * sqrt((D_m^3) / lam);
+
+N = 8; M = 12;
+pos = ((0:N-1) - (N - 1) / 2) * 0.5;
+u_obs = sind(linspace(-35, 35, M)).';
+A = exp(1j * 2 * pi * (u_obs * pos));
+w_true = (exp(-1j * 2 * pi * pos * sind(15)) / N).';
+
+rng(20260408);
+y_clean = A * w_true;
+noise_std = sqrt(mean(abs(y_clean).^2) * 10^(-snr_dB / 10) / 2);
+y = y_clean + noise_std * (randn(M, 1) + 1j * randn(M, 1));
+w_hat = (A' * A + lam_reg * eye(N)) \\ (A' * y);
+
+fprintf('波长 lambda = %.2f mm, 菲涅耳 R_F = %.2f m, 远场 R_ff = %.2f m\\n', lam * 1e3, R_fresnel, R_ff);
+fprintf('物理引导权重相对误差 = %.4f\\n', norm(w_hat - w_true) / norm(w_true));
+`;
+    }
+
+    case 'ch10': {
+      const freqGhz = safeNum(p, 'freqGhz', 20);
+      const elevDeg = safeNum(p, 'elevDeg', 40);
+      const rainRate = safeNum(p, 'rainRateMmH', 50);
+      const tClearK = safeNum(p, 'tClearK', 120);
+      return `% 《天线与电波传播》第 10 章 MATLAB 复现脚本：ITU-R P.838 降雨衰减与天空噪声温升
+clear; clc;
+
+f_GHz = ${fmtPy(freqGhz, 2)};
+elev_deg = ${fmtPy(elevDeg, 1)};
+R_001 = ${fmtPy(rainRate, 1)};
+T_clear_K = ${fmtPy(tClearK, 1)};
+T_m_K = 275.0;
+
+k_coef = 0.0916 * (f_GHz / 20.0)^2.15;
+alpha_exp = 1.057;
+gamma_R = k_coef * (R_001^alpha_exp);
+L_eff_km = (4.2 / sind(elev_deg)) * 0.65;
+A_rain_dB = gamma_R * L_eff_km;
+
+L_lin = 10^(A_rain_dB / 10);
+T_rain_add = T_m_K * (1 - 1 / L_lin);
+D_noise_dB = 10 * log10((T_clear_K + T_rain_add) / T_clear_K);
+total_cnr_deg_dB = A_rain_dB + D_noise_dB;
+
+fprintf('降雨比衰减 gamma_R = %.3f dB/km, 有效斜距 = %.2f km\\n', gamma_R, L_eff_km);
+fprintf('信号雨衰 = %.2f dB, 噪声温升 = %.1f K (%.2f dB), 总 C/N 劣化 = %.2f dB\\n', ...
+    A_rain_dB, T_rain_add, D_noise_dB, total_cnr_deg_dB);
+`;
+    }
+
+    case 'ch12': {
+      const freqGhz = safeNum(p, 'freqGhz', 28);
+      const bwMhz = safeNum(p, 'bandwidthMhz', 400);
+      const txDbm = safeNum(p, 'txPowerDbm', 30);
+      const distM = safeNum(p, 'commRangeM', 120);
+      const gtDbi = safeNum(p, 'txGainDbi', 24);
+      return `% 《天线与电波传播》第 12 章 MATLAB 复现脚本：端到端无线链路预算与 ISAC 校验
+clear; clc;
+
+C0 = 299792458.0;
+KB = 1.380649e-23;
+
+f_GHz = ${fmtPy(freqGhz, 2)};
+B_MHz = ${fmtPy(bwMhz, 1)};
+Pt_dBm = ${fmtPy(txDbm, 1)};
+Gt_dBi = ${fmtPy(gtDbi, 1)};
+Gr_dBi = 6.0;
+R_m = ${fmtPy(distM, 1)};
+NF_dB = 7.0;
+
+lam = C0 / (f_GHz * 1e9);
+FSPL_dB = 20 * log10(4 * pi * R_m / lam);
+Pr_dBm = Pt_dBm + Gt_dBi + Gr_dBi - FSPL_dB;
+N0B_dBm = 10 * log10(KB * 290 * (B_MHz * 1e6) * 1e3) + NF_dB;
+SNR_dB = Pr_dBm - N0B_dBm;
+C_Gbps = (B_MHz * 1e6) * log2(1 + 10^(SNR_dB / 10)) / 1e9;
+B_rms_MHz = B_MHz / sqrt(12);
+
+fprintf('FSPL = %.2f dB, Pr = %.2f dBm, SNR = %.2f dB\\n', FSPL_dB, Pr_dBm, SNR_dB);
+fprintf('香农容量 C = %.3f Gbps, Gabor 均方根带宽 = %.2f MHz\\n', C_Gbps, B_rms_MHz);
+`;
+    }
+  }
+}
+
+/**
+ * Generate a complete structured Markdown lab report + paired runnable Python & MATLAB scripts.
  */
 export function generateLabReportBundle(input: LabReportInput): GeneratedLabBundle {
   const { iso, compact } = formatTodayDate(input.dateStr);
   const chTag = String(input.chapterNum).padStart(2, '0');
   const filename = `EM-Lab-Ch${chTag}-${compact}.md`;
   const pythonCode = generateLabPythonCode(input);
+  const matlabCode = generateLabMatlabCode(input);
 
   const studentLine =
     input.studentName?.trim() || input.studentId?.trim()
@@ -415,16 +626,30 @@ ${paramTableRows}
 | :--- | :---: | :---: | :---: | :---: | :--- |
 ${metricTableRows}
 
-## 四、工程权衡分析与实验结论
+## 四、工程权衡分析与参考结论
 
 ${conclusions}
 
-## 五、最小可运行 Python（NumPy）复现脚本
+## 五、本科实验反思与误差分析填空框架（交作业即用）
+
+1. **调参前预测与实测对比**：在调节核心参数前，我的定性预测是 \`[请填写]\`；实际仿真结果与预测 \`[一致 / 存在偏差]\`，原因是 \`[请结合物理方程说明]\`。
+2. **模型边界与主要误差源**：本实验采用的核心近似假设为 \`[如远场/无耗/传输线腔模/ITU-R 经验律]\`，在 \`[何种极端参数下]\` 会开始失效。
+3. **跨环境脚本复现核验**：已在本地 \`[Python / MATLAB]\` 中运行下方脚本，关键指标数值与网页内核一致（偏差 < \`[请填写]\`）。
+
+## 六、最小可运行复现脚本（Python / MATLAB 双语桥接）
+
+### Python (NumPy)
 
 \`\`\`python
 ${pythonCode.trimEnd()}
 \`\`\`
+
+### MATLAB (.m)
+
+\`\`\`matlab
+${matlabCode.trimEnd()}
+\`\`\`
 `;
 
-  return { filename, markdown, pythonCode };
+  return { filename, markdown, pythonCode, matlabCode };
 }

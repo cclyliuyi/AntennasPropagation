@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BookOpen,
   Bookmark,
   Check,
@@ -18,6 +19,11 @@ import {
   getChapterMeta,
   type ActiveChapter,
 } from '../data/bookCatalog.ts';
+import {
+  LEARNING_DEPTH_METAS,
+  PEDAGOGY_TIER_METAS,
+  classifySectionPedagogyTier,
+} from '../utils/learningDepth.ts';
 import { usePublication } from './PublicationContext.tsx';
 
 interface ChapterNavControlProps {
@@ -32,8 +38,13 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
     bookmarks,
     completedChapters,
     visitedChapters,
+    depthMode,
+    onChangeDepthMode,
     presenterMode,
     onTogglePresenterMode,
+    canGoBack,
+    previousNavEntry,
+    onGoBack,
   } = usePublication();
 
   const [open, setOpen] = useState(false);
@@ -66,6 +77,26 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
 
   return (
     <div className="pub-ch-nav" ref={containerRef}>
+      {canGoBack && (
+        <button
+          type="button"
+          className="pub-ch-nav-back"
+          onClick={onGoBack}
+          title={
+            previousNavEntry
+              ? `返回上一处：${previousNavEntry.label}（Alt+←）`
+              : '返回上一页（Alt+←）'
+          }
+          aria-label={
+            previousNavEntry ? `返回上一处：${previousNavEntry.label}` : '返回上一页'
+          }
+          data-testid="ch-nav-back"
+        >
+          <ArrowLeft size={13} />
+          <span>返回</span>
+        </button>
+      )}
+
       <button
         type="button"
         className="pub-ch-nav-home"
@@ -122,6 +153,17 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
       >
         <Search size={13} />
         <span>索引</span>
+      </button>
+
+      <button
+        type="button"
+        className={`pub-ch-nav-search pub-depth-btn ${depthMode === 'grad' ? 'is-grad' : ''}`}
+        onClick={() => onChangeDepthMode(depthMode === 'grad' ? 'undergrad' : 'grad')}
+        aria-pressed={depthMode === 'grad'}
+        title={`${LEARNING_DEPTH_METAS[depthMode].label}（${LEARNING_DEPTH_METAS[depthMode].motto}）— 点击切换本科工程层 / 研究生深研层`}
+        aria-label="切换本科工程层或研究生深研层阅读模式"
+      >
+        <span>{LEARNING_DEPTH_METAS[depthMode].shortLabel}</span>
       </button>
 
       <button
@@ -241,21 +283,28 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
               </button>
             </div>
             <ul className="pub-mobile-toc-list">
-              {meta.sections.map((sec) => (
-                <li key={sec.num}>
-                  <button
-                    type="button"
-                    className="pub-mobile-toc-item"
-                    onClick={() => {
-                      setTocDrawerOpen(false);
-                      onSelectChapter(currentChapter, sec.num);
-                    }}
-                  >
-                    <span className="num">{sec.num}</span>
-                    <span>{sec.title}</span>
-                  </button>
-                </li>
-              ))}
+              {meta.sections.map((sec) => {
+                const pTier = classifySectionPedagogyTier(currentChapter, sec.num);
+                const pMeta = PEDAGOGY_TIER_METAS[pTier];
+                return (
+                  <li key={sec.num}>
+                    <button
+                      type="button"
+                      className="pub-mobile-toc-item"
+                      onClick={() => {
+                        setTocDrawerOpen(false);
+                        onSelectChapter(currentChapter, sec.num);
+                      }}
+                    >
+                      <span className="num">{sec.num}</span>
+                      <span>{sec.title}</span>
+                      <span className={`pub-ptier-text is-${pTier}`}>
+                        {pMeta.glyph} {pMeta.shortLabel}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
