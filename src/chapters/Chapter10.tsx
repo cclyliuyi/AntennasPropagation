@@ -1,6 +1,6 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Cpu,
@@ -69,30 +69,40 @@ import {
   subscribeLinkBudget,
   type GlobalLinkBudgetState,
 } from '../utils/globalLinkBudgetBus.ts';
-import { S0AtmoHero } from '../components/ch10/S0AtmoHero';
+import { S0AtmoHero as RawS0AtmoHero } from '../components/ch10/S0AtmoHero';
 import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
 import {
-  S1RefractionDuct,
+  S1RefractionDuct as RawS1RefractionDuct,
   type S1ExternalPreset,
   type S1GateStatus,
 } from '../components/ch10/S1RefractionDuct';
 import {
-  S2GasSpectrum,
+  S2GasSpectrum as RawS2GasSpectrum,
   type S2ExternalPreset,
   type S2GateStatus,
 } from '../components/ch10/S2GasSpectrum';
-import { S3RainAttenuation, type S3ExternalPreset } from '../components/ch10/S3RainAttenuation';
-import { S4Depolarization, type S4ExternalPreset } from '../components/ch10/S4Depolarization';
-import { S5LeoPassBudget, type S5ExternalPreset } from '../components/ch10/S5LeoPassBudget';
+import { S3RainAttenuation as RawS3RainAttenuation, type S3ExternalPreset } from '../components/ch10/S3RainAttenuation';
+import { S4Depolarization as RawS4Depolarization, type S4ExternalPreset } from '../components/ch10/S4Depolarization';
+import { S5LeoPassBudget as RawS5LeoPassBudget, type S5ExternalPreset } from '../components/ch10/S5LeoPassBudget';
 import {
-  S6AvailabilityMargin,
+  S6AvailabilityMargin as RawS6AvailabilityMargin,
   type S6ExternalPreset,
   type S6Gate3Status,
 } from '../components/ch10/S6AvailabilityMargin';
-import { Ch10Workshop } from '../components/ch10/Ch10Workshop';
+import { Ch10Workshop as RawCh10Workshop } from '../components/ch10/Ch10Workshop';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
-import { Ch10KnowledgeGraph } from '../components/ch10/Ch10KnowledgeGraph';
+import { Ch10KnowledgeGraph as RawCh10KnowledgeGraph } from '../components/ch10/Ch10KnowledgeGraph';
 import { MathProse } from '../components/RichText.tsx';
+
+const S0AtmoHero = memo(RawS0AtmoHero);
+const S1RefractionDuct = memo(RawS1RefractionDuct);
+const S2GasSpectrum = memo(RawS2GasSpectrum);
+const S3RainAttenuation = memo(RawS3RainAttenuation);
+const S4Depolarization = memo(RawS4Depolarization);
+const S5LeoPassBudget = memo(RawS5LeoPassBudget);
+const S6AvailabilityMargin = memo(RawS6AvailabilityMargin);
+const Ch10Workshop = memo(RawCh10Workshop);
+const Ch10KnowledgeGraph = memo(RawCh10KnowledgeGraph);
 
 const STORAGE_KEY = 'em_ch10_progress_v1';
 
@@ -222,6 +232,58 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
     passed: false,
   });
 
+  const handleOpenProvenance = useCallback(() => setProvenanceOpen(true), []);
+
+  const handleG1Update = useCallback((next: S1GateStatus) => {
+    startTransition(() => {
+      setG1State((prev) =>
+        Math.round(prev.localDndh) === Math.round(next.localDndh) &&
+        Math.round(prev.localDmdh) === Math.round(next.localDmdh) &&
+        prev.trappedRays === next.trappedRays &&
+        prev.hasInversionIn50m === next.hasInversionIn50m &&
+        prev.passed === next.passed
+          ? prev
+          : next,
+      );
+    });
+  }, []);
+
+  const handleG2Update = useCallback((next: S2GateStatus) => {
+    startTransition(() => {
+      setG2State((prev) =>
+        Math.abs(prev.freqGhz - next.freqGhz) < 0.05 &&
+        Math.abs(prev.gammaTotal - next.gammaTotal) < 0.002 &&
+        prev.inRange === next.inRange &&
+        prev.passed === next.passed
+          ? prev
+          : next,
+      );
+    });
+  }, []);
+
+  const handleS2WriteBudget = useCallback(
+    ({
+      gasDb,
+      cloudDb,
+      detailGas,
+      detailCloud,
+    }: {
+      gasDb: number;
+      cloudDb: number;
+      detailGas: string;
+      detailCloud?: string;
+    }) => {
+      setAtmoSlot((prev) => ({
+        ...prev,
+        gas: { valueDb: gasDb, label: '晴空气体吸收', detail: detailGas, source: 'ch10.S2', sectionId: 's10-2' },
+        ...(cloudDb > 0 && detailCloud
+          ? { cloud: { valueDb: cloudDb, label: '云雾衰减', detail: detailCloud, source: 'ch10.S2', sectionId: 's10-2' } }
+          : {}),
+      }));
+    },
+    [],
+  );
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -285,7 +347,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
   }, []);
 
   // Unified preset dispatcher for Derivations, Misconceptions & What-If buttons
-  const dispatchSandboxPreset = useCallback((sandbox: string, preset: Record<string, unknown>) => {
+  const dispatchSandboxPreset = useCallback((sandbox: string, preset: Record<string, unknown>, shouldScroll = true) => {
     const seq = Date.now() + Math.floor(Math.random() * 1000);
     const target = typeof preset.sandbox === 'string' ? preset.sandbox : sandbox;
 
@@ -300,7 +362,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         T_c: typeof preset.T_c === 'number' ? preset.T_c : undefined,
         e: typeof preset.e === 'number' ? preset.e : undefined,
       });
-      scrollToEl('sandbox-S1');
+      if (shouldScroll) scrollToEl('sandbox-S1');
     } else if (target === 'S2') {
       setS2Preset({
         seq,
@@ -317,7 +379,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         elevationDeg: typeof preset.elevationDeg === 'number' ? preset.elevationDeg : undefined,
         zoom60: typeof preset.zoom60 === 'boolean' ? preset.zoom60 : undefined,
       });
-      scrollToEl('sandbox-S2');
+      if (shouldScroll) scrollToEl('sandbox-S2');
     } else if (target === 'S3') {
       setS3Preset({
         seq,
@@ -328,7 +390,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         pol: preset.pol === 'H' || preset.pol === 'V' || preset.pol === 'C' ? (preset.pol as RainPolarization) : undefined,
         p: typeof preset.p === 'number' ? preset.p : undefined,
       });
-      scrollToEl('sandbox-S3');
+      if (shouldScroll) scrollToEl('sandbox-S3');
     } else if (target === 'S4') {
       setS4Preset({
         seq,
@@ -340,7 +402,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
             : undefined,
         tauDeg: typeof preset.tauDeg === 'number' ? preset.tauDeg : undefined,
       });
-      scrollToEl('sandbox-S4');
+      if (shouldScroll) scrollToEl('sandbox-S4');
     } else if (target === 'S5') {
       setS5Preset({
         seq,
@@ -359,7 +421,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         tMode: preset.tMode === 'zenith' || preset.tMode === 'el25' ? preset.tMode : undefined,
         play: typeof preset.play === 'boolean' ? preset.play : undefined,
       });
-      scrollToEl('sandbox-S5');
+      if (shouldScroll) scrollToEl('sandbox-S5');
     } else if (target === 'S6') {
       setS6Preset({
         seq,
@@ -368,7 +430,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         availableMarginDb: typeof preset.availableMarginDb === 'number' ? preset.availableMarginDb : undefined,
         targetAvail: typeof preset.targetAvail === 'number' ? preset.targetAvail : undefined,
       });
-      scrollToEl('sandbox-S6');
+      if (shouldScroll) scrollToEl('sandbox-S6');
     }
   }, []);
 
@@ -454,7 +516,7 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
       { id: 'G-02', name: '参考指数大气 N(1 km)', val: `${refAtmosphere(1).toFixed(1)}`, ref: '274.9' },
       { id: 'G-03', name: '标准梯度 −39 N/km → k_e', val: `${keFromGradient(-39).toFixed(3)}`, ref: '1.331 (≈4/3)' },
       { id: 'G-04', name: '20 m / ΔM=10 蒸发波导', val: `θ_c=${trappingAngleDeg(10).toFixed(3)}°, f_min=${g04c.fMinGhz.toFixed(2)} GHz`, ref: '0.256° / 1.90 GHz' },
-      { id: 'G-05', name: 'P.676-13 海平面 60 GHz', val: `${g05.total.toFixed(2)} dB/km (20km ≥20峰)`, ref: 'P.676 逐线实算' },
+      { id: 'G-05', name: 'P.676-13 海平面 60 GHz', val: `${g05.total.toFixed(2)} dB/km (20 km ≥ 20 峰)`, ref: 'P.676 逐线实算' },
       { id: 'G-06', name: 'P.838-3 12 GHz 50 mm/h H', val: `${g06.toFixed(3)} dB/km`, ref: '2.436 dB/km' },
       { id: 'G-07', name: 'P.618 12 GHz 40° 贯穿例', val: `L_E=${g07.LE.toFixed(2)} km, A₀.₀₁=${g07.A001.toFixed(2)} dB`, ref: '4.33 km / 9.49 dB' },
       { id: 'G-08', name: '3 dB 雨致噪声温升 (120 K)', val: `ΔT=${g08.deltaTK.toFixed(1)} K, 总损=${g08.totalDb.toFixed(2)} dB`, ref: '137.2 K / 6.31 dB' },
@@ -741,8 +803,8 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         <div className="wide">
           <S1RefractionDuct
             externalPreset={s1Preset}
-            onGateUpdate={setG1State}
-            onOpenProvenance={() => setProvenanceOpen(true)}
+            onGateUpdate={handleG1Update}
+            onOpenProvenance={handleOpenProvenance}
           />
         </div>
 
@@ -870,17 +932,9 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
         <div className="wide">
           <S2GasSpectrum
             externalPreset={s2Preset}
-            onGateUpdate={setG2State}
-            onOpenProvenance={() => setProvenanceOpen(true)}
-            onWriteBudget={({ gasDb, cloudDb, detailGas, detailCloud }) => {
-              setAtmoSlot((prev) => ({
-                ...prev,
-                gas: { valueDb: gasDb, label: '晴空气体吸收', detail: detailGas, source: 'ch10.S2', sectionId: 's10-2' },
-                ...(cloudDb > 0 && detailCloud
-                  ? { cloud: { valueDb: cloudDb, label: '云雾衰减', detail: detailCloud, source: 'ch10.S2', sectionId: 's10-2' } }
-                  : {}),
-              }));
-            }}
+            onGateUpdate={handleG2Update}
+            onOpenProvenance={handleOpenProvenance}
+            onWriteBudget={handleS2WriteBudget}
           />
         </div>
 
@@ -1281,30 +1335,43 @@ export function Chapter10({ theme, onToggleTheme, onSelectChapter }: Chapter10Pr
                 chapterNum: 10,
                 sectionLabel: '§10.W',
                 labTitle: 'Ka/Ku 波段卫星下行降雨衰减与可用度预算设计',
-                scenarioName: `${g3State.fGhz} GHz 卫星下行 · 设定雨衰余量 ${g3State.marginDb.toFixed(1)} dB`,
-                objective: '联立 ITU-R P.838 降雨幂律比衰减与雨介质 275 K 黑体热噪声温升模型，核算卫星下行链路总 C/N 劣化与 99.9% 年可用度余量。',
+                scenarioName: `${g3State.fGhz} GHz 卫星${g3State.direction === 'downlink' ? '下行' : '上行'}（仰角 ${(g3State.elDeg ?? 40).toFixed(1)}° · R₀.₀₁ = ${(g3State.r001 ?? 50).toFixed(0)} mm/h）· 余量 ${g3State.marginDb.toFixed(1)} dB`,
+                objective: '联立 ITU-R P.838 降雨幂律比衰减与雨介质 275 K 黑体热噪声温升模型，核算卫星下行链路总 C/N 劣化与目标年可用度余量。',
                 formulaTex: '\\gamma_{\\mathrm{R}} = k R^\\alpha,\\qquad \\Delta(C/N)_{\\mathrm{dB}} = A_{\\mathrm{rain}} + 10\\lg\\!\\left(1 + \\frac{T_{\\mathrm{m}}(1 - 10^{-A_{\\mathrm{rain}}/10})}{T_{\\mathrm{clear}}}\\right)',
                 parameters: [
-                  { name: '卫星下行频率', symbolTex: 'f', value: String(g3State.fGhz), unit: 'GHz' },
-                  { name: '地面站仰角', symbolTex: '\\theta_{\\mathrm{el}}', value: '40.0', unit: '°' },
-                  { name: '0.01% 年降雨率', symbolTex: 'R_{0.01}', value: '50.0', unit: 'mm/h' },
-                  { name: '晴空系统噪声温度', symbolTex: 'T_{\\mathrm{clear}}', value: '120.0', unit: 'K' },
+                  { name: '卫星工作频率', symbolTex: 'f', value: String(g3State.fGhz), unit: 'GHz' },
+                  { name: '地面站仰角', symbolTex: '\\theta_{\\mathrm{el}}', value: (g3State.elDeg ?? 40).toFixed(1), unit: '°' },
+                  { name: '0.01% 年降雨率', symbolTex: 'R_{0.01}', value: (g3State.r001 ?? 50).toFixed(1), unit: 'mm/h' },
+                  { name: '晴空系统噪声温度', symbolTex: 'T_{\\mathrm{clear}}', value: (g3State.tClearK ?? 120).toFixed(1), unit: 'K' },
                 ],
                 metrics: [
+                  {
+                    name: `目标 ${(g3State.targetAvail ?? 99.9).toFixed(2)}% 所需总余量`,
+                    symbolTex: '\\Delta(C/N)_{\\mathrm{req}}',
+                    value: (g3State.reqTotalDb ?? 7.1).toFixed(2),
+                    unit: 'dB',
+                    status: 'info',
+                    note: `含雨衰 ${(g3State.reqRainDb ?? 3.3).toFixed(2)} dB + 噪声恶化 ${(g3State.reqNoiseDb ?? 3.8).toFixed(2)} dB`,
+                  },
                   {
                     name: '当前设定链路雨衰余量',
                     symbolTex: 'M_{\\mathrm{rain}}',
                     value: g3State.marginDb.toFixed(1),
                     unit: 'dB',
-                    status: g3State.passed ? 'pass' : 'warn',
-                    note: g3State.passed ? '已覆盖信号衰减与噪声温升双重劣化' : '需同步计入雨致天线噪声温升',
+                    status: g3State.marginDb >= (g3State.reqTotalDb ?? 7.1) ? 'pass' : 'warn',
+                    note:
+                      g3State.achievedAvailPct !== undefined
+                        ? `实测达成可用度 ${g3State.achievedAvailPct.toFixed(3)}%`
+                        : g3State.passed
+                          ? '已覆盖信号衰减与噪声温升双重劣化'
+                          : '需同步计入雨致天线噪声温升',
                   },
                 ],
                 numericParams: {
                   freqGhz: g3State.fGhz,
-                  elevDeg: 40,
-                  rainRateMmH: 50,
-                  tClearK: 120,
+                  elevDeg: Number((g3State.elDeg ?? 40).toFixed(1)),
+                  rainRateMmH: Number((g3State.r001 ?? 50).toFixed(1)),
+                  tClearK: Number((g3State.tClearK ?? 120).toFixed(1)),
                 },
                 conclusionNotes: [
                   '高于 10 GHz 时降雨既吸收散射信号（A_rain），又以约 275 K 等效物理温度向低噪放辐射热噪声，下行链路必须合并核算两项劣化。',

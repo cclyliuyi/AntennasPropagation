@@ -472,25 +472,25 @@ const CH07_LANES: UnifiedKgLane[] = [
   {
     id: 'radiate',
     indexLabel: '①',
-    title: '微带贴片辐射机理',
-    sectionRange: '7.1–7.2',
-    question: '印刷在薄介质基板上的金属贴片如何通过边缘缝隙向空间辐射？',
+    title: '磁流元：缝隙阵与微带双缝',
+    sectionRange: '7.1–7.3',
+    question: '从单缝巴比涅对偶与波导纵缝阵出发，薄贴片为何等效为双磁流缝与高 Q 谐振腔？',
     color: 'var(--c-efield)',
   },
   {
     id: 'tune',
     indexLabel: '②',
     title: '馈电匹配与 Q 值预算',
-    sectionRange: '7.3',
-    question: '微带线/探针馈电、谐振器 Q 值、板材损耗与表面波如何决定效率与带宽？',
+    sectionRange: '7.4',
+    question: '微带线/探针/口径开缝馈电、谐振器 Q 值、板材损耗与表面波如何决定效率与带宽？',
     color: 'var(--c-phase)',
   },
   {
     id: 'tradeoff',
     indexLabel: '③',
-    title: '宽带圆极化、小型化与集成前沿',
-    sectionRange: '7.4–7.5',
-    question: '多谐振宽带、单馈圆极化、Chu 极限 PIFA 与 AiP/超表面如何权衡突破？',
+    title: '宽带圆极化、小型化与终端落地',
+    sectionRange: '7.5–7.6',
+    question: '多谐振宽带、单馈圆极化、金属边框断缝 IFA/PIFA 与 AiP/超表面如何权衡突破？',
     color: 'var(--c-geom)',
   },
 ];
@@ -935,13 +935,13 @@ export const ALL_CHAPTER_REVIEW_BUNDLES: Record<number, UnifiedChapterReviewBund
   },
   7: {
     chapter: 7,
-    kgTitle: '第 7 章知识图谱：平面微带、电小极限与现代集成天线',
+    kgTitle: '第 7 章知识图谱：缝隙天线、微带双缝与现代终端集成',
     kgSubtitle:
-      '沿“贴片辐射机理 → 馈电匹配与宽带极化调控 → 电小极限与片上/超表面集成”三条主线，连接经典微带与现代终端。',
+      '沿“磁流元（波导单缝 → 微带双缝与腔模）→ 馈电匹配与 Q 值预算 → 宽带/圆极化与现代终端落地”三条主线，打通显性缝隙与平面微带。',
     lanes: CH07_LANES,
     nodes: CH07_NODES,
     edges: CH07_EDGES,
-    defaultSelectedId: 'c.twoslot',
+    defaultSelectedId: 'c.slot',
     cards: enrichCardsFromNodes(
       7,
       CH07_SRS_CARDS.map((c) => ({

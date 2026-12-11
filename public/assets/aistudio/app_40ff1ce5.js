@@ -1553,12 +1553,25 @@
       }
       el.addEventListener('click', (e) => { if (el.classList.contains('past') && !root.classList.contains('all') && !e.target.closest('button,summary,input')) go(i, true); });
       steps.appendChild(el); els.push(el);
-      const db = h('button', { type: 'button', class: s.depth === 'detail' ? 'd' : '', role: 'tab', 'aria-label': '第 ' + (i + 1) + ' 步', onclick: () => go(i, true) }); dots.appendChild(db); dbs.push(db);
+      const db = h('button', { type: 'button', class: s.depth === 'detail' ? 'd' : '', role: 'tab', 'aria-label': '第 ' + (i + 1) + ' 步', onclick: () => { if (root.classList.contains('all')) { root.classList.remove('all'); bAll.textContent = '全部展开'; } go(i, true); } }); dots.appendChild(db); dbs.push(db);
     });
     root.appendChild(steps);
     if (d.recap && d.recap.length) root.appendChild(h('ul', { class: 'recap', html: d.recap.map((r) => '<li>' + r + '</li>').join('') }));
-    const bPrev = UI.btn(UI.icon('arrow-left') + '上一步', () => go(cur - 1, true)), bNext = UI.btn('下一步' + UI.icon('arrow-right'), () => go(cur + 1, true), 'sm pri'), bAll = UI.btn('全部展开', () => { const on = root.classList.toggle('all'); bAll.textContent = on ? '逐步播放' : '全部展开'; }, 'sm ghost'), cnt = h('span', { class: 'num' });
+    const bPrev = UI.btn(UI.icon('arrow-left') + '上一步', () => go(cur - 1, true)), bNext = UI.btn('下一步' + UI.icon('arrow-right'), () => go(cur + 1, true), 'sm pri'), bAll = UI.btn('全部展开', () => { const on = root.classList.toggle('all'); bAll.textContent = on ? '逐步播放' : '全部展开'; syncFoot(); }, 'sm ghost'), cnt = h('span', { class: 'num' });
     root.appendChild(h('div', { class: 'th-foot' }, bPrev, bNext, cnt, dots, bAll));
+    function syncFoot() {
+      const isAll = root.classList.contains('all');
+      const last = d.steps.length - 1;
+      dbs.forEach((b, j) => {
+        b.classList.toggle('on', isAll ? j === last : j === cur);
+        b.classList.toggle('done', isAll ? j < last : j < cur);
+      });
+      bPrev.disabled = isAll || cur === 0;
+      bNext.disabled = isAll || cur === last;
+      bNext.innerHTML = (isAll || cur === last) ? '✓ 已看完' : ('下一步' + UI.icon('arrow-right'));
+      cnt.textContent = (isAll ? d.steps.length : (cur + 1)) + ' / ' + d.steps.length;
+      root.classList.toggle('end', isAll || cur === last);
+    }
     function drive(s) {
       timers.forEach(clearTimeout); timers = []; const sb = d.sandbox && UI.findSB(d.sandbox, root); if (!sb) return;
       if (s.state) sb.set(Object.assign({}, s.state)); if (s.focus && sb.focus) sb.focus(s.focus);
@@ -1566,8 +1579,8 @@
     }
     function go(i, user) {
       cur = Math.max(0, Math.min(d.steps.length - 1, i));
-      els.forEach((e, j) => { e.classList.toggle('past', j < cur); e.classList.toggle('cur', j === cur); e.classList.toggle('future', j > cur); }); dbs.forEach((b, j) => { b.classList.toggle('on', j === cur); b.classList.toggle('done', j < cur); });
-      bPrev.disabled = cur === 0; bNext.disabled = cur === d.steps.length - 1; cnt.textContent = (cur + 1) + ' / ' + d.steps.length; root.classList.toggle('end', cur === d.steps.length - 1);
+      els.forEach((e, j) => { e.classList.toggle('past', j < cur); e.classList.toggle('cur', j === cur); e.classList.toggle('future', j > cur); });
+      syncFoot();
       if (user) { drive(d.steps[cur]); const r = els[cur].getBoundingClientRect(); if (r.bottom > window.innerHeight - 40 || r.top < 60) els[cur].scrollIntoView({ block: 'nearest', behavior: UI.reduced() ? 'auto' : 'smooth' }); }
     }
     go(0, false);

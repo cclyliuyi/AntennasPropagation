@@ -8,6 +8,7 @@ import {
 } from '../data/antennaGalleryData';
 import { AntennaSceneSvg } from './AntennaSceneSvg';
 import { AntennaPatternOverlay } from './AntennaPatternOverlay';
+import { withBaseUrl } from '../utils/assetUrl.ts';
 
 export interface AntennaShowcasePlateProps {
   /** Key in ANTENNA_GALLERY_CATALOG */
@@ -629,7 +630,7 @@ const PlateMedia: React.FC<{
   if (!forceSvg && plate.kind === 'image' && plate.imageSrc && !imgFailed) {
     return (
       <img
-        src={plate.imageSrc}
+        src={withBaseUrl(plate.imageSrc)}
         alt={plate.alt}
         className={inLightbox ? undefined : 'ant-plate-img'}
         loading={inLightbox ? 'eager' : 'lazy'}

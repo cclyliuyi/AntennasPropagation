@@ -14,9 +14,15 @@ interface Ch07KnowledgeGraphProps {
   onSwitchChapter: (ch: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12) => void;
 }
 
-const CHEATSHEET_MD = `# 第 7 章 · 微带贴片设计一页纸（Cheatsheet）
+const CHEATSHEET_MD = `# 第 7 章 · 缝隙天线与微带天线设计一页纸（Cheatsheet）
 
-## 一、传输线模型四步定尺寸（h/λ₀ ≲ 0.05，W/h > 1）
+## 一、磁流元、单缝巴比涅与波导宽边纵缝阵（§7.1）
+- 巴比涅互补阻抗：Z_slot · Z_d = η₀² / 4 ⇒ 半波单缝 Z_slot ≈ 485.5 Ω（极化与偶极子正交 90°）
+- 波导宽边纵缝交替偏置：x_n = (−1)^n |x_n|（间距 d = λ_g0/2，抵消导波 180° 反相）
+- Stegen 归一化电导：g_n = 2.09 (λ_g/λ₀)(a/b) cos²(πλ₀/2λ_g) sin²(πx_n/a)，谐振阵满足 Σ g_n = 1
+- 色散频扫倾角：sin θ_s = λ₀/λ_g − λ₀/λ_g0
+
+## 二、微带贴片传输线模型四步定尺寸（§7.2，h/λ₀ ≲ 0.05，W/h > 1）
 1. 宽度：W = (c / 2f₀) · √[2 / (εr + 1)]
 2. 有效介电常数：ε_eff = (εr + 1)/2 + [(εr − 1)/2] · (1 + 12h/W)^(-1/2)
 3. 单侧边缘延伸：ΔL = 0.412 h · [(ε_eff + 0.3)(W/h + 0.264)] / [(ε_eff − 0.258)(W/h + 0.8)]
@@ -62,7 +68,7 @@ export function Ch07KnowledgeGraph({
         <div className="sb" style={{ margin: 0 }}>
           <div className="sb-head">
             <span className="sb-id">一页纸速查</span>
-            <span className="sb-title">微带贴片设计一页纸（Cheatsheet · 可随手查阅或复制）</span>
+            <span className="sb-title">缝隙天线与微带天线设计一页纸（Cheatsheet · 可随手查阅或复制）</span>
             <span className="sp" />
             <button type="button" className="ibtn sm" onClick={handleCopyCheatsheet}>
               {copiedSheet ? <Check size={13} /> : <Copy size={13} />}
@@ -78,8 +84,20 @@ export function Ch07KnowledgeGraph({
             }}
           >
             <div style={{ padding: 12, borderRadius: 6, background: 'var(--c-sunk)', border: '1px solid var(--c-rule)' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-beam)', marginBottom: 6 }}>
+                ① 磁流元与波导纵缝阵（§7.1）
+              </div>
+              <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
+                <Formula tex="Z_{\mathrm{slot}}Z_{\mathrm{d}}=\frac{\eta_0^2}{4},\quad g_n\propto\sin^2\!\Big(\frac{\pi x_n}{a}\Big),\quad \sin\theta_s=\frac{\lambda_0}{\lambda_{\mathrm{g}}}-\frac{\lambda_0}{\lambda_{\mathrm{g}0}}" />
+                <div className="num" style={{ fontSize: 11.5, color: 'var(--c-ink2)', marginTop: 4 }}>
+                  半波单缝 ≈ 485.5 Ω；WR-90 @ 10 GHz：d = λ_g0/2 = 19.85 mm，±x_n 交替偏置
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: 12, borderRadius: 6, background: 'var(--c-sunk)', border: '1px solid var(--c-rule)' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-efield)', marginBottom: 6 }}>
-                ① 尺寸四步（h/λ₀ ≲ 0.05）
+                ② 微带尺寸四步（h/λ₀ ≲ 0.05）
               </div>
               <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
                 <Formula tex="W = \frac{c}{2f_0}\sqrt{\frac{2}{\varepsilon_r+1}},\quad L = \frac{c}{2f_0\sqrt{\varepsilon_{\mathrm{eff}}}} - 2\Delta L" />
@@ -91,7 +109,7 @@ export function Ch07KnowledgeGraph({
 
             <div style={{ padding: 12, borderRadius: 6, background: 'var(--c-sunk)', border: '1px solid var(--c-rule)' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-current)', marginBottom: 6 }}>
-                ② 馈电与匹配（cos² 规律）
+                ③ 馈电与匹配（cos² 规律）
               </div>
               <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
                 <Formula tex="R_{\mathrm{in}}(x_0) = R_{\mathrm{edge}}\cos^2\!\Big(\frac{\pi x_0}{L}\Big)" />
@@ -103,7 +121,7 @@ export function Ch07KnowledgeGraph({
 
             <div style={{ padding: 12, borderRadius: 6, background: 'var(--c-sunk)', border: '1px solid var(--c-rule)' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-phase)', marginBottom: 6 }}>
-                ③ Q 预算与三大难题公式
+                ④ Q 预算与三大难题公式
               </div>
               <div style={{ fontSize: 12.5, lineHeight: 1.7 }}>
                 <Formula tex="\mathrm{FBW}=\frac{1}{\sqrt2 Q_t},\quad \eta_{\mathrm{rad}}=\frac{Q_t}{Q_{\mathrm{rad}}},\quad \Delta_{\mathrm{CP}}=\frac{1}{Q}" />

@@ -5,8 +5,17 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function normalizeBasePath(raw?: string): string {
+  if (!raw || raw === '/') return '/';
+  const withLead = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLead.endsWith('/') ? withLead : `${withLead}/`;
+}
+
 export default defineConfig(() => {
+  const base = normalizeBasePath(process.env.VITE_BASE_PATH);
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -19,9 +28,13 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'ch05/index.html',
+          'assets/aistudio/app_40ff1ce5.js',
+          'assets/aistudio/app_f6ca6494.css',
+          'assets/aistudio/data_3abc7c9d.js',
+          'assets/aistudio/katex_c8154259.css',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: '天线与电波传播 · 交互式数字教材',
           short_name: '天线与传播',
           description:
@@ -30,8 +43,8 @@ export default defineConfig(() => {
           background_color: '#FBFAF7',
           display: 'standalone',
           orientation: 'any',
-          scope: '/',
-          start_url: '/',
+          scope: base,
+          start_url: base,
           lang: 'zh-CN',
           icons: [
             {
@@ -56,40 +69,16 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-          globIgnores: ['assets/aistudio/**'],
+          globIgnores: ['**/*.map'],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'google-fonts-stylesheets',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {statuses: [0, 200]},
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 24,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {statuses: [0, 200]},
-              },
-            },
-            {
-              urlPattern: /\/src\/assets\/images\/.*\.(?:jpg|jpeg|png|webp)$/i,
+              urlPattern: /\/src\/assets\/images\/.*\.(?:jpg|jpeg|png|webp|avif)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'antenna-renders-cache',
                 expiration: {
-                  maxEntries: 32,
+                  maxEntries: 48,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {statuses: [0, 200]},
@@ -98,13 +87,12 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so base-resolved URLs like
+      // "<base>src/assets/images/..." still resolve in production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -112,8 +100,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -121,9 +109,39 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules')) {
+              if (id.includes('/three/') || id.includes('\\three\\')) {
+                return 'vendor-three';
+              }
+              if (id.includes('/katex/') || id.includes('\\katex\\')) {
+                return 'vendor-katex';
+              }
+              if (id.includes('/lucide-react/') || id.includes('\\lucide-react\\')) {
+                return 'vendor-icons';
+              }
+              if (
+                id.includes('/react/') ||
+                id.includes('\\react\\') ||
+                id.includes('/react-dom/') ||
+                id.includes('\\react-dom\\') ||
+                id.includes('/scheduler/') ||
+                id.includes('\\scheduler\\')
+              ) {
+                return 'vendor-react';
+              }
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

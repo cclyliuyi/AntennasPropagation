@@ -342,7 +342,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
   const s0LegacyView = useMemo(() => <S0DuskSkyHero onSelectQuestion={scrollToEl} />, []);
 
   // Unified preset dispatcher for Derivations, Misconceptions & What-Ifs
-  const dispatchSandboxPreset = useCallback((sandbox: string, preset: Record<string, unknown>) => {
+  const dispatchSandboxPreset = useCallback((sandbox: string, preset: Record<string, unknown>, shouldScroll = true) => {
     const seq = Date.now() + Math.floor(Math.random() * 1000);
     const target = typeof preset.sandbox === 'string' ? preset.sandbox : sandbox;
 
@@ -370,7 +370,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         }
         return next;
       });
-      scrollToEl('sandbox-S1');
+      if (shouldScroll) scrollToEl('sandbox-S1');
     } else if (target === 'S2') {
       setS2Preset({
         seq,
@@ -380,7 +380,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
             ? preset.profileMode
             : undefined,
       });
-      scrollToEl('sandbox-S2');
+      if (shouldScroll) scrollToEl('sandbox-S2');
     } else if (target === 'S3') {
       setS3Preset({
         seq,
@@ -389,7 +389,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         targetKm: typeof preset.targetKm === 'number' ? preset.targetKm : typeof preset.target_km === 'number' ? preset.target_km : undefined,
         showMirrorCompare: preset.model === 'mirror' || preset.showMirrorCompare === true ? true : undefined,
       });
-      scrollToEl('sandbox-S3');
+      if (shouldScroll) scrollToEl('sandbox-S3');
     } else if (target === 'S4') {
       const tLocal = typeof preset.localTime === 'number' ? preset.localTime : typeof preset.t_local === 'number' ? preset.t_local : undefined;
       if (tLocal !== undefined) {
@@ -401,7 +401,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         distanceKm: typeof preset.dKm === 'number' ? preset.dKm : typeof preset.distanceKm === 'number' ? preset.distanceKm : undefined,
         workFreqMhz: typeof preset.workFreqMhz === 'number' ? preset.workFreqMhz : undefined,
       });
-      scrollToEl('sandbox-S4');
+      if (shouldScroll) scrollToEl('sandbox-S4');
     } else if (target === 'S5') {
       setS5Preset({
         seq,
@@ -412,7 +412,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         rxPol: preset.rxPol as PolType | undefined,
         showHelices: preset.showHelices === true ? true : undefined,
       });
-      scrollToEl('sandbox-S5');
+      if (shouldScroll) scrollToEl('sandbox-S5');
     } else if (target === 'S6') {
       setS6Preset({
         seq,
@@ -421,9 +421,9 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
         showNoise: preset.showNoise === true ? true : undefined,
         applyIf: preset.applyIf === true ? true : undefined,
       });
-      scrollToEl('sandbox-S6');
+      if (shouldScroll) scrollToEl('sandbox-S6');
     } else {
-      scrollToEl('s11-1');
+      if (shouldScroll) scrollToEl('s11-1');
     }
   }, []);
 
@@ -458,7 +458,7 @@ export function Chapter11({ theme, onToggleTheme, onSelectChapter }: Chapter11Pr
       { id: 'G-07', label: 'RK4 跳距 (15 MHz)', got: `${g07.skipKm.toFixed(0)} km (仰角 ${g07.skipElevDeg.toFixed(1)}°)`, ref: '1087 km (29°)', ok: Math.abs(g07.skipKm - 1087) < 22 },
       { id: 'G-08', label: '吸收 (5 MHz 物理 / 教学垂直)', got: `${g08.toFixed(4)} dB/km · ${g08t.lossDb.toFixed(1)} dB`, ref: '0.0467 · 10.5 dB', ok: Math.abs(g08 - 0.0467) < 0.001 },
       { id: 'G-09', label: '正午 2000 km 窗口 (MUF/LUF)', got: `${g09.mufMhz.toFixed(2)} / ${g09.lufMhz.toFixed(2)} MHz`, ref: '23.95 / 7.28 MHz', ok: Math.abs(g09.mufMhz - 23.95) < 0.06 },
-      { id: 'G-10', label: '法拉第 (435 MHz / 0.5dB 最低频)', got: `${g10.toFixed(2)}° · ${g10f.toFixed(0)} MHz`, ref: '143.21° · 1186 MHz', ok: Math.abs(g10 - 143.21) < 0.2 },
+      { id: 'G-10', label: '法拉第 (435 MHz / 0.5 dB 最低频)', got: `${g10.toFixed(2)}° · ${g10f.toFixed(0)} MHz`, ref: '143.21° · 1186 MHz', ok: Math.abs(g10 - 143.21) < 0.2 },
       { id: 'G-11', label: 'GNSS L1 (50 TECU) & 噪声放大', got: `${g11.f1.codeDelayM.toFixed(3)} m · ${g11.combo.noiseAmp.toFixed(3)}×`, ref: '8.120 m · 2.978×', ok: Math.abs(g11.f1.codeDelayM - 8.12) < 0.005 },
       { id: 'G-12', label: '映射 M(30°) & L1 菲涅耳尺度', got: `${g12m.toFixed(3)}× · ${g12f.toFixed(0)} m`, ref: '1.751× · 258 m', ok: Math.abs(g12m - 1.751) < 0.005 },
     ];

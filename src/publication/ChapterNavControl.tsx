@@ -25,6 +25,7 @@ import {
   classifySectionPedagogyTier,
 } from '../utils/learningDepth.ts';
 import { usePublication } from './PublicationContext.tsx';
+import { prefetchChapter } from '../utils/chapterPrefetch.ts';
 
 interface ChapterNavControlProps {
   currentChapter: ActiveChapter;
@@ -112,6 +113,8 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
           type="button"
           className="pub-ch-step-btn"
           disabled={!prev}
+          onPointerEnter={() => prev && prefetchChapter(prev.id)}
+          onFocus={() => prev && prefetchChapter(prev.id)}
           onClick={() => prev && onSelectChapter(prev.id)}
           title={prev ? `上一章：第 ${prev.id} 章 ${prev.title}` : '已是第 1 章'}
           aria-label="上一章"
@@ -136,6 +139,8 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
           type="button"
           className="pub-ch-step-btn"
           disabled={!next}
+          onPointerEnter={() => next && prefetchChapter(next.id)}
+          onFocus={() => next && prefetchChapter(next.id)}
           onClick={() => next && onSelectChapter(next.id)}
           title={next ? `下一章：第 ${next.id} 章 ${next.title}` : '已是第 12 章'}
           aria-label="下一章"
@@ -227,6 +232,8 @@ export function ChapterNavControl({ currentChapter }: ChapterNavControlProps) {
                         type="button"
                         role="menuitem"
                         className={`pub-ch-pop-item ${isCur ? 'on' : ''}`}
+                        onPointerEnter={() => prefetchChapter(ch.id)}
+                        onFocus={() => prefetchChapter(ch.id)}
                         onClick={() => {
                           setOpen(false);
                           onSelectChapter(ch.id);

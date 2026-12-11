@@ -115,20 +115,28 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Scroll spy for left section rail
+  // Scroll spy for left section rail (rAF-throttled to avoid forced reflow per scroll pixel)
   useEffect(() => {
     const ids = CH02_SECTIONS.map((s) => s.id);
-    const onScroll = () => {
+    let rafId = 0;
+    const measure = () => {
+      rafId = 0;
       const y = window.scrollY + 140;
       let cur = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && el.offsetTop <= y) cur = id;
       }
-      setActiveSec(cur);
+      setActiveSec((prev) => (prev === cur ? prev : cur));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(measure);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const jumpTo = useCallback((id: string) => {
@@ -255,7 +263,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
       { id: 'G-02', name: 'P_rad (I=1A, ℓ=0.02λ)', value: `${p02.pRadW.toFixed(6)} W`, target: '0.157804 W', ok: Math.abs(p02.pRadW - 0.157804) < 1e-5 },
       { id: 'G-03', name: 'E_θ 括号在 kr=√2 谷值', value: `${tSqrt2.sumOverFar.toFixed(4)}`, target: '0.8660 (√3/2)', ok: Math.abs(tSqrt2.sumOverFar - 0.866025) < 1e-4 },
       { id: 'G-04', name: '波阻抗 Z_w (电0.1 / 磁1)', value: `${zwE01.magOhm.toFixed(1)} / ${zwM1.magOhm.toFixed(2)} Ω`, target: '3730.0 / 532.78 Ω', ok: Math.abs(zwE01.magOhm - 3730.0) < 0.5 && Math.abs(zwM1.magOhm - 532.78) < 0.1 },
-      { id: 'G-05', name: '300m 望远镜 @1.42GHz 远场', value: `${(fastZ.r2M / 1e3).toFixed(1)} km`, target: '852.6 km', ok: Math.abs(fastZ.r2M / 1e3 - 852.6) < 1.0 },
+      { id: 'G-05', name: '300 m 望远镜 @ 1.42 GHz 远场', value: `${(fastZ.r2M / 1e3).toFixed(1)} km`, target: '852.6 km', ok: Math.abs(fastZ.r2M / 1e3 - 852.6) < 1.0 },
       { id: 'G-06', name: '单匝小环 R_r (a=0.05λ)', value: `${loop1.rrOhm.toFixed(3)} Ω`, target: '1.921 Ω', ok: Math.abs(loop1.rrOhm - 1.9212) < 0.005 },
       { id: 'G-07', name: '3 匝小环 R_r (×N²)', value: `${loop3.rrOhm.toFixed(2)} Ω`, target: '17.29 Ω', ok: Math.abs(loop3.rrOhm - 17.291) < 0.02 },
       { id: 'G-08', name: '回流占比 (0.05λ) & G3 门限', value: `${(env005.inwardFraction * 100).toFixed(1)}% / ${g3Th.toFixed(3)}λ`, target: '49.0% / 0.305λ', ok: Math.abs(env005.inwardFraction * 100 - 49.0) < 0.3 && Math.abs(g3Th - 0.3052) < 0.003 },
@@ -475,7 +483,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D1}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S1PhaseClocks
@@ -582,7 +590,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
                 <DerivationTheater
                   spec={CH02_DERIVATIONS.D2}
                   renderStepEval={renderD2StepEval}
-                  onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, false)}
+                  onSyncSandbox={dispatchPreset}
                   onStepActive={(step) => {
                     if (step.curlRow) setCurlRow(step.curlRow);
                   }}
@@ -648,7 +656,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D3}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S4ThreeTermsImpedance
@@ -663,7 +671,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D4}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S5FieldZones externalPreset={s5Preset} />
@@ -717,7 +725,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D5}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S6DualityFlipper externalPreset={s6Preset} />
@@ -759,7 +767,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D6}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S3PoyntingFlow
@@ -800,7 +808,7 @@ export function Chapter02({ theme, onToggleTheme, onSelectChapter }: Chapter02Pr
 
             <DerivationTheater
               spec={CH02_DERIVATIONS.D7}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <S7FarFieldError externalPreset={s7Preset} />

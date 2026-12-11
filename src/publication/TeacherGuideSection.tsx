@@ -179,7 +179,7 @@ export function TeacherGuideSection({
                       <th>学时</th>
                       <th>核心章节与节次</th>
                       <th>推荐课堂大屏交互演示</th>
-                      <th>课后实验与作业闭环</th>
+                      <th>课后实验与作业安排</th>
                     </tr>
                   </thead>
                   <tbody>

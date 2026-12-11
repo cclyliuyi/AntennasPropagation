@@ -622,8 +622,8 @@ export const AntennaSceneSvg: React.FC<AntennaSceneSvgProps> = ({ sceneId, class
           </text>
           {/* Physical PCB Box */}
           <rect x="30" y="64" width="260" height="172" rx="6" fill="var(--c-paper, #fff)" stroke="var(--c-rule, rgba(0,0,0,0.16))" />
-          <text x="160" y="84" textAnchor="middle" fill="var(--c-ink2, #57534e)" fontSize="10" fontFamily="monospace">
-            物理 PCB（稀疏 3 TX · 间距 2λ + 密排 4 RX · 间距 0.5λ）
+          <text x="160" y="84" textAnchor="middle" fill="var(--c-ink2, #57534e)" fontSize="9.5" fontFamily="monospace">
+            物理 PCB：左 3 TX（宽发 2d）+ 右 4 RX（窄收 0.5λ）
           </text>
           {/* 3 Sparse TX series columns */}
           {[56, 98, 140].map((cx, i) => (
@@ -650,7 +650,7 @@ export const AntennaSceneSvg: React.FC<AntennaSceneSvgProps> = ({ sceneId, class
           ))}
           {/* Isolation wall */}
           <line x1="168" y1="96" x2="168" y2="218" stroke="var(--c-ink2, #78716c)" strokeWidth="1.6" strokeDasharray="3 3" />
-          {/* 4 Dense RX series columns */}
+          {/* 4 Dense RX series columns (cool cyan-blue = narrow RX beam) */}
           {[192, 214, 236, 258].map((cx, i) => (
             <g key={`rx-${cx}`}>
               {[104, 122, 140, 158, 176].map((cy, j) => {
@@ -663,12 +663,12 @@ export const AntennaSceneSvg: React.FC<AntennaSceneSvgProps> = ({ sceneId, class
                     width={w}
                     height="12"
                     rx="1"
-                    fill="var(--c-phase, #0f766e)"
+                    fill="#0284c7"
                   />
                 );
               })}
-              <line x1={cx} y1="104" x2={cx} y2="196" stroke="var(--c-phase, #0f766e)" strokeWidth="1.5" />
-              <text x={cx} y="212" textAnchor="middle" fill="var(--c-phase, #0f766e)" fontSize="9" fontWeight="700" fontFamily="monospace">
+              <line x1={cx} y1="104" x2={cx} y2="196" stroke="#0284c7" strokeWidth="1.5" />
+              <text x={cx} y="212" textAnchor="middle" fill="#0284c7" fontSize="9" fontWeight="700" fontFamily="monospace">
                 RX{i + 1}
               </text>
             </g>
@@ -712,15 +712,17 @@ export const AntennaSceneSvg: React.FC<AntennaSceneSvgProps> = ({ sceneId, class
           {/* Highway lanes */}
           <rect x="354" y="72" width="252" height="332" rx="8" fill="#334155" fillOpacity="0.09" />
           <line x1="480" y1="78" x2="480" y2="396" stroke="var(--c-ink2, #57534e)" strokeWidth="1.4" strokeDasharray="10 8" opacity="0.45" />
-          {/* Long-range narrow & Mid-range wide MIMO beams */}
-          <path d="M 480 286 L 442 102 L 518 102 Z" fill="var(--c-beam, #c2410c)" fillOpacity="0.22" stroke="var(--c-beam, #c2410c)" strokeWidth="1.6" />
-          <path d="M 480 286 L 378 176 L 582 176 Z" fill="var(--c-phase, #0f766e)" fillOpacity="0.13" stroke="var(--c-phase, #0f766e)" strokeWidth="1.3" strokeDasharray="4 3" />
+          {/* Wide TX illumination fan (warm orange) + Narrow RX high-angular-resolution beam (cool cyan-blue) */}
+          <path d="M 480 286 L 368 164 L 592 164 Z" fill="#ea580c" fillOpacity="0.16" stroke="#ea580c" strokeWidth="1.4" strokeDasharray="4 3" />
+          <path d="M 480 286 L 452 96 L 508 96 Z" fill="#0284c7" fillOpacity="0.26" stroke="#0284c7" strokeWidth="1.8" />
+          <text x="556" y="196" textAnchor="middle" fill="#c2410c" fontSize="9.5" fontWeight="700">TX 宽发（广角照明）</text>
+          <text x="546" y="116" textAnchor="middle" fill="#0369a1" fontSize="9.5" fontWeight="700">RX 窄收（高角分辨）</text>
           {/* Target Car Ahead */}
           <rect x="458" y="102" width="44" height="64" rx="10" fill="var(--c-paper, #fff)" stroke="var(--c-ink, #1c1917)" strokeWidth="1.8" />
           <text x="480" y="138" textAnchor="middle" fill="var(--c-ink2, #57534e)" fontSize="10">前车 (200 m)</text>
           {/* Adjacent lane cut-in vehicle */}
-          <rect x="380" y="186" width="38" height="56" rx="8" fill="var(--c-paper, #fff)" stroke="var(--c-phase, #0f766e)" strokeWidth="1.5" />
-          <text x="399" y="218" textAnchor="middle" fill="var(--c-phase, #0f766e)" fontSize="9">加塞车</text>
+          <rect x="380" y="186" width="38" height="56" rx="8" fill="var(--c-paper, #fff)" stroke="#ea580c" strokeWidth="1.5" />
+          <text x="399" y="218" textAnchor="middle" fill="#c2410c" fontSize="9">加塞车</text>
           {/* Ego Car with Front Bumper 77GHz Radar PCB */}
           <rect x="452" y="294" width="56" height="86" rx="12" fill="var(--c-paper, #fff)" stroke="var(--c-ink, #1c1917)" strokeWidth="2" />
           <rect x="462" y="286" width="36" height="9" rx="2" fill="#d97706" />

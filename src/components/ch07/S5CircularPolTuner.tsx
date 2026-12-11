@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import {
   CpFeedScheme,
@@ -8,6 +8,7 @@ import {
   cpGeometryFromSplit,
   cpSweep,
 } from '../../kernel/index.ts';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { KernelPeek } from '../KernelPeek.tsx';
 import { MathProse } from '../RichText.tsx';
 
@@ -40,11 +41,14 @@ export function S5CircularPolTuner({
   onGateG3Pass,
   g3Passed = false,
 }: S5CircularPolTunerProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
+  const reducedMotion = usePrefersReducedMotion();
   const [playing, setPlaying] = useState(true);
   const [wt, setWt] = useState(0);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !isVisible || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -55,7 +59,7 @@ export function S5CircularPolTuner({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, isVisible, reducedMotion]);
 
   const splitFrac = state.splitPct / 100;
   const geom = cpGeometryFromSplit(splitFrac, state.Q);
@@ -152,7 +156,7 @@ export function S5CircularPolTuner({
 
   return (
     <MathProse>
-    <div className="sb wide" id="sb-S5">
+    <div ref={rootRef} className="sb wide" id="sb-S5">
       <div className="sb-head">
         <span className="sb-id">S5</span>
         <span className="sb-title">圆极化调谐器（简并模微扰 vs 双馈电桥）</span>

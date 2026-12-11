@@ -556,7 +556,7 @@ export const CH09_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's5',
         depth: 'core',
-        tex: 'A\\approx\\frac{2+0.3p}{2+p+0.6p^{2}}-\\sqrt{\\frac{p}{2}}\\,e^{-0.6p}\\sin b',
+        tex: '\\T{A}{A}\\approx\\frac{2+0.3\\T{p}{p}}{2+\\T{p}{p}+0.6\\T{p}{p}^{2}}-\\sqrt{\\frac{\\T{p}{p}}{2}}\\,e^{-0.6\\T{p}{p}}\\sin b',
         narration: '诺顿给出的经验拟合式。p 小于 1 时 A 接近 1，地波几乎无额外损耗；p 很大时 A≈1/(2p)。',
         approx: {
           id: 'A8',

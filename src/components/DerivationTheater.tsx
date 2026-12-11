@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Play, CheckCircle2, Calculator, PenLine } from 'lucide-react';
 import { DerivationSpec, DerivationStep } from '../data/ch01Data.ts';
 import type { ActiveChapter } from '../data/bookCatalog.ts';
@@ -18,7 +18,7 @@ import { MathProse } from './RichText.tsx';
 
 interface DerivationTheaterProps {
   spec: DerivationSpec;
-  onSyncSandbox?: (sandboxId: string, preset: Record<string, unknown>) => void;
+  onSyncSandbox?: (sandboxId: string, preset: Record<string, unknown>, shouldScroll?: boolean) => void;
   onCheckpointPass?: (id: string) => void;
   renderStepEval?: (step: DerivationStep) => ReactNode;
   onStepActive?: (step: DerivationStep, idx: number) => void;
@@ -46,6 +46,7 @@ export const DerivationTheater = memo(function DerivationTheater({
   const [solvedClozeKeys, setSolvedClozeKeys] = useState<string[]>(() => loadSolvedClozeIds());
   const [clozePicks, setClozePicks] = useState<Record<string, 'A' | 'B' | 'C'>>({});
   const [clozeRevealed, setClozeRevealed] = useState<Record<string, boolean>>({});
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setShowDetail(LEARNING_DEPTH_METAS[depthMode].defaultShowDerivationDetail);
@@ -85,9 +86,19 @@ export const DerivationTheater = memo(function DerivationTheater({
     if (step) {
       onStepActive?.(step, clamped);
       if (step.sandboxPreset && onSyncSandbox) {
-        onSyncSandbox(spec.sandbox, step.sandboxPreset);
+        // Silently sync linked sandbox state without yanking scroll away from the derivation
+        onSyncSandbox(spec.sandbox, step.sandboxPreset, false);
       }
     }
+    // Keep the newly active step comfortably visible only if it fell outside the viewport
+    requestAnimationFrame(() => {
+      const curEl = rootRef.current?.querySelector<HTMLElement>('.st.cur');
+      if (!curEl) return;
+      const rect = curEl.getBoundingClientRect();
+      if (rect.top < 64 || rect.bottom > window.innerHeight - 32) {
+        curEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
   };
 
   const handleMcq = (stepId: string, optText: string, correctAns: string) => {
@@ -119,6 +130,7 @@ export const DerivationTheater = memo(function DerivationTheater({
   return (
     <MathProse>
     <div
+      ref={rootRef}
       className={`th${showAll ? ' all' : ''}${atEnd ? ' end' : ''}`}
       id={`deriv-${spec.id}`}
       tabIndex={0}
@@ -269,7 +281,12 @@ export const DerivationTheater = memo(function DerivationTheater({
                 ) : (
                   <>
                     <div className="tex">
-                      <Formula tex={step.tex} display annotateSymbols />
+                      <Formula
+                        tex={step.tex}
+                        display
+                        annotateSymbols
+                        eqNum={`${spec.section}-${spec.steps.indexOf(step) + 1}`}
+                      />
                     </div>
                     {cloze && isClozeSolved && (
                       <p className="dt-cloze-solved" role="status">
@@ -287,7 +304,7 @@ export const DerivationTheater = memo(function DerivationTheater({
                         className="ibtn sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onSyncSandbox(spec.sandbox, step.sandboxPreset!);
+                          onSyncSandbox(spec.sandbox, step.sandboxPreset!, true);
                         }}
                       >
                         <Play size={12} />
@@ -465,21 +482,26 @@ export const DerivationTheater = memo(function DerivationTheater({
           上一步
         </button>
         <div className="dots" aria-label="推导步骤进度">
-          {visibleSteps.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              title={`第 ${i + 1} 步`}
-              className={`${s.depth === 'detail' ? 'd ' : ''}${i < safeIdx ? 'done ' : ''}${i === safeIdx ? 'on' : ''}`}
-              onClick={() => {
-                setShowAll(false);
-                go(i);
-              }}
-            />
-          ))}
+          {visibleSteps.map((s, i) => {
+            const isLast = i === visibleSteps.length - 1;
+            const isDone = showAll ? !isLast : i < safeIdx;
+            const isOn = showAll ? isLast : i === safeIdx;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                title={`第 ${i + 1} 步`}
+                className={`${s.depth === 'detail' ? 'd ' : ''}${isDone ? 'done ' : ''}${isOn ? 'on' : ''}`}
+                onClick={() => {
+                  setShowAll(false);
+                  go(i);
+                }}
+              />
+            );
+          })}
         </div>
         <span className="num">
-          {safeIdx + 1} / {visibleSteps.length}
+          {showAll ? visibleSteps.length : safeIdx + 1} / {visibleSteps.length}
         </span>
         <button
           type="button"
@@ -487,7 +509,7 @@ export const DerivationTheater = memo(function DerivationTheater({
           disabled={showAll || atEnd}
           onClick={() => go(safeIdx + 1)}
         >
-          {atEnd ? (
+          {showAll || atEnd ? (
             <>
               <CheckCircle2 size={14} /> 已看完
             </>

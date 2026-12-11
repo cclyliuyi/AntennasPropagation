@@ -558,22 +558,22 @@ export const CHAPTER_METHODOLOGIES: Record<ActiveChapter, ChapterMethodologySpec
 
   7: {
     chapter: 7,
-    chapterTitle: '微带与平面天线',
+    chapterTitle: '缝隙天线和微带天线',
     methodIds: ['T2', 'T6', 'T7'],
-    guidingQuestion: '微波传输线降维建模和线性代数“简并特征值微扰”，如何让一块薄薄的铜箔贴片辐射出高质量圆极化波？',
+    guidingQuestion: '巴比涅电磁对偶、微波传输线降维与“简并特征值微扰”，如何从显性波导缝隙一步步贯通到平面微带圆极化天线？',
     thesis:
-      '第 7 章展示工程师如何用《微波技术》的传输线/腔模降维代替繁复三维求解，并把《线性代数/量子力学》的简并模微扰直接做成圆极化微带天线。',
+      '第 7 章展示工程师如何以《电磁场》巴比涅磁流对偶与《微波技术》传输线/腔模降维打通波导缝隙与微带双缝，并把《线性代数/量子力学》的简并模微扰直接做成圆极化微带天线。',
     mappings: [
       {
         id: 'm7-microwave',
         courseId: 'em-microwave',
-        courseName: '微波技术（传输线与谐振腔）',
-        sourceConcept: '开路微带谐振线段与高 $Q$ 谐振腔边界模型',
+        courseName: '微波技术（波导、传输线与谐振腔）',
+        sourceConcept: '巴比涅缝隙对偶、波导壁电流与开路微带谐振线段',
         sourceFormula: 'L_{\\mathrm{eff}} = L + 2\\Delta L \\approx \\frac{\\lambda_0}{2\\sqrt{\\varepsilon_{\\mathrm{eff}}}}',
-        sharedSkeleton: '用一维等效电路参数（$\\varepsilon_{\\mathrm{eff}}, \\Delta L, G_{\\mathrm{r}}$）吸收三维边缘场复杂性，实现快速闭式初设计',
-        chapterCaseTitle: '微带贴片传输线模型、双辐射缝与 50 Ω 嵌入式馈电',
+        sharedSkeleton: '用一维等效电路参数（$g_n, \\varepsilon_{\\mathrm{eff}}, \\Delta L, G_{\\mathrm{r}}$）吸收三维开缝与边缘场复杂性，实现快速闭式初设计',
+        chapterCaseTitle: '波导偏置纵缝阵、微带贴片双辐射缝与 50 Ω 嵌入式馈电',
         chapterCaseDetail:
-          '将矩形贴片等效为两端带边缘延伸 $\\Delta L$ 的半波开路传输线，辐射集中在两道同相磁流缝（§7.1–7.2），并沿余弦平方阻抗曲线精准定位 $50\\ \\Omega$ 馈点（§7.3）。',
+          '先由巴比涅对偶与波导壁电流导出交替偏置纵缝阵（§7.1），再将矩形贴片等效为两道同相磁流缝与薄腔模（§7.2–7.3），并沿余弦平方阻抗曲线精准定位 $50\\ \\Omega$ 馈点（§7.4）。',
         chapterSection: '7.1',
         methodId: 'T2',
       },
@@ -586,8 +586,8 @@ export const CHAPTER_METHODOLOGIES: Record<ActiveChapter, ChapterMethodologySpec
         sharedSkeleton: '正方形对称结构拥有同频正交双本征模；施加微弱几何破缺使双模频率微裂，恰在中频处形成等幅 $90^\\circ$ 相位差',
         chapterCaseTitle: '单馈切角圆极化微带贴片天线',
         chapterCaseDetail:
-          '在方形贴片对角切去微小三角形面积 $\\Delta S$，令简并正交模分裂为超前 $+45^\\circ$ 与滞后 $-45^\\circ$ 的双谐振，无需外部移相功分网络即可辐射圆极化（§7.4）。',
-        chapterSection: '7.4',
+          '在方形贴片对角切去微小三角形面积 $\\Delta S$，令简并正交模分裂为超前 $+45^\\circ$ 与滞后 $-45^\\circ$ 的双谐振，无需外部移相功分网络即可辐射圆极化（§7.5）。',
+        chapterSection: '7.5',
         methodId: 'T7',
       },
     ],
@@ -596,9 +596,9 @@ export const CHAPTER_METHODOLOGIES: Record<ActiveChapter, ChapterMethodologySpec
       sourcePrototype:
         '在《线性代数》与《微波谐振腔》中，对称矩阵或对称腔体存在重根（简并本征模）；只要施加一个小对称破缺微扰，重根便分裂为一对正交的分裂本征模。',
       migrationIntoChapter:
-        '第 7 章把这一纯数学性质变成了极简硬件艺术：单点馈电的方形贴片只需切掉一对小角，便让两个正交线极化模式在中频点产生恰好 $90^\\circ$ 相差，直接得到紧凑低成本的北斗/GPS 圆极化接收天线（§7.4）。',
+        '第 7 章把这一纯数学性质变成了极简硬件艺术：单点馈电的方形贴片只需切掉一对小角，便让两个正交线极化模式在中频点产生恰好 $90^\\circ$ 相差，直接得到紧凑低成本的北斗/GPS 圆极化接收天线（§7.5）。',
       breakPoint:
-        '类比在“宽带与厚基片表面波”处断开：简并微扰依赖高 $Q$ 陡峭相频斜率凑出 $90^\\circ$ 相差，因此 3 dB 轴比带宽极窄（常不足 1%）；且若试图通过加厚高 $\\varepsilon_{\\mathrm{r}}$ 基片展宽带宽，会激发介质表面波模态，导致辐射效率暴跌并破坏简单腔模假设（§7.5）。',
+        '类比在“宽带与厚基片表面波”处断开：简并微扰依赖高 $Q$ 陡峭相频斜率凑出 $90^\\circ$ 相差，因此 3 dB 轴比带宽极窄（常不足 1%）；且若试图通过加厚高 $\\varepsilon_{\\mathrm{r}}$ 基片展宽带宽，会激发介质表面波模态，导致辐射效率暴跌并破坏简单腔模假设（§7.4–7.5）。',
       frontierTransfer:
         '简并模微扰与等效电路降维思维广泛用于双模介质滤波器、声表面波（SAW/BAW）射频滤波器、硅光子微环谐振器偏振调控以及毫米波片上封装天线（AiP）设计。',
     },
@@ -614,7 +614,7 @@ export const CHAPTER_METHODOLOGIES: Record<ActiveChapter, ChapterMethodologySpec
       ],
       correctIndex: 1,
       explanation:
-        '这是典型的 T6 工程折衷（§7.5）：高 $\\varepsilon_{\\mathrm{r}}$ 虽按 $1/\\sqrt{\\varepsilon_{\\mathrm{eff}}}$ 缩小了贴片尺寸，却提高了腔体储能 $Q$ 压缩带宽，并降低表面波激励阈值，使能量滞留基板内传播而非辐射向自由空间。',
+        '这是典型的 T6 工程折衷（§7.4–7.5）：高 $\\varepsilon_{\\mathrm{r}}$ 虽按 $1/\\sqrt{\\varepsilon_{\\mathrm{eff}}}$ 缩小了贴片尺寸，却提高了腔体储能 $Q$ 压缩带宽，并降低表面波激励阈值，使能量滞留基板内传播而非辐射向自由空间。',
     },
     relatedChapters: [4, 5, 8],
   },
@@ -625,7 +625,7 @@ export const CHAPTER_METHODOLOGIES: Record<ActiveChapter, ChapterMethodologySpec
     methodIds: ['T7', 'T6', 'T8'],
     guidingQuestion: '线性代数 SVD、凸优化、自适应控制与仪器计量校准，如何共同铸就现代 MIMO 与智能天线工程？',
     thesis:
-      '第 8 章是跨课程融合的工程高地：用《线性代数》《信息论》《自动控制》打通 MIMO 与自适应阵列算法，再用《数值计算》《测试计量》闭环仿真与暗室实测。',
+      '第 8 章是跨课程融合的工程高地：用《线性代数》《信息论》《自动控制》打通 MIMO 与自适应阵列算法，再用《数值计算》《测试计量》贯通全波仿真与暗室实测验证。',
     mappings: [
       {
         id: 'm8-linalg-info',

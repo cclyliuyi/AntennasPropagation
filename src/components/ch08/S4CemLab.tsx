@@ -10,6 +10,7 @@ import {
   recommendCemMethod,
 } from '../../kernel/mimo/index.ts';
 import { ReconcileCard } from './ReconcileCard.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 export interface S4Preset {
@@ -111,10 +112,14 @@ export function S4CemLab({ preset, onGateG3Pass }: S4CemLabProps) {
     setSimTick((t) => t + 1);
   }, [nLambda, courant, sourceType, resetCounter]);
 
-  // Real-time FDTD stepping & canvas drawing loop (HiDPI DPR-scaled, dt-paced for 60Hz/120Hz/144Hz parity)
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Real-time FDTD stepping & canvas drawing loop (HiDPI DPR-scaled, pauses offscreen)
   useEffect(() => {
     if (tab !== 'fdtd') return;
     let rafId = 0;
+    const shouldAnimate = playing && isVisible && !reducedMotion;
 
     const drawCanvas = (sim: Yee1D) => {
       const canvas = canvasRef.current;
@@ -268,12 +273,14 @@ export function S4CemLab({ preset, onGateG3Pass }: S4CemLabProps) {
           drawCanvas(sim);
         }
       }
-      rafId = requestAnimationFrame(loop);
+      if (shouldAnimate) {
+        rafId = requestAnimationFrame(loop);
+      }
     };
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [tab, playing, nLambda, courant, sourceType]);
+  }, [tab, playing, nLambda, courant, sourceType, isVisible, reducedMotion]);
 
   // Exact dispersion formula + independent measured phase velocity from real Yee1D (Iron Rule #1 P7)
   const dispersionFormula = useMemo(

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { analyzeCoupledDipoles, evalEmbeddedPattern } from '../../kernel/mimo/index.ts';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface StationInfo {
@@ -102,8 +103,12 @@ export function S0AntennaLife({ onJumpSection }: S0AntennaLifeProps) {
     return { pts, coupled };
   }, []);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
-    if (!playing) {
+    if (!playing || !isVisible || reducedMotion) {
       lastTsRef.current = null;
       return;
     }
@@ -119,7 +124,7 @@ export function S0AntennaLife({ onJumpSection }: S0AntennaLifeProps) {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [playing]);
+  }, [playing, isVisible, reducedMotion]);
 
   const currentStation = STATIONS[activeStation];
 
@@ -149,7 +154,7 @@ export function S0AntennaLife({ onJumpSection }: S0AntennaLifeProps) {
 
   return (
     <MathProse>
-    <div className="sb" style={{ marginTop: 20 }}>
+    <div ref={rootRef} className="sb" style={{ marginTop: 20 }}>
       <div className="sb-h">
         <div className="sb-h-l">
           <span className="sb-tag">S0</span>

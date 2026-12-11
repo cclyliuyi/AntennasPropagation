@@ -306,7 +306,7 @@ export const CH02_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
         id: 's6',
         depth: 'core',
         tex: '\\T{amp}{Z_w}\\equiv\\frac{E_\\theta}{H_\\varphi}=\\eta\\,\\frac{1+\\dfrac{1}{jkr}-\\dfrac{1}{(kr)^{2}}}{1+\\dfrac{1}{jkr}}',
-        narration: '把 E 与 H 的比值叫作波阻抗。它不是常数——随距离从近场值滑向 377 Ω。',
+        narration: '把 E 与 H 的比值叫作波阻抗。它不是常数——随距离从近场值滑向自由空间本征波阻抗 η₀ = 376.73 Ω（≈ 377 Ω）。',
         sandboxActionLabel: '同步 S4：对比电/磁双源波阻抗谱',
         sandboxPreset: { sourceMode: 'both', kr: 1.0 },
       },
@@ -1034,7 +1034,7 @@ export const CH02_MICRO_CHECKS: MicroCheckSpec[] = [
     answer: 'B',
     misconceptionId: 'M8',
     feedback: {
-      A: '警惕 M8 误解！377 Ω 只在远场成立。',
+      A: '注意常见误区：自由空间波阻抗 376.73 Ω（≈ 377 Ω）只在远场成立，近场由电/磁源性质主导。',
       B: '正确！电振子近场电场极强、磁场相对较弱，|Z_w| ≈ η/(kr) ≈ 3730 Ω，相角 −89.94°（容性）。',
       C: '约 38 Ω 感性低阻是磁基本振子（小环）在 kr = 0.1 处的波阻抗。',
       D: '电振子近场电场很强，阻抗远大于 η₀ 而非 0。',

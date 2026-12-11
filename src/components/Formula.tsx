@@ -20,6 +20,10 @@ interface FormulaProps {
    * Show subtle one-click LaTeX copy button on display formulas (default true for display mode).
    */
   copyable?: boolean;
+  /**
+   * Optional textbook equation number rendered right-aligned (e.g. "2.3-4" -> "(2.3-4)").
+   */
+  eqNum?: string;
 }
 
 const formulaHtmlCache = new Map<string, string>();
@@ -77,6 +81,7 @@ export const Formula = memo(function Formula({
   className,
   annotateSymbols = false,
   copyable,
+  eqNum,
 }: FormulaProps) {
   const [copied, setCopied] = useState(false);
 
@@ -100,22 +105,33 @@ export const Formula = memo(function Formula({
   );
 
   if (display) {
-    if (!showCopy) {
+    if (!showCopy && !eqNum) {
       return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
     }
     return (
-      <div className={`formula-copy-wrap${className ? ` ${className}` : ''}`}>
+      <div className={`formula-copy-wrap${eqNum ? ' has-eq-num' : ''}${className ? ` ${className}` : ''}`}>
         <div className="formula-copy-body" dangerouslySetInnerHTML={{ __html: html }} />
-        <button
-          type="button"
-          className={`formula-copy-btn${copied ? ' is-copied' : ''}`}
-          onClick={handleCopyLatex}
-          aria-label="复制公式 LaTeX 源码"
-          title="复制标准 LaTeX 公式（已去除色彩宏，可直接用于论文或笔记）"
-        >
-          {copied ? <Check size={11} /> : <Copy size={11} />}
-          <span>{copied ? '已复制' : 'LaTeX'}</span>
-        </button>
+        {eqNum && (
+          <span
+            className="formula-eq-num num"
+            aria-label={`式 ${eqNum}`}
+            title={`教材公式编号：式 (${eqNum})`}
+          >
+            ({eqNum})
+          </span>
+        )}
+        {showCopy && (
+          <button
+            type="button"
+            className={`formula-copy-btn${copied ? ' is-copied' : ''}`}
+            onClick={handleCopyLatex}
+            aria-label={eqNum ? `复制式 (${eqNum}) 的 LaTeX 源码` : '复制公式 LaTeX 源码'}
+            title="复制标准 LaTeX 公式（已去除色彩宏，可直接用于论文或笔记）"
+          >
+            {copied ? <Check size={11} /> : <Copy size={11} />}
+            <span>{copied ? '已复制' : 'LaTeX'}</span>
+          </button>
+        )}
       </div>
     );
   }

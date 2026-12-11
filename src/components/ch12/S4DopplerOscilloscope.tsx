@@ -16,6 +16,7 @@ import {
   spatialCorrDistanceM,
   welchDopplerSpectrum,
 } from '../../kernel/channel/doppler';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S4DopplerOscilloscopeProps {
@@ -57,9 +58,13 @@ export function S4DopplerOscilloscope({ onDopplerChange }: S4DopplerOscilloscope
     onDopplerChange?.(fmHz, vKmh, freqGhz);
   }, [fmHz, vKmh, freqGhz, onDopplerChange]);
 
-  // Animation loop for oscilloscope scrolling
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Animation loop for oscilloscope scrolling (pauses offscreen or under prefers-reduced-motion)
   useEffect(() => {
-    if (!playing) {
+    if (!playing || !isVisible || reducedMotion) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastTsRef.current = null;
       return;
@@ -75,7 +80,7 @@ export function S4DopplerOscilloscope({ onDopplerChange }: S4DopplerOscilloscope
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [playing]);
+  }, [playing, isVisible, reducedMotion]);
 
   // Choose an informative observation window covering ~40 cycles of 1/fm (at least 50 ms, at most 10 s)
   const sim = useMemo(() => {
@@ -226,7 +231,7 @@ export function S4DopplerOscilloscope({ onDopplerChange }: S4DopplerOscilloscope
 
   return (
     <MathProse>
-    <div className="sandbox-card" id="sandbox-S4">
+    <div ref={rootRef} className="sandbox-card" id="sandbox-S4">
       <div className="sandbox-head">
         <div>
           <span className="sandbox-kicker">交互仿真实验 S4 · 多普勒与时变衰落示波器</span>

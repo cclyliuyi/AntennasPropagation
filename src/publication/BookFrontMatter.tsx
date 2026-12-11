@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
+import { prefetchChapter } from '../utils/chapterPrefetch.ts';
 import {
   ArrowRight,
   Bookmark,
@@ -31,12 +32,6 @@ import {
 import { Formula } from '../components/Formula.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { BookCoverPlate } from './BookCoverPlate.tsx';
-import { BookMethodologyAtlas } from './BookMethodologyAtlas.tsx';
-import { BookAntennaAtlas } from './BookAntennaAtlas.tsx';
-import { AcademicAppendices } from './AcademicAppendices.tsx';
-import { TeacherGuideSection } from './TeacherGuideSection.tsx';
-import { LearningDiagnosticsPanel } from './LearningDiagnosticsPanel.tsx';
-import { InversionAssessmentPanel } from '../components/InversionAssessmentPanel.tsx';
 import { PWAInstallButton } from '../components/PWAInstallButton.tsx';
 import {
   STUDY_TRACK_METAS,
@@ -58,11 +53,62 @@ import {
   isSectionEmphasizedForDepth,
   type LearningDepthMode,
 } from '../utils/learningDepth.ts';
-import { TaskPathExplorer } from './TaskPathExplorer.tsx';
-import { BenchmarksAndMisconceptionsPanel } from './BenchmarksAndMisconceptionsPanel.tsx';
-import { CognitivePracticeWorkbench } from './CognitivePracticeWorkbench.tsx';
-import { GraduateInnovationHub } from './GraduateInnovationHub.tsx';
 import { usePublication } from './PublicationContext.tsx';
+
+const BookMethodologyAtlas = lazy(() =>
+  import('./BookMethodologyAtlas.tsx').then((m) => ({ default: m.BookMethodologyAtlas })),
+);
+const BookAntennaAtlas = lazy(() =>
+  import('./BookAntennaAtlas.tsx').then((m) => ({ default: m.BookAntennaAtlas })),
+);
+const AcademicAppendices = lazy(() =>
+  import('./AcademicAppendices.tsx').then((m) => ({ default: m.AcademicAppendices })),
+);
+const TeacherGuideSection = lazy(() =>
+  import('./TeacherGuideSection.tsx').then((m) => ({ default: m.TeacherGuideSection })),
+);
+const LearningDiagnosticsPanel = lazy(() =>
+  import('./LearningDiagnosticsPanel.tsx').then((m) => ({ default: m.LearningDiagnosticsPanel })),
+);
+const InversionAssessmentPanel = lazy(() =>
+  import('../components/InversionAssessmentPanel.tsx').then((m) => ({
+    default: m.InversionAssessmentPanel,
+  })),
+);
+const TaskPathExplorer = lazy(() =>
+  import('./TaskPathExplorer.tsx').then((m) => ({ default: m.TaskPathExplorer })),
+);
+const BenchmarksAndMisconceptionsPanel = lazy(() =>
+  import('./BenchmarksAndMisconceptionsPanel.tsx').then((m) => ({
+    default: m.BenchmarksAndMisconceptionsPanel,
+  })),
+);
+const CognitivePracticeWorkbench = lazy(() =>
+  import('./CognitivePracticeWorkbench.tsx').then((m) => ({
+    default: m.CognitivePracticeWorkbench,
+  })),
+);
+const GraduateInnovationHub = lazy(() =>
+  import('./GraduateInnovationHub.tsx').then((m) => ({ default: m.GraduateInnovationHub })),
+);
+
+function SectionChunkFallback({ id, label }: { id?: string; label: string }) {
+  return (
+    <section
+      id={id}
+      className="pub-section pub-ruled-section"
+      style={{
+        padding: '32px 16px',
+        textAlign: 'center',
+        fontFamily: 'var(--f-mono)',
+        fontSize: 12,
+        color: 'var(--c-ink3)',
+      }}
+    >
+      正在载入{label}…
+    </section>
+  );
+}
 
 interface BookFrontMatterProps {
   theme: 'light' | 'dark';
@@ -77,7 +123,11 @@ interface BookFrontMatterProps {
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
   onToggleBookmark: (ch: ActiveChapter) => void;
   onResetReaderState: () => void;
-  onArchiveImported: (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => void;
+  onArchiveImported: (next: {
+    readerState: BookReaderState;
+    studyTrack: StudyTrackId;
+    depthMode?: LearningDepthMode;
+  }) => void;
   onOpenSearch: () => void;
 }
 
@@ -280,6 +330,8 @@ export function BookFrontMatter({
             <button
               type="button"
               className="ibtn pri"
+              onPointerEnter={() => prefetchChapter(hasReadBefore ? readerState.lastChapter : 1)}
+              onFocus={() => prefetchChapter(hasReadBefore ? readerState.lastChapter : 1)}
               onClick={() => onSelectChapter(hasReadBefore ? readerState.lastChapter : 1)}
             >
               {hasReadBefore
@@ -315,6 +367,8 @@ export function BookFrontMatter({
                 <button
                   type="button"
                   className="pub-cta-primary"
+                  onPointerEnter={() => prefetchChapter(hasReadBefore ? readerState.lastChapter : 1)}
+                  onFocus={() => prefetchChapter(hasReadBefore ? readerState.lastChapter : 1)}
                   onClick={() => onSelectChapter(hasReadBefore ? readerState.lastChapter : 1)}
                 >
                   {hasReadBefore
@@ -460,7 +514,9 @@ export function BookFrontMatter({
         </section>
 
         {/* 2.5 Whole-Book Cross-Course Methodology Atlas (T1-T8) */}
-        <BookMethodologyAtlas onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback id="methodology" label="跨课程方法论总谱" />}>
+          <BookMethodologyAtlas onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 3. Master 2-Volume, 12-Chapter Table of Contents */}
         <section id="toc" className="pub-section pub-ruled-section">
@@ -629,6 +685,8 @@ export function BookFrontMatter({
                               <button
                                 type="button"
                                 className="pub-toc-title-btn"
+                                onPointerEnter={() => prefetchChapter(ch.id)}
+                                onFocus={() => prefetchChapter(ch.id)}
                                 onClick={() => onSelectChapter(ch.id)}
                               >
                                 <span className="pub-toc-ch-name">
@@ -727,6 +785,8 @@ export function BookFrontMatter({
                             <button
                               type="button"
                               className="ibtn sm"
+                              onPointerEnter={() => prefetchChapter(ch.id)}
+                              onFocus={() => prefetchChapter(ch.id)}
                               onClick={() => onSelectChapter(ch.id)}
                             >
                               阅读本章
@@ -784,14 +844,18 @@ export function BookFrontMatter({
         </section>
 
         {/* 3.2 Task-Driven Cross-Chapter Engineering & Graduate Research Pathways */}
-        <TaskPathExplorer
-          depthMode={depthMode}
-          readerState={readerState}
-          onSelectChapter={onSelectChapter}
-        />
+        <Suspense fallback={<SectionChunkFallback label="任务驱动导学路线" />}>
+          <TaskPathExplorer
+            depthMode={depthMode}
+            readerState={readerState}
+            onSelectChapter={onSelectChapter}
+          />
+        </Suspense>
 
         {/* 3.5 Whole-Book Hardware Specimen & Scenario Atlas (12 Families · 24 Plates) */}
-        <BookAntennaAtlas onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback id="antenna-atlas" label="全书天线与传播图谱" />}>
+          <BookAntennaAtlas onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 4. Full-Book Concept, Formula & Sandbox Index */}
         <section id="index" className="pub-section pub-ruled-section">
@@ -872,16 +936,24 @@ export function BookFrontMatter({
         </section>
 
         {/* 4.3 Live 12-Chapter Numerical Benchmarks & Unified Misconception Atlas */}
-        <BenchmarksAndMisconceptionsPanel onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback label="全书数值基准与误区图谱" />}>
+          <BenchmarksAndMisconceptionsPanel onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 4.4 Phase 2 Cognitive Practice Studio (Counterfactual POE + Fermi Estimation + Parameter Fitting) */}
-        <CognitivePracticeWorkbench onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback label="认知迁移演练工坊" />}>
+          <CognitivePracticeWorkbench onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 4.45 Phase 3 Graduate Comprehensive-Innovation Hub (Method Breakdown + Failure Lab + Reference Atlas + Capstone Grader) */}
-        <GraduateInnovationHub onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback label="研究生前沿创新实验室" />}>
+          <GraduateInnovationHub onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 4.5 Anti-AI Parameter-Randomized Constraint Inversion Assessment (T3.1) */}
-        <InversionAssessmentPanel onSelectChapter={onSelectChapter} />
+        <Suspense fallback={<SectionChunkFallback label="防 AI 代写反演考核系统" />}>
+          <InversionAssessmentPanel onSelectChapter={onSelectChapter} />
+        </Suspense>
 
         {/* 5. Appendix: CODATA Constants, Semantic Colors, GB Standards & Academic Appendices D-F */}
         <section id="appendix" className="pub-section pub-ruled-section">
@@ -1006,14 +1078,16 @@ export function BookFrontMatter({
             </div>
           </div>
 
-          <AcademicAppendices onSelectChapter={onSelectChapter} />
+          <Suspense fallback={<SectionChunkFallback label="书后学术附录与教师指南" />}>
+            <AcademicAppendices onSelectChapter={onSelectChapter} />
 
-          <TeacherGuideSection
-            studyTrack={studyTrack}
-            onSelectChapter={onSelectChapter}
-            presenterMode={presenterMode}
-            onTogglePresenterMode={onTogglePresenterMode}
-          />
+            <TeacherGuideSection
+              studyTrack={studyTrack}
+              onSelectChapter={onSelectChapter}
+              presenterMode={presenterMode}
+              onTogglePresenterMode={onTogglePresenterMode}
+            />
+          </Suspense>
         </section>
 
         {/* 6. Study Archive & Reading Progress */}
@@ -1133,12 +1207,14 @@ export function BookFrontMatter({
             })}
           </div>
 
-          <LearningDiagnosticsPanel
-            readerState={readerState}
-            studyTrack={studyTrack}
-            onSelectChapter={onSelectChapter}
-            onArchiveImported={onArchiveImported}
-          />
+          <Suspense fallback={<SectionChunkFallback label="学习能力诊断雷达与档案同步" />}>
+            <LearningDiagnosticsPanel
+              readerState={readerState}
+              studyTrack={studyTrack}
+              onSelectChapter={onSelectChapter}
+              onArchiveImported={onArchiveImported}
+            />
+          </Suspense>
         </section>
       </main>
       </MathProse>

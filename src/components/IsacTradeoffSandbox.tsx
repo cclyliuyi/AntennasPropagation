@@ -1,16 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import {
   DEFAULT_ISAC_PARAMS,
   evaluateIsacTradeoff,
   type IsacParams,
+  type IsacResult,
 } from '../kernel/frontier6g/isacTradeoff.ts';
 import { Formula } from './Formula.tsx';
 
-export function IsacTradeoffSandbox() {
+interface IsacTradeoffSandboxProps {
+  onResultChange?: (result: IsacResult) => void;
+}
+
+export function IsacTradeoffSandbox({ onResultChange }: IsacTradeoffSandboxProps) {
   const [params, setParams] = useState<IsacParams>({ ...DEFAULT_ISAC_PARAMS });
 
   const result = useMemo(() => evaluateIsacTradeoff(params), [params]);
+
+  useEffect(() => {
+    onResultChange?.(result);
+  }, [result, onResultChange]);
 
   // SVG Pareto Frontier Geometry: X = Comm Rate (Gbps), Y = Sensing Precision 1/sigma_R (m^-1)
   const W = 680;

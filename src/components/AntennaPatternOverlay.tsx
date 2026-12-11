@@ -79,6 +79,9 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
   const coreGradId = `ant-pat-core-${uid}`;
   const glowId = `ant-pat-glow-${uid}`;
   const arrowId = `ant-pat-arrow-${uid}`;
+  const secArrowId = `ant-pat-sec-arrow-${uid}`;
+  const underlayLobes = data.secondaryLobes.filter((s) => !s.renderOnTop);
+  const overlayLobes = data.secondaryLobes.filter((s) => s.renderOnTop);
 
   const { cx, cy, maxR, profile, isHeadOnBroadside } = data;
   const boresightRad = (profile.boresightDeg * Math.PI) / 180;
@@ -155,13 +158,25 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
           >
             <path d="M1,1.5 L8.5,5 L1,8.5 Z" fill={pal.accent} />
           </marker>
+
+          <marker
+            id={secArrowId}
+            viewBox="0 0 10 10"
+            refX="7"
+            refY="5"
+            markerWidth="5.5"
+            markerHeight="5.5"
+            orient="auto"
+          >
+            <path d="M1,1.5 L8.5,5 L1,8.5 Z" fill={profile.secondaryDotColor ?? '#7dd3fc'} />
+          </marker>
         </defs>
 
         {/* Layer 1: Polar dB reference grid rings & crosshairs centered at the antenna's true phase center */}
         <g className="ant-pattern-grid">
-          {data.gridRings.map((ring) => (
+          {data.gridRings.map((ring, idx) => (
             <circle
-              key={ring.dbLabel}
+              key={`ring-${idx}`}
               cx={cx}
               cy={cy}
               r={ring.r}
@@ -190,18 +205,20 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
             strokeDasharray="2 3"
           />
           {!compact &&
-            data.gridRings.map((ring) => (
-              <text
-                key={`lbl-${ring.dbLabel}`}
-                x={Math.min(data.width - 30, cx + ring.r * 0.71 + 3)}
-                y={Math.max(14, cy - ring.r * 0.71 - 2)}
-                fill="rgba(241, 245, 249, 0.72)"
-                fontSize="7.6"
-                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-              >
-                {ring.dbLabel}
-              </text>
-            ))}
+            data.gridRings.map((ring, idx) =>
+              ring.dbLabel ? (
+                <text
+                  key={`lbl-${idx}`}
+                  x={Math.min(data.width - 30, cx + ring.r * 0.71 + 3)}
+                  y={Math.max(14, cy - ring.r * 0.71 - 2)}
+                  fill="rgba(241, 245, 249, 0.72)"
+                  fontSize="7.6"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {ring.dbLabel}
+                </text>
+              ) : null,
+            )}
 
           {/* Optional ground-plane / sea-surface horizon line */}
           {profile.showGroundHorizon && (
@@ -258,22 +275,22 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
             />
           )}
 
-          {/* Secondary beams / orthogonal cuts / companion antennas (with optional independent phase centers) */}
-          {data.secondaryLobes.map((sec, i) => (
-            <g key={i}>
+          {/* Secondary beams / orthogonal cuts / companion antennas rendered beneath primary */}
+          {underlayLobes.map((sec, i) => (
+            <g key={`under-${i}`}>
               <path
                 d={sec.path}
                 fill={sec.fill}
                 stroke={sec.stroke}
-                strokeWidth="1.45"
-                strokeOpacity="0.9"
+                strokeWidth="1.55"
+                strokeOpacity="0.92"
                 strokeDasharray={sec.dashed ? '4 3' : undefined}
               />
               {sec.corePath && (
                 <path
                   d={sec.corePath}
                   fill="#ffffff"
-                  fillOpacity="0.2"
+                  fillOpacity="0.22"
                   stroke="none"
                 />
               )}
@@ -284,10 +301,10 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
                   x2={sec.boresightEnd.x}
                   y2={sec.boresightEnd.y}
                   stroke={sec.stroke}
-                  strokeWidth="1.15"
-                  strokeOpacity="0.82"
+                  strokeWidth="1.25"
+                  strokeOpacity="0.88"
                   strokeDasharray="4 2.5"
-                  markerEnd={`url(#${arrowId})`}
+                  markerEnd={`url(#${secArrowId})`}
                 />
               )}
               {sec.cx !== undefined && sec.cy !== undefined && (
@@ -296,20 +313,35 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
                     cx={sec.cx}
                     cy={sec.cy}
                     r={sec.isOutOfPlane ? 6.5 : 4.2}
-                    fill={sec.isOutOfPlane ? 'rgba(15, 23, 42, 0.42)' : sec.stroke}
-                    fillOpacity={sec.isOutOfPlane ? 0.55 : 0.34}
+                    fill={sec.isOutOfPlane ? 'rgba(15, 23, 42, 0.48)' : sec.stroke}
+                    fillOpacity={sec.isOutOfPlane ? 0.65 : 0.34}
                     stroke={sec.isOutOfPlane ? sec.stroke : 'none'}
-                    strokeWidth={sec.isOutOfPlane ? 1.15 : 0}
+                    strokeWidth={sec.isOutOfPlane ? 1.25 : 0}
                   />
                   <circle
                     cx={sec.cx}
                     cy={sec.cy}
-                    r="2.1"
+                    r="2.2"
                     fill="#ffffff"
                     stroke={sec.stroke}
                     strokeWidth="0.95"
                   />
                 </g>
+              )}
+              {!compact && sec.label && (
+                <text
+                  x={sec.labelPos?.x ?? (sec.cx !== undefined ? sec.cx + 10 : cx + 18)}
+                  y={sec.labelPos?.y ?? (sec.cy !== undefined ? sec.cy - 11 : cy - 26)}
+                  fill={sec.stroke}
+                  stroke="rgba(8, 15, 29, 0.9)"
+                  strokeWidth="3.2"
+                  paintOrder="stroke"
+                  fontSize="8.6"
+                  fontWeight="700"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {sec.label}
+                </text>
               )}
             </g>
           ))}
@@ -343,6 +375,57 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
               strokeWidth="0.95"
               strokeDasharray="3.5 2.5"
             />
+          ))}
+
+          {/* Overlay secondary beams rendered cleanly above primary (e.g. narrow RX beam inside wide TX fan) */}
+          {overlayLobes.map((sec, i) => (
+            <g key={`over-${i}`}>
+              <path
+                d={sec.path}
+                fill={sec.fill}
+                stroke={sec.stroke}
+                strokeWidth="1.75"
+                strokeOpacity="0.96"
+                filter={`url(#${glowId})`}
+                strokeDasharray={sec.dashed ? '4 3' : undefined}
+              />
+              {sec.corePath && (
+                <path
+                  d={sec.corePath}
+                  fill="#ffffff"
+                  fillOpacity="0.28"
+                  stroke="none"
+                />
+              )}
+              {sec.boresightEnd && (
+                <line
+                  x1={sec.cx ?? cx}
+                  y1={sec.cy ?? cy}
+                  x2={sec.boresightEnd.x}
+                  y2={sec.boresightEnd.y}
+                  stroke={sec.stroke}
+                  strokeWidth="1.4"
+                  strokeOpacity="0.94"
+                  strokeDasharray="4 2.5"
+                  markerEnd={`url(#${secArrowId})`}
+                />
+              )}
+              {!compact && sec.label && (
+                <text
+                  x={sec.labelPos?.x ?? (sec.cx !== undefined ? sec.cx + 10 : cx + 18)}
+                  y={sec.labelPos?.y ?? (sec.cy !== undefined ? sec.cy - 11 : cy - 26)}
+                  fill={sec.stroke}
+                  stroke="rgba(8, 15, 29, 0.92)"
+                  strokeWidth="3.2"
+                  paintOrder="stroke"
+                  fontSize="8.8"
+                  fontWeight="700"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {sec.label}
+                </text>
+              )}
+            </g>
           ))}
 
           {/* Optional RHCP / CP helical polarization swirl indicator */}
@@ -405,17 +488,18 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
               <circle cx={cx} cy={cy} r="2.5" fill="#ffffff" />
               {!compact && (
                 <text
-                  x={cx + 11}
-                  y={cy - 11}
-                  fill="#ffffff"
-                  stroke="rgba(8, 15, 29, 0.88)"
-                  strokeWidth="3"
+                  x={profile.primaryLabel ? cx : cx + 11}
+                  y={profile.primaryLabel ? cy - maxR * 0.28 - 8 : cy - 11}
+                  textAnchor={profile.primaryLabel ? 'middle' : 'start'}
+                  fill={profile.primaryLabel ? pal.stroke : '#ffffff'}
+                  stroke="rgba(8, 15, 29, 0.9)"
+                  strokeWidth="3.2"
                   paintOrder="stroke"
                   fontSize="8.6"
                   fontWeight="700"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
-                  +z 垂直纸面
+                  {profile.primaryLabel ?? '+z 垂直纸面'}
                 </text>
               )}
             </g>
@@ -430,6 +514,21 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
                 stroke={pal.stroke}
                 strokeWidth="1"
               />
+              {!compact && profile.primaryLabel && (
+                <text
+                  x={cx + maxR * 0.54 * Math.cos(boresightRad + 0.44)}
+                  y={cy + maxR * 0.54 * Math.sin(boresightRad + 0.44)}
+                  fill={pal.stroke}
+                  stroke="rgba(8, 15, 29, 0.9)"
+                  strokeWidth="3.2"
+                  paintOrder="stroke"
+                  fontSize="8.6"
+                  fontWeight="700"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {profile.primaryLabel}
+                </text>
+              )}
             </g>
           )}
         </g>
@@ -439,7 +538,13 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
       {!compact && (
         <div className="ant-pattern-top-tag">
           <span className="ant-pattern-dot" style={{ background: pal.dot }} />
-          <span>远场方向图 · 相位中心起射</span>
+          {profile.secondaryDotColor && (
+            <span className="ant-pattern-dot" style={{ background: profile.secondaryDotColor }} />
+          )}
+          <span>
+            {profile.topBadgeText ??
+              (profile.secondaryDotColor ? '双波束远场方向图 · 收发分色' : '远场方向图 · 相位中心起射')}
+          </span>
         </div>
       )}
 
@@ -447,6 +552,9 @@ export const AntennaPatternOverlay: React.FC<AntennaPatternOverlayProps> = ({
       <div className="ant-pattern-hud">
         <div className="ant-pattern-hud-title">
           <span className="ant-pattern-dot" style={{ background: pal.dot }} />
+          {profile.secondaryDotColor && (
+            <span className="ant-pattern-dot" style={{ background: profile.secondaryDotColor }} />
+          )}
           <span>{profile.labelZh}</span>
         </div>
         <div className="ant-pattern-hud-metrics">

@@ -125,8 +125,21 @@ test('all 35 photorealistic image assets exist on disk and match catalog 1:1', (
   assert.equal(getAntennaById('planar-spiral')?.chapter, 4);
   assert.equal(getAntennaById('log-periodic')?.chapter, 4);
   assert.equal(getAntennaById('offset-parabolic')?.chapter, 6);
-  assert.equal(getAntennaById('slotted-waveguide')?.chapter, 6);
   assert.equal(getAntennaById('reflectarray-transmitarray')?.chapter, 6);
+  assert.equal(getAntennaById('reflectarray-transmitarray')?.plates[0].figureCode, '图 6.G');
+  assert.equal(getAntennaById('reflectarray-transmitarray')?.plates[1].figureCode, '图 6.H');
+  assert.equal(getAntennaById('slotted-waveguide')?.chapter, 7);
+  // Ch07 reading order: §7.1 slotted-waveguide (图 7.A/7.B) -> §7.2 microstrip-patch (图 7.C/7.D) -> §7.6 pifa-terminal (图 7.E/7.F)
+  const ch07Entries = getAntennasByChapter(7);
+  assert.equal(ch07Entries[0]?.id, 'slotted-waveguide');
+  assert.equal(ch07Entries[0]?.plates[0].figureCode, '图 7.A');
+  assert.equal(ch07Entries[0]?.plates[1].figureCode, '图 7.B');
+  assert.equal(ch07Entries[1]?.id, 'microstrip-patch');
+  assert.equal(ch07Entries[1]?.plates[0].figureCode, '图 7.C');
+  assert.equal(ch07Entries[1]?.plates[1].figureCode, '图 7.D');
+  assert.equal(ch07Entries[2]?.id, 'pifa-terminal');
+  assert.equal(ch07Entries[2]?.plates[0].figureCode, '图 7.E');
+  assert.equal(ch07Entries[2]?.plates[1].figureCode, '图 7.F');
   assert.equal(getAntennaById('anechoic-chamber')?.chapter, 8);
   assert.equal(getAntennaById('prop-los-hsr')?.chapter, 9);
   assert.equal(getAntennaById('prop-ground-wave')?.chapter, 9);

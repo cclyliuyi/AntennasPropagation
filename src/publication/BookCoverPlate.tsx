@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
+import { withBaseUrl } from '../utils/assetUrl.ts';
 
 export function BookCoverPlate() {
   const [plateMode, setPlateMode] = useState<'3d' | 'art'>('3d');
@@ -58,7 +59,7 @@ export function BookCoverPlate() {
           ) : (
             <div className="pub-cover-stage">
               <img
-                src="/src/assets/images/cover_plate_unified_1796789250193.jpg"
+                src={withBaseUrl('/src/assets/images/cover_plate_unified_1796789250193.webp')}
                 alt="基本半波偶极子辐射、八单元相控阵定向干涉波束与近地及电离层电波传播统一三维通透几何渲染图"
                 className="pub-cover-art"
                 decoding="async"

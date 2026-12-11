@@ -66,11 +66,11 @@ export const CLASSIC_TEXTBOOK_MAPPING: TextbookMappingRow[] = [
   },
   {
     chapter: 7,
-    ourTitle: '微带与平面天线',
-    balanisRef: 'Ch. 14 (Microstrip & Patch Antennas)',
-    stutzmanRef: 'Ch. 11 (Low-Profile & Microstrip)',
-    rappaportOrIturRef: 'Pozar & Schaubert Microstrip Anthology',
-    transitionTip: '重点关注 TL 模型失效边界（h/λ₀ > 0.03）以及层叠/口径耦合宽带化综述。',
+    ourTitle: '缝隙天线和微带天线',
+    balanisRef: 'Ch. 12.8 & Ch. 14 (Slot & Microstrip Antennas)',
+    stutzmanRef: 'Ch. 9.6 & Ch. 11 (Slots, Low-Profile & Microstrip)',
+    rappaportOrIturRef: 'Pozar & Schaubert Microstrip Anthology · Elliott Slot Arrays',
+    transitionTip: '重点关注等效磁流统一视角（微带双缝 vs 波导单缝）、TL 模型失效边界（h/λ₀ > 0.03）以及层叠/口径耦合宽带化综述。',
   },
   {
     chapter: 8,

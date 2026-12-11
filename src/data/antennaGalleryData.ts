@@ -103,7 +103,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '同一视角横跨六个数量级电磁波长：窗外远山矗立百米级中波 AM 拉线发射铁塔（λ ~ 300 m）；实验室桌面上依次陈列约 50 cm 的 VHF 铜管偶极子、约 4 cm 的 3.5 GHz FR-4 微带贴片阵列，以及被游标卡尺精密夹持的约 10 mm 毫米波 28/77 GHz 芯片级封装天线（AiP）——天线物理尺寸迥异，但其核心辐射电尺寸始终锚定在 λ/4 至 λ/2 量级。',
         kind: 'image',
-        imageSrc: '/src/assets/images/ch01_electrical_scale_1796787275879.jpg',
+        imageSrc: '/src/assets/images/ch01_electrical_scale_1796787275879.webp',
         svgId: 'ch01-scale-scene',
         alt: '射频实验室工作台跨频段天线尺度实物对照图，展示 VHF 铜管偶极子、3.5 GHz 微带贴片、游标卡尺中的毫米波封装天线与窗外百米中波发射铁塔',
       },
@@ -148,7 +148,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '左为裸铜管加工的对称半波振子，两根 λ/4 振子臂由白色 PTFE 聚四氟乙烯绝缘块严格隔离（绝不短接），底部接入黄铜 SMA 同轴馈口；右为顶端开缝的静电屏蔽小磁环与底部内耦合小环，外铜管屏蔽近区杂散电场，仅让垂直穿过环面的交变磁通感应电流。',
         kind: 'image',
-        imageSrc: '/src/assets/images/dipole_loop_accurate_1796733039780.jpg',
+        imageSrc: '/src/assets/images/dipole_loop_accurate_1796733039780.webp',
         svgId: 'dipole-hardware',
         alt: '白色 PTFE 绝缘块隔离的铜质对称半波偶极子振子与顶端开缝静电屏蔽铜管小磁环天线实物渲染图',
       },
@@ -157,9 +157,9 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         figureCode: '图 2.B',
         title: '典型应用场景：野外无线电测向（RDF）小磁环监测站与架设水平对称振子',
         caption:
-          '野外高地实景中，前景非金属木质三脚架上的开缝屏蔽铜磁环连接便携频谱仪，借助“8 字形”方向图锐利零深（Null）在复杂环境中精确测定来波方位；左侧便携桅杆同步架设水平对称线振子以兼顾宽覆盖接收。',
+          '野外高地实景中，前景非金属木质三脚架上的开缝屏蔽铜磁环连接便携频谱仪：环所在平面（E 面）呈全向圆，而水平方位面（H 面）呈“8 字形”并在垂直于环面的法向形成锐利零深（Null），借此在复杂环境中精确测定来波方位；左侧便携桅杆同步架设水平对称线振子以兼顾宽覆盖接收。',
         kind: 'image',
-        imageSrc: '/src/assets/images/dipole_scene_rdf_1796736407032.jpg',
+        imageSrc: '/src/assets/images/dipole_scene_rdf_1796736407032.webp',
         svgId: 'dipole-scene',
         hasSchematicToggle: true,
         alt: '野外高地无线电测向站木质三脚架上的屏蔽铜管小磁环、便携频谱仪与背景水平对称振子实景照片',
@@ -196,7 +196,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '防静电实验台上，台式矢量网络分析仪经低损耗柔性稳相同轴线连接支架上的 X 波段黄铜角锥喇叭待测天线（口面对准黑色尖劈吸波海绵消除桌面反射），屏幕左侧显示紧贴 50 Ω 圆心的史密斯圆图阻抗轨迹，右侧显示深度达 −30 dB 的 |S₁₁| 谐振回波损耗深谷；前景木盒内陈列用于建立端口参考面的镀金 SOLT（短路/开路/负载/直通）机械校准件。',
         kind: 'image',
-        imageSrc: '/src/assets/images/ch03_vna_bench_1796787276898.jpg',
+        imageSrc: '/src/assets/images/ch03_vna_bench_1796787276898.webp',
         svgId: 'ch03-vna-scene',
         alt: '射频测试台上台式矢量网络分析仪 VNA 屏幕同时显示史密斯圆图与负 30 dB S11 回波损耗曲线，前端经同轴线连接对准吸波海绵的黄铜角锥喇叭与前景镀金 SOLT 校准件盒',
       },
@@ -241,7 +241,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '全长约 λ/4 的垂直不锈钢辐射振子经白色 PTFE 聚四氟乙烯绝缘套筒穿出中心黄铜馈电座，底座对称伸出四根呈 45° 下倾角悬空的 λ/4 不锈钢地网杆：既构建下半空间电磁镜像面，又将理想水平地网下的 36.5 Ω 输入电阻精确抬升至接近 50 Ω。',
         kind: 'image',
-        imageSrc: '/src/assets/images/monopole_gp_accurate_1796733042625.jpg',
+        imageSrc: '/src/assets/images/monopole_gp_accurate_1796733042625.webp',
         svgId: 'monopole-scene',
         alt: '全长不锈钢四分之一波长垂直单极子天线、白色 PTFE 绝缘套筒与四根 45 度下倾辐射地网杆实物渲染图',
       },
@@ -252,7 +252,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '平坦的钢制车顶平台天然充当高电导电磁镜像面，仅需半波振子一半物理高度的垂直不锈钢鞭状杆，即可向四周海岸与山路提供 360° 水平无盲区垂直极化覆盖，并因能量折返上半空间而额外获得约 3 dB 增益提升。',
         kind: 'image',
-        imageSrc: '/src/assets/images/monopole_scene_vehicle_1796736403757.jpg',
+        imageSrc: '/src/assets/images/monopole_scene_vehicle_1796736403757.webp',
         svgId: 'monopole-scene',
         hasSchematicToggle: true,
         alt: '沿海公路应急通信指挥车金属车顶中央安装的垂直四分之一波长 VHF 鞭状单极子天线实景照片',
@@ -288,7 +288,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '沿铝合金方管主梁由后向前严格排布：末端最长的铝质反射器（L > λ/2）、居中经黑色绝缘馈电盒与后走线同轴巴伦馈电的紫铜折合有源振子（阻抗约 292 Ω 变换至 50 Ω），以及前端三根逐级缩短的铝质引向器，清晰体现反射器感性滞后与引向器容性超前的行波端射机理。',
         kind: 'image',
-        imageSrc: '/src/assets/images/yagi_uda_accurate_1796733035132.jpg',
+        imageSrc: '/src/assets/images/yagi_uda_accurate_1796733035132.webp',
         svgId: 'yagi-scene',
         alt: '五单元铝合金八木-宇田定向天线实物渲染图，后置最长反射器、中置紫铜折合有源振子与前置三根逐级缩短引向器',
       },
@@ -333,7 +333,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '抛光紫铜管绕制于低损耗透明 PTFE 支架上，单匝周长 C ≈ 1.0λ、螺距 S ≈ 0.25λ，底部配直径约 0.8λ 的拉丝铝反射底板与镀金 SMA 同轴馈电口，绕向直接决定右旋或左旋圆极化。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_helical_axial_1796729115408.jpg',
+        imageSrc: '/src/assets/images/antenna_helical_axial_1796729115408.webp',
         svgId: 'helical-hardware',
         alt: '金属圆形反射底板与六匝铜管绕制的轴向模右旋圆极化螺旋天线实物渲染图',
       },
@@ -344,7 +344,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '架设于楼顶双轴伺服跟踪云台的双螺旋阵面斜指高空，轴向模螺旋天生发射宽带纯圆极化端射波束，穿越电离层发生法拉第旋转或卫星高速过境翻滚时几乎无极化失配损耗，是低轨遥测与深空测控的经典地面站构型。',
         kind: 'image',
-        imageSrc: '/src/assets/images/helical_scene_satcom_1796736408736.jpg',
+        imageSrc: '/src/assets/images/helical_scene_satcom_1796736408736.webp',
         svgId: 'helical-scene',
         hasSchematicToggle: true,
         alt: '高校科研楼顶混凝土台座上双轴跟踪云台搭载的双副铜管轴向模螺旋卫星测控天线实景照片',
@@ -380,7 +380,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '两根平行铝方管兼作交叉倒相集合馈线，沿轴线按固定比例因子 τ = Lₙ₊₁ / Lₙ 依次排布从长到短的偶极子振子，射频信号由前端最短振子顶端的镀金 SMA 端口馈入。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_log_periodic_1796729116678.jpg',
+        imageSrc: '/src/assets/images/antenna_log_periodic_1796729116678.webp',
         svgId: 'lpda-scene',
         alt: '精密铝合金双馈杆阶梯式对数周期偶极子阵 LPDA 实物渲染图，展示等比缩短振子与前端镀金接口',
       },
@@ -391,7 +391,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '墙顶铺满深蓝尖劈吸波泡棉、地面保留金属反射地板的 3 米法 EMC 半暗室内，非金属玻璃钢三脚架上的阶梯 LPDA 对准木质转台上的待测设备（EUT）；借助随频率沿振子列自动滑动的“λ/2 活动区”，单副天线即可连续完成 30 MHz–3 GHz 扫频认证。',
         kind: 'image',
-        imageSrc: '/src/assets/images/lpda_scene_emc_1796736411381.jpg',
+        imageSrc: '/src/assets/images/lpda_scene_emc_1796736411381.webp',
         svgId: 'lpda-scene',
         hasSchematicToggle: true,
         alt: '3米法半电波暗室内玻璃钢三脚架架设的对数周期偶极子天线 LPDA 对准转台待测设备 EUT 进行 EMC 扫频测试实景照片',
@@ -427,7 +427,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '在淡米白色编织玻纤聚四氟乙烯（F4B-2）微波高频介质圆盘上直接光刻蚀刻出的两副经典非频变平面螺旋：左为等距等宽紧密绕制的双臂阿基米德螺旋，铜带与介质缝宽比 1:1 呈自互补结构（输入阻抗接近 Babinet 理论值 η₀/2 ≈ 188.5 Ω）；右为严格满足拉姆齐纯角度原理的等角（对数）螺旋，双铜臂宽度随半径按指数展宽。两者均由中心宽带巴伦反相馈电，并常配吸波背腔实现单向圆极化辐射。',
         kind: 'image',
-        imageSrc: '/src/assets/images/spiral_f4b_exact_1796780117434.jpg',
+        imageSrc: '/src/assets/images/spiral_f4b_exact_1796780117434.webp',
         svgId: 'planar-spiral-hardware',
         hasSchematicToggle: true,
         alt: 'F4B 聚四氟乙烯微波介质圆盘上精确蚀刻的紫铜双臂阿基米德螺旋与 90 度自互补等角对数螺旋天线俯视微距实物图',
@@ -439,7 +439,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '四只配吸波背腔的圆柱形铝壳宽带平面螺旋沿精密铝质基线杆等距排布于野战测试三脚架上，透过前端 F4B 介质窗可见蚀刻铜螺旋阵面，背部等长同轴线直连便携频谱测向接收机；依靠随频率内外滑动的 C ≈ 1λ 活动辐射环，整阵无需机械切换即可覆盖多倍频程任意极化来波侦察与高精度比相测向。',
         kind: 'image',
-        imageSrc: '/src/assets/images/spiral_scene_ew_df_1796778268962.jpg',
+        imageSrc: '/src/assets/images/spiral_scene_ew_df_1796778268962.webp',
         svgId: 'planar-spiral-scene',
         hasSchematicToggle: true,
         alt: '阳光明媚的外场机场测试场上三脚架架设的四单元宽带圆柱铝背腔平面螺旋电子侦察与比相测向干涉阵及便携频谱仪实景照片',
@@ -475,7 +475,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '精密金属框体内部按半波长网格集成多通道陶瓷微带辐射瓦片，每单元背后直连独立的氮化镓（GaN）T/R 收发与数字移相芯片，底部配高密度液/风冷散热鳍片与波控合路背板。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_phased_array_1796728138931.jpg',
+        imageSrc: '/src/assets/images/antenna_phased_array_1796728138931.webp',
         svgId: 'aesa-scene',
         alt: 'X 波段模块化瓦片式有源相控阵 AESA 子阵实物渲染图，展示均匀镀金陶瓷辐射网格与散热鳍片',
       },
@@ -486,7 +486,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '固定安装于远洋船舷护栏上的超薄固态平板有源相控阵终端，在船体随海浪纵横摇摆时无需任何机械转台，微秒级动态刷新阵面相位梯度即可在 ±60° 扫描锥内持续死锁过境低轨宽带卫星，实现高速海上回传。',
         kind: 'image',
-        imageSrc: '/src/assets/images/aesa_scene_radar_1796736411178.jpg',
+        imageSrc: '/src/assets/images/aesa_scene_radar_1796736411178.webp',
         svgId: 'aesa-scene',
         hasSchematicToggle: true,
         alt: '远洋科考船上层甲板安装的白色超薄固态平板有源相控阵 AESA 低轨卫星宽带通信终端实景照片',
@@ -522,7 +522,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '四壁完全封闭无缝的黄铜角锥渐扩腔体由矩形波导喉部平滑张开至前方标准矩形口径，尾端经四螺栓方形标准法兰衔接 WR-90 波导-同轴转换器，顶部宽壁垂直激励的镀金 SMA 接口将 50 Ω 导行波平滑过渡为 377 Ω 自由空间波。',
         kind: 'image',
-        imageSrc: '/src/assets/images/pyramidal_horn_accurate_1796733037275.jpg',
+        imageSrc: '/src/assets/images/pyramidal_horn_accurate_1796733037275.webp',
         svgId: 'horn-scene',
         alt: '全封闭四壁 CNC 精密加工黄铜 WR-90 标准增益角锥喇叭与四螺栓法兰、宽壁垂直 SMA 波导同轴转换器实物渲染图',
       },
@@ -577,7 +577,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '高海拔干燥空气极大削减毫米波水汽吸收，大型分块精密铝合金反射面仰望深空，以 50–70 dBi 极高增益和超低系统噪声温度捕捉数亿公里外深空探测器的微弱遥测信号。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_parabolic_dish_1796728140899.jpg',
+        imageSrc: '/src/assets/images/antenna_parabolic_dish_1796728140899.webp',
         svgId: 'dish-optics',
         alt: '高海拔山脊射电天文台白色大型卡塞格伦抛物面反射面天线实景照片',
       },
@@ -612,7 +612,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '从完整母抛物面中截取上方非对称椭圆区域作为反射面，单一弯曲下悬臂将 Ku 频段低噪声下变频馈源（LNB）支承于出射波束正下方，完全消除中心三脚撑杆与馈源阴影遮挡，且碟面近乎直立不易积雪积水。',
         kind: 'image',
-        imageSrc: '/src/assets/images/offset_parabolic_dish_1796733940023.jpg',
+        imageSrc: '/src/assets/images/offset_parabolic_dish_1796733940023.webp',
         svgId: 'offset-dish-scene',
         alt: '城市天台安装的白色 Ku 频段偏置抛物面卫星接收天线实景照片，展示零遮挡单下悬臂 LNB 馈源结构',
       },
@@ -640,53 +640,6 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     },
   },
 
-  'slotted-waveguide': {
-    id: 'slotted-waveguide',
-    chapter: 6,
-    sectionAnchor: '6.5',
-    sectionRef: '§6.5',
-    family: '相控阵与口径天线',
-    nameZh: 'WR-90 波导宽边偏置纵缝阵列天线',
-    nameEn: 'WR-90 Offset Broad-Wall Longitudinal Slotted Waveguide Array',
-    readingGuide: '观察图中每条纵缝如何绕中心线左右交替偏置并改变偏心距实现泰勒幅度加权，再在下方 S7 沙盒中偏离 10 GHz 观察色散频扫。',
-    plates: [
-      {
-        role: '实物渲染',
-        figureCode: '图 6.G',
-        title: 'CNC 精铣铝合金 WR-90 波导宽边单排交替偏置纵缝（±xₙ）泰勒幅度加权阵列',
-        caption:
-          '矩形波导宽壁中轴线处横向壁电流为零、严禁开缝；图中 CNC 精铣的 8 条窄长圆角纵缝均严格平行于波导传输轴线，并沿轴向每半波导波长 λg/2 单排上下交替偏置（+x₁, −x₂, +x₃, −x₄, …，绝非上下成对对称开缝）以精确抵消相邻缝间的 180° 反相；同时两端偏心距小、中部偏心距大（辐射电导 gₙ ∝ sin²(πxₙ/a)）直接完成低副瓣泰勒幅度加权，左配四螺栓标准 UG-39/U 法兰，右端接金属短路板。',
-        kind: 'image',
-        imageSrc: '/src/assets/images/waveguide_slot_alternating_1796780120325.jpg',
-        svgId: 'slot-waveguide-scene',
-        alt: 'CNC 精铣铝合金 WR-90 矩形波导宽边沿传输轴线单排上下交替偏置的 8 单元泰勒加权纵缝阵列实物微距图，展示两端小中部大的偏心距与左端四螺栓波导法兰',
-      },
-      {
-        role: '应用场景',
-        figureCode: '图 6.H',
-        title: '典型应用场景：远洋船舶驾驶台桅杆 X 波段旋转扁条波导缝隙导航雷达',
-        caption:
-          '远洋科考船与商船主桅杆顶端最具辨识度的白色修长水平旋转“扁条”天线罩内部，正是一根长约 1.8 米的 X 波段宽边偏置纵缝波导行波/驻波线阵：以极低风阻在水平面形成 1°–2° 锐利方位扇形波束，360° 连续扫描精确分辨航道浮标、礁石与周边船只。',
-        kind: 'image',
-        imageSrc: '/src/assets/images/waveguide_scene_marine_1796778271242.jpg',
-        svgId: 'slot-waveguide-scene',
-        hasSchematicToggle: true,
-        alt: '远洋船舶驾驶台白色钢桅杆顶部安装的水平旋转 X 波段开放式扁条波导缝隙航海导航雷达实景照片',
-      },
-    ],
-    distinctive: {
-      band: 'X / Ku / Ka / W 波段（8 – 94 GHz）',
-      gain: '15 – 35 dBi（线阵扇形波束 / 平面缝隙阵铅笔波束）',
-      polarization: '极高纯度线极化（E 场垂直于纵缝长边）',
-      signature: '把“低损传输波导”与“偏置幅度加权辐射单元”融为一体，无需任何介质基板或功分网络，靠精密控制每条纵缝的偏心距 xₙ 即可雕琢 −35 dB 超低副瓣。',
-      strengths: [
-        '全金属空腔传输损耗极低，辐射效率轻松超过 85%，可承受数千瓦脉冲雷达功率',
-        '每条缝隙的辐射电导 gₙ ∝ sin²(πxₙ/a) 由偏心距精确解析控制，轻松实现泰勒 / 切比雪夫低副瓣加权',
-      ],
-      tradeoff: '谐振式驻波缝隙阵带宽较窄（通常 2%–5%），且波导强烈色散会使长阵在大带宽信号下出现明显波束斜视（Beam Squint）。',
-    },
-  },
-
   'reflectarray-transmitarray': {
     id: 'reflectarray-transmitarray',
     chapter: 6,
@@ -699,23 +652,23 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     plates: [
       {
         role: '实物渲染',
-        figureCode: '图 6.I',
+        figureCode: '图 6.G',
         title: 'X/Ka 波段双环移相单元平面反射阵（Reflectarray）与标准黄铜角锥喇叭馈源',
         caption:
           '平直白色 Rogers 高频介质板上按周期网格独立印刷彼此无连线的镀金同心双环/开口双环移相单元，各单元靠环宽与开口方位角渐变实现连续 360° 反射相位补偿 Φₘₙ = k₀(Rₘₙ − r⃗ₘₙ·û₀)；前方刚性铝型材支臂托举真实 CNC 精加工黄铜标准增益角锥喇叭与四螺栓波导法兰，以无损空间馈电将球面波准直为高增益平面波束。',
         kind: 'image',
-        imageSrc: '/src/assets/images/reflectarray_double_ring_1796744791127.jpg',
+        imageSrc: '/src/assets/images/reflectarray_double_ring_1796744791127.webp',
         svgId: 'reflectarray-scene',
         alt: 'X 与 Ka 波段白色 Rogers 介质板镀金独立双环移相单元平面反射阵与刚性铝支架托举的实心黄铜标准增益角锥喇叭馈源实物渲染图',
       },
       {
         role: '应用场景',
-        figureCode: '图 6.J',
+        figureCode: '图 6.H',
         title: '典型应用场景：洁净室深空 6U 立方星可折叠三联板平面反射阵在轨展开测试',
         caption:
           '洁净室总装台上的 6U 深空微小卫星工程样机（NASA MarCO 架构）：三块印制镀金双环移相单元的白色 Rogers 平面反射阵板经精密弹簧铰链在星体一侧平整展开，配偏置黄铜角锥喇叭空间馈电，发射前可像书页一样紧贴星体折叠收拢，释放出远超星体包络的高增益深空通信口径。',
         kind: 'image',
-        imageSrc: '/src/assets/images/reflectarray_scene_cubesat_1796778272364.jpg',
+        imageSrc: '/src/assets/images/reflectarray_scene_cubesat_1796778272364.webp',
         svgId: 'reflectarray-scene',
         hasSchematicToggle: true,
         alt: '航天洁净室内 6U 深空立方星工程样机侧翼经弹簧铰链展开的三联块白色镀金双环平面反射阵、偏置黄铜喇叭馈源与蓝黑色太阳能翼板实景照片',
@@ -734,35 +687,82 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     },
   },
 
-  'microstrip-patch': {
-    id: 'microstrip-patch',
+  'slotted-waveguide': {
+    id: 'slotted-waveguide',
     chapter: 7,
     sectionAnchor: '7.1',
-    sectionRef: '§7.1 · §7.3',
+    sectionRef: '§7.1',
     family: '平面终端与现代系统',
-    nameZh: '车载 77 GHz 防撞雷达微带贴片阵列（非对称 MIMO 串馈阵）',
-    nameEn: '77 GHz Automotive FMCW Radar Asymmetric Series-Fed Microstrip Patch Array',
-    readingGuide: '结合下方 D1 传输线推导与 S1 微带贴片设计器，观察量产车载毫米波雷达如何把串联微带贴片宽度渐变加权与非对称 3T4R 收发布局做到一张 Rogers PCB 上。',
+    nameZh: 'WR-90 波导宽边偏置纵缝阵列天线',
+    nameEn: 'WR-90 Offset Broad-Wall Longitudinal Slotted Waveguide Array',
+    readingGuide: '观察图中每条金属纵缝如何绕中心线左右交替偏置并改变偏心距实现泰勒幅度加权，再在下方缝隙实验台中偏离 10 GHz 观察色散频扫。',
     plates: [
       {
         role: '实物渲染',
         figureCode: '图 7.A',
+        title: 'CNC 精铣铝合金 WR-90 波导宽边单排交替偏置纵缝（±xₙ）泰勒幅度加权阵列',
+        caption:
+          '矩形波导宽壁中轴线处横向壁电流为零、严禁开缝；图中 CNC 精铣的 8 条窄长圆角纵缝均严格平行于波导传输轴线，并沿轴向每半波导波长 λg/2 单排上下交替偏置（+x₁, −x₂, +x₃, −x₄, …，绝非上下成对对称开缝）以精确抵消相邻缝间的 180° 反相；同时两端偏心距小、中部偏心距大（辐射电导 gₙ ∝ sin²(πxₙ/a)）直接完成低副瓣泰勒幅度加权，左配四螺栓标准 UG-39/U 法兰，右端接金属短路板。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/waveguide_slot_alternating_1796780120325.webp',
+        svgId: 'slot-waveguide-scene',
+        alt: 'CNC 精铣铝合金 WR-90 矩形波导宽边沿传输轴线单排上下交替偏置的 8 单元泰勒加权纵缝阵列实物微距图，展示两端小中部大的偏心距与左端四螺栓波导法兰',
+      },
+      {
+        role: '应用场景',
+        figureCode: '图 7.B',
+        title: '典型应用场景：远洋船舶驾驶台桅杆 X 波段旋转扁条波导缝隙导航雷达',
+        caption:
+          '远洋科考船与商船主桅杆顶端最具辨识度的白色修长水平旋转“扁条”天线罩内部，正是一根长约 1.8 米的 X 波段宽边偏置纵缝波导行波/驻波线阵：以极低风阻在水平面形成 1°–2° 锐利方位扇形波束，360° 连续扫描精确分辨航道浮标、礁石与周边船只。',
+        kind: 'image',
+        imageSrc: '/src/assets/images/waveguide_scene_marine_1796778271242.webp',
+        svgId: 'slot-waveguide-scene',
+        hasSchematicToggle: true,
+        alt: '远洋船舶驾驶台白色钢桅杆顶部安装的水平旋转 X 波段开放式扁条波导缝隙航海导航雷达实景照片',
+      },
+    ],
+    distinctive: {
+      band: 'X / Ku / Ka / W 波段（8 – 94 GHz）',
+      gain: '15 – 35 dBi（线阵扇形波束 / 平面缝隙阵铅笔波束）',
+      polarization: '极高纯度线极化（E 场垂直于纵缝长边）',
+      signature: '把“低损传输波导”与“偏置幅度加权辐射单元”融为一体，无需任何介质基板或功分网络，靠精密控制每条纵缝的偏心距 xₙ 即可雕琢 −35 dB 超低副瓣。',
+      strengths: [
+        '全金属空腔传输损耗极低，辐射效率轻松超过 85%，可承受数千瓦脉冲雷达功率',
+        '每条缝隙的辐射电导 gₙ ∝ sin²(πxₙ/a) 由偏心距精确解析控制，轻松实现泰勒 / 切比雪夫低副瓣加权',
+      ],
+      tradeoff: '谐振式驻波缝隙阵带宽较窄（通常 2%–5%），且波导强烈色散会使长阵在大带宽信号下出现明显波束斜视（Beam Squint）。',
+    },
+  },
+
+  'microstrip-patch': {
+    id: 'microstrip-patch',
+    chapter: 7,
+    sectionAnchor: '7.2',
+    sectionRef: '§7.2 · §7.3',
+    family: '平面终端与现代系统',
+    nameZh: '车载 77 GHz 防撞雷达微带贴片阵列（非对称 MIMO 串馈阵）',
+    nameEn: '77 GHz Automotive FMCW Radar Asymmetric Series-Fed Microstrip Patch Array',
+    readingGuide: '结合下方 D2 传输线推导与 S1 微带贴片设计器，观察量产车载毫米波雷达如何把串联微带贴片宽度渐变加权与非对称 3T4R 收发布局做到一张 Rogers PCB 上。',
+    plates: [
+      {
+        role: '实物渲染',
+        figureCode: '图 7.C',
         title: '正俯视量产级 77 GHz 汽车防撞雷达 3T4R 非对称串馈微带贴片阵列 PCB',
         caption:
-          '90° 正俯视无畸变微距下的白色 Rogers RO3003 毫米波雷达印制板：左侧为 2d 宽间距排布的 3 列发射阵（TX），右侧为 0.5λ 密间距排布的 4 列接收阵（RX），正中以双排金属化接地过孔墙隔离。每列均由 8 片实心矩形沉金微带贴片经中心窄微带线首尾串联而成，贴片宽度呈“中间宽、两端窄”的道尔夫-切比雪夫渐变以压低俯仰旁瓣，底部中央由单颗 77 GHz QFN 毫米波雷达 MMIC 芯片经 45° 切角微带线直馈。',
+          '90° 正俯视无畸变微距下的白色 Rogers RO3003 毫米波雷达印制板：左侧为 2d 宽间距排布的 3 列发射阵（TX，形成橙色宽波束前向照明），右侧为 0.5λ 密间距排布的 4 列接收阵（RX，合成蓝色窄波束实现高角分辨接收），正中以双排金属化接地过孔墙隔离，构成典型的“宽发窄收”非对称 MIMO 阵。每列均由 8 片实心矩形沉金微带贴片经中心窄微带线首尾串联而成，贴片宽度呈“中间宽、两端窄”的道尔夫-切比雪夫渐变以压低俯仰旁瓣，底部中央由单颗 77 GHz QFN 毫米波雷达 MMIC 芯片经 45° 切角微带线直馈。',
         kind: 'image',
-        imageSrc: '/src/assets/images/auto_77g_radar_series_patch_1796781120001.jpg',
+        imageSrc: '/src/assets/images/auto_77g_radar_series_patch_1796781120001.webp',
         svgId: 'patch-scene',
         alt: '90 度正俯视无畸变的 77 GHz 汽车防撞毫米波雷达白底 Rogers RO3003 PCB 实物图，展示左侧 3 列宽间距 TX、中部双排接地过孔墙、右侧 4 列密间距 RX 的实心渐变宽度串馈微带贴片阵及底部黑色 MMIC 芯片',
       },
       {
         role: '应用场景',
-        figureCode: '图 7.B',
+        figureCode: '图 7.D',
         title: '典型应用场景：汽车 ADAS 标定工位前保险杠 77 GHz 毫米波防撞雷达实装调试',
         caption:
-          '现代汽车研发标定工位中，拆开前格栅可见紧凑掌心大小的黑色封装 77 GHz 毫米波雷达模块紧固于车头防撞梁中央调平支架上（近景工作台展示拆去黑色透波罩的压铸铝壳体与白底沉金 3T4R 实心串馈微带贴片阵实物及车规密封接插件），右侧立有标准金属三面角反射器标定靶，用于在真实车头构型下校验 AEB 自动紧急制动与 ACC 测角精度。',
+          '现代汽车研发标定工位中，拆开前格栅可见紧凑掌心大小的黑色封装 77 GHz 毫米波雷达模块紧固于车头防撞梁中央调平支架上（近景工作台展示拆去黑色透波罩的压铸铝壳体与白底沉金 3T4R 实心串馈微带贴片阵实物及车规密封接插件），右侧立有标准金属三面角反射器标定靶；工作时左侧 TX 宽发波束（橙色）覆盖前向多车道、右侧 RX 窄收波束（蓝色）高分辨锁定目标，用于在真实车头构型下校验 AEB 自动紧急制动与 ACC 测角精度。',
         kind: 'image',
-        imageSrc: '/src/assets/images/radar77g_scene_adas_real_1796781119785.jpg',
+        imageSrc: '/src/assets/images/radar77g_scene_adas_real_1796781119785.webp',
         svgId: 'patch-scene',
         hasSchematicToggle: true,
         alt: '现代汽车 ADAS 研发标定工位实景照片，工程师在车头防撞梁中央支架调校黑色封装 77 GHz 毫米波雷达，近景工作台展示开盖的掌心大小压铸铝壳与精确 3T4R 串馈微带贴片阵 PCB，右侧立有三面角反射器校准靶',
@@ -784,8 +784,8 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
   'pifa-terminal': {
     id: 'pifa-terminal',
     chapter: 7,
-    sectionAnchor: '7.5',
-    sectionRef: '§7.4 · §7.5',
+    sectionAnchor: '7.6',
+    sectionRef: '§7.5 · §7.6',
     family: '平面终端与现代系统',
     nameZh: '旗舰手机多频金属边框与倒 F（IFA / PIFA）天线',
     nameEn: 'Flagship Smartphone Metal-Frame Bezel & Inverted-F (IFA/PIFA) Antenna',
@@ -793,18 +793,18 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
     plates: [
       {
         role: '实物渲染',
-        figureCode: '图 7.C',
+        figureCode: '图 7.E',
         title: '旗舰手机（华为 Mate 60/70 级工艺）CNC 金属边框断缝与倒 F（IFA）双弹片馈电拆机特写',
         caption:
           '拆去玻璃后盖后的现代旗舰手机转角微距视图：拉丝钛/铝合金弧面金属中框由两条齐平的深灰纳米注塑介质断缝精准切出独立转角辐射臂，机身内部呈规整净空腔体（无冗余金属横梁）；黑色射频副板边缘伸出两枚间距数毫米的镀金弹片直接压接在金属边框内壁——一枚负责接地短路（Short），相邻一枚经 0201 匹配网络与超细 IPEX 同轴线实施 50 Ω 馈电（Feed），与外圈金属边框清晰构成教科书级倒 F（IFA）边框天线。',
         kind: 'image',
-        imageSrc: '/src/assets/images/mate70_frame_ifa_teardown_1796744800949.jpg',
+        imageSrc: '/src/assets/images/mate70_frame_ifa_teardown_1796744800949.webp',
         svgId: 'pifa-hardware',
         alt: '华为 Mate 60 与 Mate 70 风格旗舰手机拆机转角微距实物渲染图，展示拉丝金属边框纳米注塑断缝及主板边缘一接地一馈电两枚镀金弹片压接金属框形成的清晰倒 F 天线结构',
       },
       {
         role: '应用场景',
-        figureCode: '图 7.D',
+        figureCode: '图 7.F',
         title: '系统布局与机理：全金属中框 4×4 MIMO 分段复用、灵犀调谐与低 SAR 屏蔽',
         caption:
           '全面屏时代天线净空区被压缩至不足 1.5 mm，旗舰机型将四周金属中框沿注塑断点划分为 6–10 根多频段独立/共享辐射臂，配合可调孔径调谐器（Aperture Tuner）实时补偿手握失谐，并借主板地平面屏蔽背向辐射以严控头部 SAR。',
@@ -843,7 +843,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '移除白色玻璃钢天线罩后的商用 5G 3.5 GHz 64T64R AAU 实比例竖向整机（高约 80 cm、宽约 42 cm，与右图楼顶扇区天线真实比例一致）：一体成型铝合金反射背板起筋构成 8 道窄槽升起金属反射腔与列间隔离墙，槽内按约 0.5λ（~43 mm）半波长紧凑间距密排 8 列 × 12 行带顶部方形寄生引向片的宽带 ±45° 冲压金属双极化偶极子单元，紧贴背板之后为轻薄深色压铸铝散热鳍片与 64 路 T/R 有源模块。',
         kind: 'image',
-        imageSrc: '/src/assets/images/mimo_64t64r_compact_portrait_1796780121725.jpg',
+        imageSrc: '/src/assets/images/mimo_64t64r_compact_portrait_1796780121725.webp',
         svgId: 'mimo-scene',
         alt: '通信实验室测试台上的紧凑竖立式商用 5G 3.5 GHz 64T64R Massive MIMO AAU 拆罩实景图，展示 8 道升起金属反射腔窄槽、0.5 波长密排的 8 列 12 行带寄生引向片宽带双极化偶极子单元与后部深色压铸散热壳体',
       },
@@ -854,7 +854,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '三面白色玻璃钢天线罩封装的一体化有源天线单元（AAU）以 120° 扇区角架设于楼顶钢塔，根据上行信道估计矩阵 H 实时计算三维预编码权值，同频同时隙向高楼室内、中层办公区与街道车联网终端发射互不串扰的 3D 窄波束。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_mimo_tower_1796729117971.jpg',
+        imageSrc: '/src/assets/images/antenna_mimo_tower_1796729117971.webp',
         svgId: 'mimo-scene',
         hasSchematicToggle: true,
         alt: '城市楼顶钢塔部署的三扇区白色 5G 64T64R Massive MIMO 有源天线单元 AAU 宏基站实景照片',
@@ -890,7 +890,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '脱去天线罩的 64T64R ±45° 双极化阵面架设于低散射精密二维转台中心，四周深蓝碳载尖劈吸波泡棉将壁面反射压低至 −45 dB 以下，精确空口（OTA）标定 EIRP、三维方向图与 TRP。',
         kind: 'image',
-        imageSrc: '/src/assets/images/antenna_mimo_chamber_1796728141527.jpg',
+        imageSrc: '/src/assets/images/antenna_mimo_chamber_1796728141527.webp',
         svgId: 'chamber-scene',
         alt: '微波全电波暗室尖劈吸波材料与转台上 5G Massive MIMO 64T64R 双极化阵列 OTA 实测实景照片',
       },
@@ -936,7 +936,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '山脊铁塔顶部同时架设垂直 ±45° 双极化板状蜂窝基站天线与带防风罩的点对点微波抛物面中继天线。收发两塔之间并非“一条几何细线”，而是以半透明青色椭球标示的第一菲涅耳区（须保留 ≥ 0.6 r₁ 净空余隙避开山丘树冠）；同时可见一束浅金色地面反射波经平坦谷底公路折返至接收端，与直射波共同构成 §9.4 的双径干涉模型。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_los_base_station_1796781585552.jpg',
+        imageSrc: '/src/assets/images/prop_los_base_station_1796781585552.webp',
         svgId: 'prop-los-scene',
         hasSchematicToggle: true,
         alt: '山脊通信铁塔板状基站天线与点对点微波抛物面中继视距传播场景，可视化第一菲涅耳区青色椭球余隙通道与谷底公路双径反射射线',
@@ -948,7 +948,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '针对时速 350 km 高铁高架桥狭长条状走廊与车体金属玻璃高穿透损耗，沿线单管塔顶部署两只白色球形渐变折射率介质龙伯透镜天线（背侧贴合紧凑馈源阵列）。球透镜将电磁能量汇聚为沿高架铁路双向延伸的超远高增益窄笔形波束，单站纵向视距覆盖距离较传统板状扇区天线大幅延伸，显著减少高铁沿线建站密度与高频切换掉话。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_los_hsr_luneburg_1796781587766.jpg',
+        imageSrc: '/src/assets/images/prop_los_hsr_luneburg_1796781587766.webp',
         svgId: 'prop-los-scene',
         hasSchematicToggle: true,
         alt: '高铁高架桥旁单管塔顶安装两只白色球形龙伯透镜天线，沿铁路双向发射高增益蓝色窄笔形波束覆盖疾驰高速动车组的实景可视化图',
@@ -985,7 +985,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '海岸沙滩一线整齐竖立 10 根细长垂直单极子发射/接收阵列（底部铺设铜线径向地网以降低接地损耗）。激发的垂直极化高频地表面波（3–30 MHz）电场垂直于高电导率海水表面、不会被海面短路，因而紧贴地球弧面绕射弯曲前行；白色虚线标示直冲天空的光学视距边界，而在视距盲区之外的远洋，弯曲贴海面波前仍可清晰探测到地平线外货轮与超低空飞行器并返回回波。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_ground_wave_hfswr_1796781590167.jpg',
+        imageSrc: '/src/assets/images/prop_ground_wave_hfswr_1796781590167.webp',
         svgId: 'prop-ground-wave-scene',
         alt: '海岸沙滩直线排布的 10 根垂直单极子高频地波雷达阵列与铜地网，青色垂直极化地表面波紧贴弯曲海面越过白色光学视距虚线探测远洋货轮与低空巡逻机的可视化图',
       },
@@ -1031,7 +1031,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '左侧高原机动站并排架设两副 3 米级高增益白底 C 波段抛物面反射面天线（空间双分集），以极低仰角（约 1°–3°）掠过巍峨山脊发射百瓦至千瓦级高功率窄波束；两束波在对流层 2–4 km 高度的湍流大气折射率不均匀区（公共散射体）发生微弱前向散射，仅极小比例能量折返降落至群山与地球曲率彻底遮挡的 150–250 km 外双抛物面接收站。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_troposcatter_cband_1796781594766.jpg',
+        imageSrc: '/src/assets/images/prop_troposcatter_cband_1796781594766.webp',
         svgId: 'prop-troposcatter-scene',
         alt: 'C 波段 4.4 至 5.0 GHz 对流层散射通信场景可视化，左侧双分集白色抛物面天线掠过山脊照亮对流层湍流公共散射体，微弱前向散射波束跨越山脉抵达右侧视距受阻双抛物面接收站',
       },
@@ -1077,7 +1077,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '开阔平地上耸立由斜向钢绞线拉线与混凝土地锚稳固的格构铁塔，将多单元水平极化宽带线阵（水平振子幕/对数周期线阵，带陶瓷绝缘子与双线馈线）悬挂于离地高度 h ≈ 0.5λ–1.0λ 处，借地面镜像反射精确塑形 10°–20° 低起飞仰角波束。金色短波波束斜射进入高空电离层 F2 层后平滑折射折返，越过中间宽阔寂静区（Skip Zone），照亮 1000–3000 km 地球弧度之外的远洋货轮与高空航行飞机，并将微弱回波经电离层反射回传。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_skywave_hf_oth_1796781596106.jpg',
+        imageSrc: '/src/assets/images/prop_skywave_hf_oth_1796781596106.webp',
         svgId: 'prop-skywave-scene',
         alt: '短波 3 至 30 MHz 拉线铁塔架高水平极化多线阵天线斜射高空电离层 F2 层折射，越过寂静区在弯曲地球远洋识别超视距货轮与高空飞机的空间传播可视化图',
       },
@@ -1123,7 +1123,7 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         caption:
           '左上楼顶抱杆架设机械/电下倾的白色 ±45° 双极化板状扇区基站天线，向繁华城市峡谷街道辐射：青色半透明路径为掠过楼角的主直射/微阴影径，暖橙色为经高楼玻璃幕墙多次镜面反射的强多径，翠绿色为翻越建筑屋顶棱边的刃形绕射径，浅紫色为经行道树与路灯杆散射的弥散分量。多路不同时延与相位的电波在行驶轿车与行人手机处叠加干涉，构成移动通信的瑞利/莱斯衰落与时延扩展根源。',
         kind: 'image',
-        imageSrc: '/src/assets/images/prop_urban_multipath_1796781596255.jpg',
+        imageSrc: '/src/assets/images/prop_urban_multipath_1796781596255.webp',
         svgId: 'prop-multipath-scene',
         alt: '阳光明媚的现代都市峡谷中，楼顶白色定向板状扇区基站向行驶轿车与行人手机发射直射、玻璃幕墙反射、屋顶绕射及树木散射四类彩色可视化多径波束的场景图',
       },
@@ -1166,9 +1166,9 @@ export const ANTENNA_GALLERY_CATALOG: Record<string, AntennaShowcaseEntry> = {
         figureCode: '图 12.C',
         title: '新一代微米级变容二极管加载波导动态超表面天线（Echodyne / Kymeta 架构）特写',
         caption:
-          '仅约 10 mm 厚的 CNC 缎面铝平面波导馈电腔体由侧边单只黄铜 2.92mm/SMA 接口馈入导行参考波，另一侧开槽引出琥珀色 Kapton 柔性偏压排线（FPC）；顶部镜面平整的白色 Rogers 高频介质口径上精密蚀刻 16×16 亚波长镀金互补电谐振超材料缝隙（cELC），每道缝隙电容微隙处桥接的是亚毫米/微米级倒装裸片硅/砷化镓变容二极管结（仅呈极细微银色半导体微点，绝无笨重黑塑封装），施加连续模拟反偏压 Vbias 即可无移相器合成全息漏波电扫波束。',
+          '仅约 10 mm 厚的 CNC 缎面铝平面波导馈电腔体由侧边单只黄铜 2.92 mm / SMA 接口馈入导行参考波，另一侧开槽引出琥珀色 Kapton 柔性偏压排线（FPC）；顶部镜面平整的白色 Rogers 高频介质口径上精密蚀刻 16×16 亚波长镀金互补电谐振超材料缝隙（cELC），每道缝隙电容微隙处桥接的是亚毫米/微米级倒装裸片硅/砷化镓变容二极管结（仅呈极细微银色半导体微点，绝无笨重黑塑封装），施加连续模拟反偏压 Vbias 即可无移相器合成全息漏波电扫波束。',
         kind: 'image',
-        imageSrc: '/src/assets/images/msa_micron_varactor_1796778267607.jpg',
+        imageSrc: '/src/assets/images/msa_micron_varactor_1796778267607.webp',
         svgId: 'ris-scene',
         alt: '新一代 Echodyne MESA 与 Kymeta 风格波导馈电动态超表面天线微距实物渲染图，展示薄型铝波导腔体、侧边黄铜 SMA 接口、琥珀色 FPC 偏压排线以及平整镀金亚波长 cELC 超材料口径上的微米级变容二极管半导体结',
       },

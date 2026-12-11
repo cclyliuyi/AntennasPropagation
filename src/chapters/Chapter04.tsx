@@ -1,6 +1,6 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
   CheckCircle2,
@@ -44,21 +44,34 @@ import { C0 } from '../kernel/constants.ts';
 import { Formula } from '../components/Formula.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import { MicroCheckGroup, MisconceptionCard, WhatIfStrip } from '../components/PedagogyCards.tsx';
-import { S0WireLineageHero } from '../components/ch04/S0WireLineageHero.tsx';
+import { S0WireLineageHero as RawS0WireLineageHero } from '../components/ch04/S0WireLineageHero.tsx';
 import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
-import { S1DipoleFission, type S1State } from '../components/ch04/S1DipoleFission.tsx';
-import { S2GroundImage, type S2State } from '../components/ch04/S2GroundImage.tsx';
-import { S3ImpedanceTuner, type S3State } from '../components/ch04/S3ImpedanceTuner.tsx';
-import { S4FoldedBalun, type S4State } from '../components/ch04/S4FoldedBalun.tsx';
-import { S5YagiStudio, type S5State } from '../components/ch04/S5YagiStudio.tsx';
-import { S6HelixSandbox, type S6State } from '../components/ch04/S6HelixSandbox.tsx';
-import { S7LpdaScanner, type S7State } from '../components/ch04/S7LpdaScanner.tsx';
-import { S8ChuLimitChart, type S8State } from '../components/ch04/S8ChuLimitChart.tsx';
+import { S1DipoleFission as RawS1DipoleFission, type S1State } from '../components/ch04/S1DipoleFission.tsx';
+import { S2GroundImage as RawS2GroundImage, type S2State } from '../components/ch04/S2GroundImage.tsx';
+import { S3ImpedanceTuner as RawS3ImpedanceTuner, type S3State } from '../components/ch04/S3ImpedanceTuner.tsx';
+import { S4FoldedBalun as RawS4FoldedBalun, type S4State } from '../components/ch04/S4FoldedBalun.tsx';
+import { S5YagiStudio as RawS5YagiStudio, type S5State } from '../components/ch04/S5YagiStudio.tsx';
+import { S6HelixSandbox as RawS6HelixSandbox, type S6State } from '../components/ch04/S6HelixSandbox.tsx';
+import { S7LpdaScanner as RawS7LpdaScanner, type S7State } from '../components/ch04/S7LpdaScanner.tsx';
+import { S8ChuLimitChart as RawS8ChuLimitChart, type S8State } from '../components/ch04/S8ChuLimitChart.tsx';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
-import { Ch04Workshop } from '../components/ch04/Ch04Workshop.tsx';
-import { Ch04Challenges } from '../components/ch04/Ch04Challenges.tsx';
-import { Ch04KnowledgeGraph, type AllActiveChapterId } from '../components/ch04/Ch04KnowledgeGraph.tsx';
+import { Ch04Workshop as RawCh04Workshop } from '../components/ch04/Ch04Workshop.tsx';
+import { Ch04Challenges as RawCh04Challenges } from '../components/ch04/Ch04Challenges.tsx';
+import { Ch04KnowledgeGraph as RawCh04KnowledgeGraph, type AllActiveChapterId } from '../components/ch04/Ch04KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
+
+const S0WireLineageHero = memo(RawS0WireLineageHero);
+const S1DipoleFission = memo(RawS1DipoleFission);
+const S2GroundImage = memo(RawS2GroundImage);
+const S3ImpedanceTuner = memo(RawS3ImpedanceTuner);
+const S4FoldedBalun = memo(RawS4FoldedBalun);
+const S5YagiStudio = memo(RawS5YagiStudio);
+const S6HelixSandbox = memo(RawS6HelixSandbox);
+const S7LpdaScanner = memo(RawS7LpdaScanner);
+const S8ChuLimitChart = memo(RawS8ChuLimitChart);
+const Ch04Workshop = memo(RawCh04Workshop);
+const Ch04Challenges = memo(RawCh04Challenges);
+const Ch04KnowledgeGraph = memo(RawCh04KnowledgeGraph);
 
 interface Chapter04Props {
   theme: 'light' | 'dark';
@@ -236,14 +249,14 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
 
   // Unified preset dispatcher for DerivationTheater (D1–D7), MisconceptionCard (M1–M9), WhatIfStrip
   const applyPreset = useCallback(
-    (sandboxId: string, preset: Record<string, unknown>) => {
+    (sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
       const target = typeof preset.sandbox === 'string' ? preset.sandbox : sandboxId;
       if (target === 'S1') {
         patchS1({
           ...(typeof preset.L === 'number' ? { L: preset.L } : {}),
           ...(typeof preset.currentMode === 'string' ? { currentMode: preset.currentMode as S1State['currentMode'] } : {}),
         });
-        jumpTo('S1');
+        if (shouldScroll) jumpTo('S1');
       } else if (target === 'S2') {
         const patch: Partial<S2State> = {};
         if (typeof preset.h === 'number') patch.h = preset.h;
@@ -255,7 +268,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
         }
         if (typeof preset.probeDeg === 'number') patch.probeDeg = preset.probeDeg;
         patchS2(patch);
-        jumpTo('S2');
+        if (shouldScroll) jumpTo('S2');
       } else if (target === 'S3') {
         setS3((prev) => ({
           ...prev,
@@ -264,7 +277,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
           ...(preset.aScale === 10 ? { aLambda: Math.min(0.01, prev.aLambda * 10) } : {}),
           ...(typeof preset.folded === 'boolean' ? { folded: preset.folded } : {}),
         }));
-        jumpTo('S3');
+        if (shouldScroll) jumpTo('S3');
       } else if (target === 'S4') {
         setS4((prev) => ({
           ...prev,
@@ -272,7 +285,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
           ...(typeof preset.mode === 'string' ? { mode: preset.mode as S4State['mode'] } : {}),
           ...(typeof preset.icmRatio === 'number' ? { icmRatio: preset.icmRatio } : {}),
         }));
-        jumpTo('S4');
+        if (shouldScroll) jumpTo('S4');
       } else if (target === 'S5') {
         if (preset.preset === 'yagi3') {
           patchS5({ elements: YAGI_PRESETS.yagi3.elements.map((e) => ({ ...e })) });
@@ -291,7 +304,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             ],
           });
         }
-        jumpTo('S5');
+        if (shouldScroll) jumpTo('S5');
       } else if (target === 'S6') {
         setS6((prev) => ({
           ...prev,
@@ -300,14 +313,14 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
           ...(typeof preset.turns === 'number' ? { turns: preset.turns } : {}),
           ...(typeof preset.showUnrolled === 'boolean' ? { showUnrolled: preset.showUnrolled } : {}),
         }));
-        jumpTo('S6');
+        if (shouldScroll) jumpTo('S6');
       } else if (target === 'S7') {
         setS7((prev) => ({
           ...prev,
           ...(typeof preset.tau === 'number' ? { tau: preset.tau } : {}),
           ...(typeof preset.sigma === 'number' ? { sigma: preset.sigma } : {}),
         }));
-        jumpTo('S7');
+        if (shouldScroll) jumpTo('S7');
       } else if (target === 'S8') {
         setS8((prev) => ({
           ...prev,
@@ -315,27 +328,42 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
           ...(preset.kaScale === 0.5 ? { ka: Math.max(0.05, Number((prev.ka * 0.5).toFixed(3))) } : {}),
           ...(typeof preset.userFbwPct === 'number' ? { userFbwPct: preset.userFbwPct } : {}),
         }));
-        jumpTo('S8');
+        if (shouldScroll) jumpTo('S8');
       }
     },
     [jumpTo, patchS1, patchS2, patchS5],
   );
 
-  // Track active section on scroll
+  // Track active section on scroll (rAF-throttled to avoid forced reflow per scroll pixel)
   useEffect(() => {
     const ids = CH04_SECTIONS.map((s) => s.id);
-    const onScroll = () => {
+    let rafId = 0;
+    const measure = () => {
+      rafId = 0;
       const y = window.scrollY + 130;
       let cur = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && el.offsetTop <= y) cur = id;
       }
-      setActiveSec(cur);
+      setActiveSec((prev) => (prev === cur ? prev : cur));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(measure);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
+
+  const patchS3 = useCallback((p: Partial<S3State>) => setS3((prev) => ({ ...prev, ...p })), []);
+  const patchS4 = useCallback((p: Partial<S4State>) => setS4((prev) => ({ ...prev, ...p })), []);
+  const patchS6 = useCallback((p: Partial<S6State>) => setS6((prev) => ({ ...prev, ...p })), []);
+  const patchS7 = useCallback((p: Partial<S7State>) => setS7((prev) => ({ ...prev, ...p })), []);
+  const patchS8 = useCallback((p: Partial<S8State>) => setS8((prev) => ({ ...prev, ...p })), []);
+  const jumpToLineage = useCallback(() => jumpTo('s4-0'), [jumpTo]);
 
   // Keyboard shortcut 'S' toggles Symbols Reference Drawer
   useEffect(() => {
@@ -412,7 +440,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
       },
       {
         id: 'G-04',
-        name: '50Ω VSWR 与固定尺寸扫频带宽',
+        name: '50 Ω VSWR 与固定尺寸扫频带宽',
         val: `VSWR=${gammaFromZ(res1e3.rRes, 0, 50).vswr.toFixed(2)} · FBW=${bw1e3.fbwPct.toFixed(2)}%`,
         target: '1.28 · 9.82%',
         ok: Math.abs(gammaFromZ(res1e3.rRes, 0, 50).vswr - 1.28) < 0.02 && Math.abs(bw1e3.fbwPct - 9.82) < 0.15,
@@ -468,7 +496,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
       },
       {
         id: 'G-12',
-        name: 'Chu 极限 (ka=0.5 与 433.92MHz·5cm)',
+        name: 'Chu 极限（ka = 0.5 与 433.92 MHz · 5 cm）',
         val: `Q=${chu05.q.toFixed(2)}, FBW=${chu05.fbw.toFixed(2)}% · ka(C4)=${kaC4.toFixed(4)}`,
         target: '10.00, 7.07% · 0.2274',
         ok: Math.abs(chu05.q - 10) < 0.05 && Math.abs(chu05.fbw - 7.07) < 0.05 && Math.abs(kaC4 - 0.2274) < 0.002,
@@ -635,7 +663,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <div className="card-h">
               <FlaskConical size={14} />
               <span className="tag">G-01 ~ G-14 实时自检</span>
-              <span>全部由 src/kernel/wire/*（及共享 wire/mutual.ts）即时算得</span>
+              <span>全部由内置线天线与互耦双精度计算内核即时算得</span>
               <span style={{ flex: 1 }} />
               <button type="button" className="ibtn sm ghost" onClick={() => setBenchOpen(false)} aria-label="关闭基准抽屉">
                 <X size={14} />
@@ -752,7 +780,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             </p>
 
             {/* Structure FIRST: S1 */}
-            <S1DipoleFission state={s1} onChange={patchS1} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S1DipoleFission state={s1} onChange={patchS1} onJumpToLineage={jumpToLineage} />
 
             {/* Hard Learning Gate G1 */}
             <div
@@ -792,7 +820,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             {/* Derivation D1 AFTER S1 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D1}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <MisconceptionCard
@@ -806,12 +834,12 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             </p>
 
             {/* Structure FIRST: S3 */}
-            <S3ImpedanceTuner state={s3} onChange={(p) => setS3((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S3ImpedanceTuner state={s3} onChange={patchS3} onJumpToLineage={jumpToLineage} />
 
             {/* Derivation D2 AFTER S3 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D2}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <MisconceptionCard
@@ -850,7 +878,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <AntennaShowcasePlate antennaId="monopole-ground" />
 
             {/* Structure FIRST: S2 */}
-            <S2GroundImage state={s2} onChange={patchS2} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S2GroundImage state={s2} onChange={patchS2} onJumpToLineage={jumpToLineage} />
 
             {/* Hard Learning Gate G2 */}
             <div
@@ -893,7 +921,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             {/* Derivation D3 AFTER S2 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D3}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <div style={{ display: 'grid', gap: 10 }}>
@@ -936,12 +964,12 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             </p>
 
             {/* Structure FIRST: S4 */}
-            <S4FoldedBalun state={s4} onChange={(p) => setS4((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S4FoldedBalun state={s4} onChange={patchS4} onJumpToLineage={jumpToLineage} />
 
             {/* Derivation D4 AFTER S4 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D4}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <div style={{ display: 'grid', gap: 10 }}>
@@ -981,7 +1009,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <AntennaShowcasePlate antennaId="yagi-dipole" />
 
             {/* Structure FIRST: S5 Flagship Yagi Studio */}
-            <S5YagiStudio state={s5} onChange={patchS5} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S5YagiStudio state={s5} onChange={patchS5} onJumpToLineage={jumpToLineage} />
 
             {/* Hard Learning Gate G3 */}
             <div
@@ -1027,7 +1055,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             {/* Derivation D5 AFTER S5 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D5}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             {/* Historical margin note */}
@@ -1081,12 +1109,12 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <AntennaShowcasePlate antennaId="helical-axial" />
 
             {/* Structure FIRST: S6 */}
-            <S6HelixSandbox state={s6} onChange={(p) => setS6((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S6HelixSandbox state={s6} onChange={patchS6} onJumpToLineage={jumpToLineage} />
 
             {/* Derivation D6 AFTER S6 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D6}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <MisconceptionCard
@@ -1122,7 +1150,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             <AntennaShowcasePlate antennaId="log-periodic" />
 
             {/* Structure FIRST: S7 */}
-            <S7LpdaScanner state={s7} onChange={(p) => setS7((prev) => ({ ...prev, ...p }))} onJumpToLineage={() => jumpTo('s4-0')} />
+            <S7LpdaScanner state={s7} onChange={patchS7} onJumpToLineage={jumpToLineage} />
 
             <p style={{ marginTop: 18 }}>
               除了离散的等比振子列（LPDA），拉姆齐（Rumsey）在 1957 年提出更深刻的<strong>非频变角度原理</strong>：若天线几何形状完全仅由角度定义（不含绝对特征长度），则其电性能理论上与频率无关。由此诞生的<strong>阿基米德螺旋天线</strong>与<strong>等角（对数）螺旋天线</strong>可在 <b>10:1</b> 以上超宽频带内输出纯圆极化波束，是宽带电子侦察与多频卫星导航的核心宽带线天线。
@@ -1136,12 +1164,12 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
             </p>
 
             {/* Structure FIRST: S8 */}
-            <S8ChuLimitChart state={s8} onChange={(p) => setS8((prev) => ({ ...prev, ...p }))} />
+            <S8ChuLimitChart state={s8} onChange={patchS8} />
 
             {/* Derivation D7 AFTER S7 & S8 */}
             <DerivationTheater
               spec={CH04_DERIVATIONS.D7}
-              onSyncSandbox={(sbxId, preset) => applyPreset(sbxId, preset)}
+              onSyncSandbox={applyPreset}
             />
 
             <MisconceptionCard
@@ -1213,7 +1241,7 @@ export function Chapter04({ theme, onToggleTheme, onSelectChapter }: Chapter04Pr
                   sectionLabel: '§4.W',
                   labTitle: '线天线选型与 Chu–McLean 物理极限综合设计',
                   scenarioName: `${s8.calcFreqMhz.toFixed(1)} MHz · 电尺寸 ka = ${s8.ka.toFixed(2)}（效率 ${(s8.etaRad * 100).toFixed(0)}%）`,
-                  objective: '基于电尺寸 ka 与辐射效率 η_rad 量化单模电小天线的最小品质因数 Q_min 与最大可达相对带宽，对照半波振子 73.08 Ω CODATA 精确基准。',
+                  objective: '基于电尺寸 ka 与辐射效率 ηᵣₐd 量化单模电小天线的最小品质因数 Qₘᵢₙ 与最大可达相对带宽，对照半波振子 73.08 Ω CODATA 精确基准。',
                   formulaTex: 'Q_{\\mathrm{Chu}} = \\frac{1}{(ka)^3} + \\frac{1}{ka},\\qquad \\mathrm{FBW} \\le \\frac{\\mathrm{VSWR}-1}{\\eta_{\\mathrm{rad}} Q_{\\mathrm{Chu}}\\sqrt{\\mathrm{VSWR}}}',
                   parameters: [
                     { name: '工作频率', symbolTex: 'f', value: s8.calcFreqMhz.toFixed(2), unit: 'MHz' },

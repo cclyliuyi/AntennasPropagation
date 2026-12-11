@@ -14,10 +14,29 @@ import {
 import { isStudyTrackId } from './studyTrack.ts';
 import { TRANSFER_MASTERY_KEY } from './methodologyTransfer.ts';
 import { getReviewStorageKey } from './reviewCardProgress.ts';
+import {
+  DEFAULT_LEARNING_DEPTH,
+  LEARNING_DEPTH_STORAGE_KEY,
+  type LearningDepthMode,
+} from './learningDepth.ts';
 
 export const ARCHIVE_SCHEMA_NAME = 'em-textbook-archive';
 export const ARCHIVE_SCHEMA_VERSION = 1;
 export const MAX_ARCHIVE_BYTES = 2 * 1024 * 1024; // 2 MB hard safety guard
+
+const INVERSION_KEY = 'em_book_inversion_v1';
+const EXTENDED_PROGRESS_KEYS = {
+  derivCloze: 'em_book_deriv_cloze_v1',
+  challengeScores: 'em_book_challenge_scores_v1',
+  counterfactual: 'em_book_counterfactual_v1',
+  linkBudget: 'em_book_link_budget_v1',
+} as const;
+
+export type ExtendedProgressKey = keyof typeof EXTENDED_PROGRESS_KEYS;
+
+function isLearningDepthMode(v: unknown): v is LearningDepthMode {
+  return v === 'undergrad' || v === 'grad';
+}
 
 export interface BookArchiveEnvelopeV1 {
   schema: typeof ARCHIVE_SCHEMA_NAME;
@@ -25,11 +44,13 @@ export interface BookArchiveEnvelopeV1 {
   exportedAt: string;
   bookEdition: string;
   studyTrack: StudyTrackId;
+  depthMode?: LearningDepthMode;
   readerState: BookReaderState;
   transferCompleted: number[];
   chapterProgress: Partial<Record<ActiveChapter, Record<string, unknown>>>;
   srsMastery: Partial<Record<ActiveChapter, string[]>>;
   inversionRecords?: Record<string, unknown>;
+  extendedProgress?: Partial<Record<ExtendedProgressKey, Record<string, unknown>>>;
 }
 
 export interface StorageReadWrite {
@@ -120,14 +141,20 @@ export function exportBookArchive(
         : null;
 
   let studyTrack: StudyTrackId = DEFAULT_STUDY_TRACK;
+  let depthMode: LearningDepthMode | undefined;
   let readerState: BookReaderState = getDefaultReaderState();
   let transferCompleted: number[] = [];
   const chapterProgress: Partial<Record<ActiveChapter, Record<string, unknown>>> = {};
   const srsMastery: Partial<Record<ActiveChapter, string[]>> = {};
+  let inversionRecords: Record<string, unknown> | undefined;
+  const extendedProgress: Partial<Record<ExtendedProgressKey, Record<string, unknown>>> = {};
 
   if (store) {
     const rawTrack = store.getItem(STUDY_TRACK_STORAGE_KEY);
     if (isStudyTrackId(rawTrack)) studyTrack = rawTrack;
+
+    const rawDepth = store.getItem(LEARNING_DEPTH_STORAGE_KEY);
+    if (isLearningDepthMode(rawDepth)) depthMode = rawDepth;
 
     try {
       const rawReader = store.getItem(BOOK_READER_STORAGE_KEY);
@@ -176,9 +203,37 @@ export function exportBookArchive(
         // ignore malformed review mastery
       }
     }
+
+    try {
+      const rawInv = store.getItem(INVERSION_KEY);
+      if (rawInv) {
+        const cleanInv = sanitizePlainObject(JSON.parse(rawInv));
+        if (cleanInv && Object.keys(cleanInv).length > 0) {
+          inversionRecords = cleanInv;
+        }
+      }
+    } catch {
+      // ignore malformed inversion records
+    }
+
+    for (const [extKey, storageKey] of Object.entries(EXTENDED_PROGRESS_KEYS) as Array<
+      [ExtendedProgressKey, string]
+    >) {
+      try {
+        const rawExt = store.getItem(storageKey);
+        if (rawExt) {
+          const cleanExt = sanitizePlainObject(JSON.parse(rawExt));
+          if (cleanExt && Object.keys(cleanExt).length > 0) {
+            extendedProgress[extKey] = cleanExt;
+          }
+        }
+      } catch {
+        // ignore malformed extended progress
+      }
+    }
   }
 
-  return {
+  const envelope: BookArchiveEnvelopeV1 = {
     schema: ARCHIVE_SCHEMA_NAME,
     schemaVersion: ARCHIVE_SCHEMA_VERSION,
     exportedAt: nowIso,
@@ -189,6 +244,12 @@ export function exportBookArchive(
     chapterProgress,
     srsMastery,
   };
+  if (depthMode) envelope.depthMode = depthMode;
+  if (inversionRecords) envelope.inversionRecords = inversionRecords;
+  if (Object.keys(extendedProgress).length > 0) {
+    envelope.extendedProgress = extendedProgress;
+  }
+  return envelope;
 }
 
 export function parseBookArchiveJson(rawText: string): ArchiveParseResult | ArchiveParseError {
@@ -272,9 +333,27 @@ export function parseBookArchiveJson(rawText: string): ArchiveParseResult | Arch
     srsMastery,
   };
 
+  if (isLearningDepthMode(obj.depthMode)) {
+    envelope.depthMode = obj.depthMode;
+  }
+
   if (obj.inversionRecords && typeof obj.inversionRecords === 'object' && !Array.isArray(obj.inversionRecords)) {
     const cleanInv = sanitizePlainObject(obj.inversionRecords);
-    if (cleanInv) envelope.inversionRecords = cleanInv;
+    if (cleanInv && Object.keys(cleanInv).length > 0) envelope.inversionRecords = cleanInv;
+  }
+
+  if (obj.extendedProgress && typeof obj.extendedProgress === 'object' && !Array.isArray(obj.extendedProgress)) {
+    const extOut: Partial<Record<ExtendedProgressKey, Record<string, unknown>>> = {};
+    for (const extKey of Object.keys(EXTENDED_PROGRESS_KEYS) as ExtendedProgressKey[]) {
+      const rawVal = (obj.extendedProgress as Record<string, unknown>)[extKey];
+      const cleanVal = sanitizePlainObject(rawVal);
+      if (cleanVal && Object.keys(cleanVal).length > 0) {
+        extOut[extKey] = cleanVal;
+      }
+    }
+    if (Object.keys(extOut).length > 0) {
+      envelope.extendedProgress = extOut;
+    }
   }
 
   return {
@@ -295,7 +374,7 @@ export function applyBookArchive(
   envelope: BookArchiveEnvelopeV1,
   mode: ArchiveImportMode,
   storage?: StorageReadWrite | null,
-): { readerState: BookReaderState; studyTrack: StudyTrackId } {
+): { readerState: BookReaderState; studyTrack: StudyTrackId; depthMode?: LearningDepthMode } {
   const store =
     storage !== undefined
       ? storage
@@ -304,13 +383,21 @@ export function applyBookArchive(
         : null;
 
   if (!store) {
-    return { readerState: envelope.readerState, studyTrack: envelope.studyTrack };
+    return {
+      readerState: envelope.readerState,
+      studyTrack: envelope.studyTrack,
+      depthMode: envelope.depthMode,
+    };
   }
 
   const current = exportBookArchive(store);
+  const resolvedDepth = envelope.depthMode ?? current.depthMode ?? DEFAULT_LEARNING_DEPTH;
 
   if (mode === 'overwrite') {
     store.setItem(STUDY_TRACK_STORAGE_KEY, envelope.studyTrack);
+    if (envelope.depthMode) {
+      store.setItem(LEARNING_DEPTH_STORAGE_KEY, envelope.depthMode);
+    }
     store.setItem(BOOK_READER_STORAGE_KEY, JSON.stringify(envelope.readerState));
     store.setItem(TRANSFER_MASTERY_KEY, JSON.stringify(envelope.transferCompleted));
     for (const ch of BOOK_CHAPTERS) {
@@ -322,7 +409,26 @@ export function applyBookArchive(
       if (srs && srs.length > 0) store.setItem(getReviewStorageKey(ch.id), JSON.stringify(srs));
       else store.removeItem?.(getReviewStorageKey(ch.id));
     }
-    return { readerState: envelope.readerState, studyTrack: envelope.studyTrack };
+    if (envelope.inversionRecords && Object.keys(envelope.inversionRecords).length > 0) {
+      store.setItem(INVERSION_KEY, JSON.stringify(envelope.inversionRecords));
+    } else {
+      store.removeItem?.(INVERSION_KEY);
+    }
+    for (const [extKey, storageKey] of Object.entries(EXTENDED_PROGRESS_KEYS) as Array<
+      [ExtendedProgressKey, string]
+    >) {
+      const val = envelope.extendedProgress?.[extKey];
+      if (val && Object.keys(val).length > 0) {
+        store.setItem(storageKey, JSON.stringify(val));
+      } else {
+        store.removeItem?.(storageKey);
+      }
+    }
+    return {
+      readerState: envelope.readerState,
+      studyTrack: envelope.studyTrack,
+      depthMode: resolvedDepth,
+    };
   }
 
   // Merge mode (union sets without losing existing local progress)
@@ -345,6 +451,9 @@ export function applyBookArchive(
   ).sort((a, b) => a - b);
 
   store.setItem(STUDY_TRACK_STORAGE_KEY, envelope.studyTrack);
+  if (envelope.depthMode) {
+    store.setItem(LEARNING_DEPTH_STORAGE_KEY, envelope.depthMode);
+  }
   store.setItem(BOOK_READER_STORAGE_KEY, JSON.stringify(mergedReader));
   store.setItem(TRANSFER_MASTERY_KEY, JSON.stringify(mergedTransfer));
 
@@ -363,7 +472,28 @@ export function applyBookArchive(
     }
   }
 
-  return { readerState: mergedReader, studyTrack: envelope.studyTrack };
+  if (envelope.inversionRecords) {
+    store.setItem(
+      INVERSION_KEY,
+      JSON.stringify({ ...(current.inversionRecords ?? {}), ...envelope.inversionRecords }),
+    );
+  }
+
+  for (const [extKey, storageKey] of Object.entries(EXTENDED_PROGRESS_KEYS) as Array<
+    [ExtendedProgressKey, string]
+  >) {
+    const incomingVal = envelope.extendedProgress?.[extKey];
+    if (incomingVal) {
+      const existingVal = current.extendedProgress?.[extKey];
+      store.setItem(storageKey, JSON.stringify({ ...(existingVal ?? {}), ...incomingVal }));
+    }
+  }
+
+  return {
+    readerState: mergedReader,
+    studyTrack: envelope.studyTrack,
+    depthMode: resolvedDepth,
+  };
 }
 
 export function buildArchiveFilename(date: Date = new Date()): string {

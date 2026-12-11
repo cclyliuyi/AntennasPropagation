@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import katex from 'katex';
 import { Bookmark, Moon, Sun } from 'lucide-react';
@@ -30,6 +30,67 @@ import {
   lookupLegacyTokenSymbol,
   type SemanticRole,
 } from '../utils/formulaSymbols.ts';
+import { withBaseUrl } from '../utils/assetUrl.ts';
+import { copyTextToClipboard } from '../utils/dataExport.ts';
+import {
+  analyzeUlaPattern,
+  arrayWeights,
+  gratingLobeMaxSpacing,
+} from '../kernel/array/arrayPhysics.ts';
+
+function parseLiveCh05ArrayParams(capsuleText: string): {
+  nElements: number;
+  dLambda: number;
+  scanDeg: number;
+  freqGhz: number;
+} {
+  let nElements = 16;
+  let dLambda = 0.5;
+  let scanDeg = 30;
+  const freqGhz = 10;
+
+  try {
+    const raw = localStorage.getItem('ch05.state');
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const candidates = [parsed, parsed.s5, parsed.s6, parsed.s4, parsed.s3].filter(
+        (x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'),
+      );
+      for (const obj of candidates) {
+        if (typeof obj.N === 'number' && obj.N >= 2 && obj.N <= 128) nElements = Math.round(obj.N);
+        if (typeof obj.d === 'number' && obj.d >= 0.1 && obj.d <= 3.0) dLambda = obj.d;
+        if (typeof obj.th0 === 'number' && Math.abs(obj.th0) <= 85) scanDeg = obj.th0;
+        if (typeof obj.theta0 === 'number' && Math.abs(obj.theta0) <= 85) scanDeg = obj.theta0;
+      }
+    }
+  } catch {
+    // fallback to capsuleText regex parsing
+  }
+
+  const mN = /N\s*=\s*(\d{1,3})/i.exec(capsuleText);
+  if (mN) {
+    const v = Number(mN[1]);
+    if (v >= 2 && v <= 128) nElements = v;
+  }
+  const mD = /d(?:\/λ)?\s*=\s*(\d+(?:\.\d+)?)/i.exec(capsuleText);
+  if (mD) {
+    const v = Number(mD[1]);
+    if (v >= 0.1 && v <= 3.0) dLambda = v;
+  }
+  const mTh = /θ[₀0]\s*=\s*([+-]?\d+(?:\.\d+)?)/i.exec(capsuleText);
+  if (mTh) {
+    const v = Number(mTh[1]);
+    if (Math.abs(v) <= 85) scanDeg = v;
+  }
+  return { nElements, dLambda, scanDeg, freqGhz };
+}
+
+function getSafePostMessageOrigin(): string {
+  if (typeof window === 'undefined') return '*';
+  return window.location.origin && window.location.origin !== 'null'
+    ? window.location.origin
+    : '*';
+}
 
 const CH05_WHAT_IF_CHECKS = [
   {
@@ -655,9 +716,95 @@ function upgradeCh05IframeMath(doc: Document, root: Node): void {
       button .inline-math .katex,
       label .inline-math .katex,
       .tag .inline-math .katex { font-size: 0.98em; }
+      .ch05-eq-wrap {
+        position: relative;
+        padding-right: 108px;
+      }
+      .ch05-eq-num {
+        position: absolute;
+        top: 50%;
+        right: 48px;
+        transform: translateY(-50%);
+        font-family: var(--f-mono, ui-monospace, monospace);
+        font-size: 11.5px;
+        color: var(--c-ink3, #7a7368);
+        user-select: all;
+      }
+      .ch05-eq-copy {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        height: 21px;
+        padding: 0 7px;
+        border: 1px solid var(--c-rule2, #cfcbc1);
+        border-radius: 4px;
+        background: var(--c-panel, #fff);
+        color: var(--c-ink3, #7a7368);
+        font-family: var(--f-mono, ui-monospace, monospace);
+        font-size: 10.5px;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+      .ch05-eq-wrap:hover .ch05-eq-copy,
+      .ch05-eq-wrap:focus-within .ch05-eq-copy,
+      .ch05-eq-copy.is-copied {
+        opacity: 1;
+      }
+      .ch05-eq-copy.is-copied {
+        color: var(--c-ok, #2f7d4f);
+        border-color: var(--c-ok, #2f7d4f);
+      }
+      @media (hover: none) {
+        .ch05-eq-copy { opacity: 0.78; }
+      }
     `;
     doc.head?.appendChild(style);
   }
+
+  // Upgrade display derivation formulas inside Chapter 5 iframe with equation numbers & copy button
+  const derivBlocks = doc.querySelectorAll<HTMLElement>('.theater, .deriv');
+  derivBlocks.forEach((block, dIdx) => {
+    const secEl = block.closest<HTMLElement>('section[data-n]');
+    const secNum = secEl?.dataset.n || `5.${dIdx + 1}`;
+    const stepTexList = block.querySelectorAll<HTMLElement>('.st .tex');
+    stepTexList.forEach((texEl, sIdx) => {
+      if (texEl.dataset.ch05EqEnhanced === '1') return;
+      if (!texEl.querySelector('.katex-display')) return;
+      texEl.dataset.ch05EqEnhanced = '1';
+      texEl.classList.add('ch05-eq-wrap');
+      const eqLabel = `${secNum}-${sIdx + 1}`;
+      const numSpan = doc.createElement('span');
+      numSpan.className = 'ch05-eq-num';
+      numSpan.textContent = `(${eqLabel})`;
+      numSpan.title = `教材公式编号：式 (${eqLabel})`;
+      texEl.appendChild(numSpan);
+
+      const copyBtn = doc.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'ch05-eq-copy';
+      copyBtn.textContent = '复制';
+      copyBtn.title = `复制式 (${eqLabel}) 表达式文本`;
+      copyBtn.setAttribute('aria-label', `复制式 (${eqLabel})`);
+      copyBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const katexEl = texEl.querySelector('.katex-display');
+        const rawMath = (katexEl?.textContent || '').replace(/\s+/g, ' ').trim();
+        void copyTextToClipboard(rawMath ? `${rawMath}   (${eqLabel})` : `(${eqLabel})`).then(
+          (ok) => {
+            if (!ok) return;
+            copyBtn.textContent = '已复制';
+            copyBtn.classList.add('is-copied');
+            doc.defaultView?.setTimeout(() => {
+              copyBtn.textContent = '复制';
+              copyBtn.classList.remove('is-copied');
+            }, 1800);
+          },
+        );
+      });
+      texEl.appendChild(copyBtn);
+    });
+  });
 
   const textNodes: Text[] = [];
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -712,6 +859,7 @@ export function Chapter05({
     bookmarks,
     onToggleBookmark,
     studyTrack,
+    depthMode,
     presenterMode,
   } = usePublication();
 
@@ -728,6 +876,22 @@ export function Chapter05({
   const isBookmarked = bookmarks.includes(5);
   const ch05Bundle = ALL_CHAPTER_REVIEW_BUNDLES[5];
 
+  const liveCh05Report = useMemo(() => {
+    const p = parseLiveCh05ArrayParams(capsuleText);
+    const dMax = gratingLobeMaxSpacing(Math.abs(p.scanDeg));
+    const weights = arrayWeights(p.nElements, 'uniform');
+    const pat = analyzeUlaPattern(weights, p.dLambda, p.scanDeg);
+    const hasGratingRisk = p.dLambda > dMax + 1e-4;
+    return {
+      ...p,
+      dMax,
+      hpbwDeg: pat.hpbwDeg,
+      sllDb: pat.sllDb,
+      directivityDb: pat.directivityDb,
+      hasGratingRisk,
+    };
+  }, [capsuleText]);
+
   useEffect(() => {
     return () => {
       observerRef.current?.disconnect();
@@ -739,20 +903,31 @@ export function Chapter05({
     };
   }, []);
 
-  // Sync theme & studyTrack down to Chapter 5 iframe whenever they change
+  // Sync theme, studyTrack, depthMode & presenterMode down to Chapter 5 iframe whenever they change
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
     if (win) {
-      win.postMessage({ type: 'em-theme', theme }, '*');
+      win.postMessage({ type: 'em-theme', theme }, getSafePostMessageOrigin());
     }
   }, [theme]);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
     if (win) {
-      win.postMessage({ type: 'em-study-track', studyTrack }, '*');
+      win.postMessage({ type: 'em-study-track', studyTrack }, getSafePostMessageOrigin());
     }
   }, [studyTrack]);
+
+  useEffect(() => {
+    const doc = iframeRef.current?.contentDocument;
+    if (doc?.documentElement) {
+      doc.documentElement.dataset.depth = depthMode;
+    }
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage({ type: 'em-depth-mode', depthMode }, getSafePostMessageOrigin());
+    }
+  }, [depthMode]);
 
   useEffect(() => {
     const win = iframeRef.current?.contentWindow;
@@ -761,13 +936,15 @@ export function Chapter05({
       doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
     }
     if (win) {
-      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, '*');
+      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, getSafePostMessageOrigin());
     }
   }, [presenterMode]);
 
   // Listen for navigation, search shortcut, and live reading metadata from Chapter 5
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
+      const expectedOrigin = getSafePostMessageOrigin();
+      if (expectedOrigin !== '*' && ev.origin !== expectedOrigin) return;
       if (!ev.data || typeof ev.data !== 'object') return;
       const msg = ev.data as Record<string, unknown>;
       if (msg.type === 'em-ch05-meta') {
@@ -798,7 +975,7 @@ export function Chapter05({
       const win = iframeRef.current?.contentWindow;
       const doc = iframeRef.current?.contentDocument;
       if (win) {
-        win.postMessage({ type: 'em-scroll-section', section }, '*');
+        win.postMessage({ type: 'em-scroll-section', section }, getSafePostMessageOrigin());
       } else if (doc) {
         const clean = section.replace(/^§\s*/, '').split(/[\s–—\-/,]+/)[0] ?? '';
         const targetId = clean.startsWith('s') ? clean : `s${clean.replace('.', '-')}`;
@@ -841,9 +1018,11 @@ export function Chapter05({
     const win = iframeRef.current?.contentWindow;
     const doc = iframeRef.current?.contentDocument;
     if (win) {
-      win.postMessage({ type: 'em-theme', theme }, '*');
-      win.postMessage({ type: 'em-study-track', studyTrack }, '*');
-      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, '*');
+      const targetOrigin = getSafePostMessageOrigin();
+      win.postMessage({ type: 'em-theme', theme }, targetOrigin);
+      win.postMessage({ type: 'em-study-track', studyTrack }, targetOrigin);
+      win.postMessage({ type: 'em-depth-mode', depthMode }, targetOrigin);
+      win.postMessage({ type: 'em-presenter', enabled: presenterMode }, targetOrigin);
     }
     if (pendingSection) {
       window.setTimeout(() => {
@@ -854,6 +1033,7 @@ export function Chapter05({
     if (!doc || !doc.body) return;
     if (doc.documentElement) {
       doc.documentElement.dataset.presenter = presenterMode ? 'on' : 'off';
+      doc.documentElement.dataset.depth = depthMode;
     }
 
     // Inject unified Knowledge Graph, Review Cards, Methodology Studio, Antenna Showcase & Hero 3D styles into Chapter 5 iframe document
@@ -969,7 +1149,7 @@ export function Chapter05({
 
       <iframe
         ref={iframeRef}
-        src="/ch05/index.html"
+        src={withBaseUrl('ch05/index.html')}
         title="第 5 章 阵列天线：相控干涉与空间波束调控"
         className="ch05-embed-frame"
         onLoad={handleFrameLoad}
@@ -984,22 +1164,53 @@ export function Chapter05({
                 chapterNum: 5,
                 sectionLabel: '§5.11',
                 labTitle: '均匀相控阵波束扫描与栅瓣抑制设计',
-                scenarioName: capsuleText ? `当前阵列胶囊：${capsuleText}` : '16 元 X 波段（10 GHz）相控阵 30° 扫描',
+                scenarioName: capsuleText
+                  ? `当前阵列工况：${capsuleText}`
+                  : `${liveCh05Report.nElements} 元（${liveCh05Report.freqGhz.toFixed(1)} GHz）相控阵 ${liveCh05Report.scanDeg.toFixed(0)}° 扫描`,
                 objective: '应用空间采样定理校核无栅瓣阵元间距上限，量化扫描角与加权窗函数对主瓣宽度和副瓣电平的联合影响。',
                 formulaTex: '\\frac{d}{\\lambda} \\le \\frac{1}{1 + |\\sin\\theta_0|},\\qquad \\mathrm{AF}(u) = \\sum_{n=0}^{N-1} w_n \\mathrm{e}^{\\mathrm{j}2\\pi n (d/\\lambda)(u - u_0)}',
                 parameters: [
-                  { name: '阵元规模', symbolTex: 'N', value: '16', unit: '元' },
-                  { name: '归一化间距', symbolTex: 'd/\\lambda', value: '0.50', unit: 'λ' },
-                  { name: '最大扫描角', symbolTex: '\\theta_0', value: '30', unit: '°' },
-                  { name: '工作频率', symbolTex: 'f', value: '10.0', unit: 'GHz' },
+                  { name: '阵元规模', symbolTex: 'N', value: String(liveCh05Report.nElements), unit: '元' },
+                  { name: '归一化间距', symbolTex: 'd/\\lambda', value: liveCh05Report.dLambda.toFixed(2), unit: 'λ' },
+                  { name: '扫描指向角', symbolTex: '\\theta_0', value: liveCh05Report.scanDeg.toFixed(1), unit: '°' },
+                  { name: '参考工作频率', symbolTex: 'f', value: liveCh05Report.freqGhz.toFixed(1), unit: 'GHz' },
                 ],
                 metrics: [
-                  { name: '无栅瓣间距上限', symbolTex: 'd_{\\max}/\\lambda', value: '0.667', unit: 'λ', status: 'pass', note: '当前 0.50λ 留有充足安全余量' },
-                  { name: '均匀加权第一副瓣', symbolTex: '\\mathrm{SLL}', value: '−13.2', unit: 'dB', status: 'info', note: '采用汉宁/切比雪夫加权可进一步压低' },
+                  {
+                    name: '无栅瓣间距上限',
+                    symbolTex: 'd_{\\max}/\\lambda',
+                    value: liveCh05Report.dMax.toFixed(3),
+                    unit: 'λ',
+                    status: liveCh05Report.hasGratingRisk ? 'warn' : 'pass',
+                    note: liveCh05Report.hasGratingRisk
+                      ? `当前 ${liveCh05Report.dLambda.toFixed(2)} λ 已超界，可见空间出现栅瓣`
+                      : `当前 ${liveCh05Report.dLambda.toFixed(2)} λ 留有安全无栅瓣余量`,
+                  },
+                  {
+                    name: '半功率波束宽度',
+                    symbolTex: '\\mathrm{HPBW}',
+                    value: liveCh05Report.hpbwDeg.toFixed(2),
+                    unit: '°',
+                    status: 'info',
+                    note: `近似方向性系数 ${liveCh05Report.directivityDb.toFixed(2)} dBi`,
+                  },
+                  {
+                    name: '第一副瓣电平（均匀加权）',
+                    symbolTex: '\\mathrm{SLL}',
+                    value: liveCh05Report.sllDb.toFixed(2),
+                    unit: 'dB',
+                    status: 'info',
+                    note: '采用切比雪夫/泰勒加权可进一步压低副瓣',
+                  },
                 ],
-                numericParams: { nElements: 16, dLambda: 0.5, scanDeg: 30, freqGhz: 10 },
+                numericParams: {
+                  nElements: liveCh05Report.nElements,
+                  dLambda: Number(liveCh05Report.dLambda.toFixed(3)),
+                  scanDeg: Number(liveCh05Report.scanDeg.toFixed(1)),
+                  freqGhz: liveCh05Report.freqGhz,
+                },
                 conclusionNotes: [
-                  '为确保在 ±30° 扫描范围内可见空间不出现寄生栅瓣，阵元间距须严格满足 d/λ ≤ 1/(1 + |sin θ₀|) = 0.667。',
+                  `在 ±${Math.abs(liveCh05Report.scanDeg).toFixed(1)}° 扫描范围内为避免可见空间出现寄生栅瓣，阵元间距须严格满足 d/λ ≤ 1/(1 + |sin θ₀|) = ${liveCh05Report.dMax.toFixed(3)}。`,
                   '幅度加权（泰勒/切比雪夫）压低副瓣必然伴随主瓣展宽与口径效率轻微下降，符合空域傅里叶不确定性权衡。',
                 ],
               }}

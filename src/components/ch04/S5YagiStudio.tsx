@@ -3,6 +3,7 @@ import { Maximize2, Minimize2, Play, Pause, Plus, Trash2, RotateCcw } from 'luci
 import { solveYagi, YAGI_PRESETS, type YagiElement } from '../../kernel/wire/index.ts';
 import { ModelValidityBadge } from './ModelValidityBadge.tsx';
 import { WireScene, type WireSegment3D } from './WireScene.tsx';
+import { useElementVisible } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 export interface S5State {
@@ -41,9 +42,11 @@ export function S5YagiStudio({ state, onChange, onJumpToLineage }: S5YagiStudioP
     [elements, aLambda, foldedDriven, z0],
   );
 
-  // Reflector spacing sweep 0.10 -> 0.30λ (Spec §8 S5 / G-09, dt-clamped & throttled ~20fps)
+  const isVisible = useElementVisible(boomSvgRef);
+
+  // Reflector spacing sweep 0.10 -> 0.30λ (Spec §8 S5 / G-09, dt-clamped & throttled ~20fps, pauses offscreen)
   useEffect(() => {
-    if (!sweepingRefl) return;
+    if (!sweepingRefl || !isVisible) return;
     let alive = true;
     let raf = 0;
     let last = performance.now();
@@ -71,7 +74,7 @@ export function S5YagiStudio({ state, onChange, onJumpToLineage }: S5YagiStudioP
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sweepingRefl]);
+  }, [sweepingRefl, isVisible]);
 
   // Boom coordinate mapping for interactive SVG editor
   const xBounds = useMemo(() => {

@@ -101,11 +101,22 @@ describe('antennaRadiationPattern physics, photo-pose calibration & catalog cove
     const p6e = getPatternProfileForPlate('offset-parabolic', '图 6.E');
     assert.equal(p6e.boresightDeg, -154);
 
+    // 图 2.B: Face-on vertical small magnetic loop -> E-plane omnidirectional circle + horizontal perspective H-plane figure-8
+    const p2b = getPatternProfileForPlate('dipole-loop', '图 2.B');
+    assert.equal(p2b.broadsideHeadOn, 'loop-eh-dual');
+    const svg2b = buildRadiationPatternSvgData(p2b, 400, 300);
+    assert.equal(svg2b.isHeadOnBroadside, true);
+    assert.ok(svg2b.samples.every((s) => s === 1), 'Expected uniform omnidirectional E-plane circle in loop plane');
+    assert.ok(
+      svg2b.secondaryLobes.some((s) => s.renderOnTop === true && s.label?.includes('H 面')),
+      'Expected perspective horizontal H-plane figure-8 overlay on 图 2.B',
+    );
+
     // 90° straight-on planar broadside apertures radiate +z out of screen
     for (const [id, fig, expectedMode] of [
       ['planar-spiral', '图 4.I', 'circular-cp'],
-      ['slotted-waveguide', '图 6.G', 'fan-vertical'],
-      ['microstrip-patch', '图 7.A', 'fan-horizontal'],
+      ['slotted-waveguide', '图 7.A', 'fan-vertical'],
+      ['microstrip-patch', '图 7.C', 'fan-horizontal'],
       ['massive-mimo', '图 8.A', 'mimo-3d-front'],
     ] as const) {
       const prof = getPatternProfileForPlate(id, fig);
@@ -113,6 +124,31 @@ describe('antennaRadiationPattern physics, photo-pose calibration & catalog cove
       const svg = buildRadiationPatternSvgData(prof, 400, 300);
       assert.equal(svg.isHeadOnBroadside, true);
     }
+
+    // 图 7.B: shipboard rotating marine radar bar -> non-head-on sweeping fan with mast halo
+    const p7b = getPatternProfileForPlate('slotted-waveguide', '图 7.B');
+    assert.equal(p7b.figureTag, '图 7.B');
+    assert.equal(p7b.broadsideHeadOn, undefined);
+    const svg7b = buildRadiationPatternSvgData(p7b, 400, 300);
+    assert.equal(svg7b.isHeadOnBroadside, false);
+
+    // 图 6.H: CubeSat deployable reflectarray override
+    const p6h = getPatternProfileForPlate('reflectarray-transmitarray', '图 6.H');
+    assert.equal(p6h.figureTag, '图 6.H');
+    assert.equal(p6h.boresightDeg, -8);
+
+    // 图 7.C: 77 GHz 3T4R asymmetric PCB -> Left wide TX (amber) + Right narrow RX (cyan)
+    const svg7c = buildRadiationPatternSvgData(getPatternProfileForPlate('microstrip-patch', '图 7.C'), 400, 300);
+    assert.equal(svg7c.isHeadOnBroadside, true);
+    assert.ok(svg7c.cx < 160, `Expected left TX phase center (< 160), got ${svg7c.cx}`);
+    const rx7c = svg7c.secondaryLobes.find((s) => s.label?.includes('RX'));
+    assert.ok(rx7c && rx7c.cx !== undefined && rx7c.cx > 240, 'Expected right RX narrow beam centered > 240');
+
+    // 图 7.D: Automotive bumper radar -> wide TX fan + narrower RX overlay beam
+    const svg7d = buildRadiationPatternSvgData(getPatternProfileForPlate('microstrip-patch', '图 7.D'), 400, 300);
+    assert.equal(svg7d.isHeadOnBroadside, false);
+    const rx7d = svg7d.secondaryLobes.find((s) => s.label?.includes('RX'));
+    assert.ok(rx7d && rx7d.renderOnTop === true, 'Expected 图 7.D RX narrow beam rendered on top of wide TX fan');
 
     // 图 8.B: rooftop 3-sector 5G AAU includes independent-origin left panel + right panel multi-beams
     const svg8b = buildRadiationPatternSvgData(getPatternProfileForPlate('massive-mimo', '图 8.B'), 400, 300);

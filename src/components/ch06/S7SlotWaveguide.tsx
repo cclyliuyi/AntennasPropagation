@@ -12,9 +12,11 @@ export interface S7SlotState {
 interface S7SlotWaveguideProps {
   state: S7SlotState;
   onChange: (next: Partial<S7SlotState>) => void;
+  sandboxId?: string;
+  badgeLabel?: string;
 }
 
-export function S7SlotWaveguide({ state, onChange }: S7SlotWaveguideProps) {
+export function S7SlotWaveguide({ state, onChange, sandboxId = 'S8', badgeLabel }: S7SlotWaveguideProps) {
   const res = useMemo(
     () => analyzeSlotWaveguide(22.86, state.freqGhz, state.f0Ghz, state.nSlots, state.taper),
     [state.freqGhz, state.f0Ghz, state.nSlots, state.taper],
@@ -27,7 +29,7 @@ export function S7SlotWaveguide({ state, onChange }: S7SlotWaveguideProps) {
   const wallBot = 90;
   const wallMid = (wallTop + wallBot) / 2;
   const wallH = wallBot - wallTop;
-  const padX = 36;
+  const padX = 56;
   const usableW = wgW - 2 * padX;
 
   // Bottom SVG: Far-field radiation pattern (640 x 205)
@@ -55,9 +57,9 @@ export function S7SlotWaveguide({ state, onChange }: S7SlotWaveguideProps) {
 
   return (
     <MathProse>
-    <div className="sb" id="sb-S7">
+    <div className="sb" id={`sb-${sandboxId}`}>
       <div className="sb-head">
-        <span className="sb-id">S7</span>
+        <span className="sb-id">{badgeLabel ?? sandboxId}</span>
         <span className="sb-title">WR-90 波导宽边纵缝阵：交错偏置反相 × 频率波束斜视（频扫）</span>
         <span className="sp" />
         <div className="row" style={{ gap: 6 }}>
@@ -115,8 +117,8 @@ export function S7SlotWaveguide({ state, onChange }: S7SlotWaveguideProps) {
               strokeDasharray="4 3"
               strokeWidth={1}
             />
-            {/* Feed arrow on left */}
-            <text x={8} y={wallMid + 4} fontSize="10" fontFamily="var(--f-mono)" fill="var(--c-amp)" fontWeight="600">
+            {/* Feed arrow cleanly to the left of waveguide flange */}
+            <text x={4} y={wallMid + 4} fontSize="10" fontFamily="var(--f-mono)" fill="var(--c-amp)" fontWeight="600">
               TE₁₀→
             </text>
             {/* Staggered longitudinal slots */}

@@ -1,17 +1,18 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadChapterModule, prefetchChapter } from './utils/chapterPrefetch.ts';
 
-const Chapter01 = lazy(() => import('./chapters/Chapter01.tsx').then((m) => ({ default: m.Chapter01 })));
-const Chapter02 = lazy(() => import('./chapters/Chapter02.tsx').then((m) => ({ default: m.Chapter02 })));
-const Chapter03 = lazy(() => import('./chapters/Chapter03.tsx').then((m) => ({ default: m.Chapter03 })));
-const Chapter04 = lazy(() => import('./chapters/Chapter04.tsx').then((m) => ({ default: m.Chapter04 })));
-const Chapter05 = lazy(() => import('./chapters/Chapter05.tsx').then((m) => ({ default: m.Chapter05 })));
-const Chapter06 = lazy(() => import('./chapters/Chapter06.tsx').then((m) => ({ default: m.Chapter06 })));
-const Chapter07 = lazy(() => import('./chapters/Chapter07.tsx').then((m) => ({ default: m.Chapter07 })));
-const Chapter08 = lazy(() => import('./chapters/Chapter08.tsx').then((m) => ({ default: m.Chapter08 })));
-const Chapter09 = lazy(() => import('./chapters/Chapter09.tsx').then((m) => ({ default: m.Chapter09 })));
-const Chapter10 = lazy(() => import('./chapters/Chapter10.tsx').then((m) => ({ default: m.Chapter10 })));
-const Chapter11 = lazy(() => import('./chapters/Chapter11.tsx').then((m) => ({ default: m.Chapter11 })));
-const Chapter12 = lazy(() => import('./chapters/Chapter12.tsx').then((m) => ({ default: m.Chapter12 })));
+const Chapter01 = lazy(() => loadChapterModule(1));
+const Chapter02 = lazy(() => loadChapterModule(2));
+const Chapter03 = lazy(() => loadChapterModule(3));
+const Chapter04 = lazy(() => loadChapterModule(4));
+const Chapter05 = lazy(() => loadChapterModule(5));
+const Chapter06 = lazy(() => loadChapterModule(6));
+const Chapter07 = lazy(() => loadChapterModule(7));
+const Chapter08 = lazy(() => loadChapterModule(8));
+const Chapter09 = lazy(() => loadChapterModule(9));
+const Chapter10 = lazy(() => loadChapterModule(10));
+const Chapter11 = lazy(() => loadChapterModule(11));
+const Chapter12 = lazy(() => loadChapterModule(12));
 import {
   BOOK_IMPRINT,
   getChapterMeta,
@@ -36,6 +37,11 @@ import { NavHistoryDock } from './publication/NavHistoryDock.tsx';
 import { PublicationContext } from './publication/PublicationContext.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { FormulaSymbolTooltip } from './components/FormulaSymbolTooltip.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import {
+  buildHashUrl,
+  parsePublicationHash,
+} from './utils/urlHashRouter.ts';
 import {
   findSectionElement,
   scrollAndFlashSection,
@@ -84,7 +90,12 @@ export default function App() {
     return 'light';
   });
 
-  const [view, setView] = useState<PublicationView>('book');
+  const initialRoute = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return parsePublicationHash(window.location.hash);
+  }, []);
+
+  const [view, setView] = useState<PublicationView>(() => initialRoute?.view ?? 'book');
   const [searchOpen, setSearchOpen] = useState(false);
   const [readerState, setReaderState] = useState<BookReaderState>(() => loadReaderState());
   const [studyTrack, setStudyTrack] = useState<StudyTrackId>(() => loadStudyTrack());
@@ -94,12 +105,24 @@ export default function App() {
     chapter: ActiveChapter;
     section: string;
     seq: number;
-  } | null>(null);
+  } | null>(() =>
+    initialRoute && initialRoute.view !== 'book' && initialRoute.section
+      ? { chapter: initialRoute.view, section: initialRoute.section, seq: Date.now() }
+      : null,
+  );
   const [pendingScrollRestore, setPendingScrollRestore] =
-    useState<PendingScrollRestore | null>(null);
+    useState<PendingScrollRestore | null>(() =>
+      initialRoute && initialRoute.view === 'book' && initialRoute.section
+        ? { view: 'book', scrollY: 0, section: initialRoute.section, seq: Date.now() }
+        : null,
+    );
 
   const [navHistory, setNavHistory] = useState<NavHistoryState>(() =>
-    createInitialNavHistory('book', 'cover', 0),
+    createInitialNavHistory(
+      initialRoute?.view ?? 'book',
+      initialRoute?.section ?? (initialRoute?.view && initialRoute.view !== 'book' ? undefined : 'cover'),
+      0,
+    ),
   );
   const navHistoryRef = useRef<NavHistoryState>(navHistory);
   navHistoryRef.current = navHistory;
@@ -131,16 +154,53 @@ export default function App() {
     }
     const meta = getChapterMeta(view);
     document.title = `第 ${meta.id} 章 ${meta.title}：${meta.subtitle} · 《${BOOK_IMPRINT.title}》数字教材`;
+
+    // Idle-prefetch adjacent chapters so clicking Previous / Next is instantaneous
+    const prevCh = view > 1 ? ((view - 1) as ActiveChapter) : null;
+    const nextCh = view < 12 ? ((view + 1) as ActiveChapter) : null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const warm = () => {
+      if (nextCh) prefetchChapter(nextCh);
+      if (prevCh) prefetchChapter(prevCh);
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(warm, { timeout: 1800 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const tid = window.setTimeout(warm, 700);
+    return () => window.clearTimeout(tid);
   }, [view]);
 
-  // Seed initial browser history state so native Back/Forward aligns with entry 0
+  // Seed initial browser history state & canonical hash so native Back/Forward aligns with entry 0
   useEffect(() => {
     try {
-      window.history.replaceState({ emBookNavIndex: 0 }, '', window.location.href);
+      const entry0 = navHistoryRef.current.entries[0];
+      const nextUrl = entry0
+        ? buildHashUrl(window.location.href, entry0.view, entry0.section)
+        : window.location.href;
+      window.history.replaceState({ emBookNavIndex: 0 }, '', nextUrl);
     } catch {
       // ignore sandboxed history restrictions
     }
-  }, []);
+    if (initialRoute && initialRoute.view !== 'book') {
+      const ch = initialRoute.view;
+      setReaderState((prev) => {
+        const next: BookReaderState = {
+          ...prev,
+          lastChapter: ch,
+          visitedChapters: prev.visitedChapters.includes(ch)
+            ? prev.visitedChapters
+            : [...prev.visitedChapters, ch],
+          updatedAt: new Date().toISOString(),
+        };
+        saveReaderState(next);
+        return next;
+      });
+    }
+  }, [initialRoute]);
 
   const captureCurrentSnapshot = useCallback((): NavSnapshot | undefined => {
     const cur = navHistoryRef.current;
@@ -170,24 +230,26 @@ export default function App() {
 
   const restoreEntry = useCallback(
     (entry: NavHistoryEntry) => {
-      setPendingAnchor(null);
-      setView(entry.view);
-      if (entry.view !== 'book') {
-        const ch = entry.view;
-        updateReader((prev) => ({
-          ...prev,
-          lastChapter: ch,
-          visitedChapters: prev.visitedChapters.includes(ch)
-            ? prev.visitedChapters
-            : [...prev.visitedChapters, ch],
-          updatedAt: new Date().toISOString(),
-        }));
-      }
-      setPendingScrollRestore({
-        view: entry.view,
-        scrollY: entry.scrollY,
-        section: entry.section,
-        seq: Date.now(),
+      startTransition(() => {
+        setPendingAnchor(null);
+        setView(entry.view);
+        if (entry.view !== 'book') {
+          const ch = entry.view;
+          updateReader((prev) => ({
+            ...prev,
+            lastChapter: ch,
+            visitedChapters: prev.visitedChapters.includes(ch)
+              ? prev.visitedChapters
+              : [...prev.visitedChapters, ch],
+            updatedAt: new Date().toISOString(),
+          }));
+        }
+        setPendingScrollRestore({
+          view: entry.view,
+          scrollY: entry.scrollY,
+          section: entry.section,
+          seq: Date.now(),
+        });
       });
     },
     [updateReader],
@@ -203,7 +265,11 @@ export default function App() {
     const target = next.entries[next.index];
     if (target) {
       try {
-        window.history.replaceState({ emBookNavIndex: next.index }, '', window.location.href);
+        window.history.replaceState(
+          { emBookNavIndex: next.index },
+          '',
+          buildHashUrl(window.location.href, target.view, target.section),
+        );
       } catch {
         // ignore
       }
@@ -221,7 +287,11 @@ export default function App() {
     const target = next.entries[next.index];
     if (target) {
       try {
-        window.history.replaceState({ emBookNavIndex: next.index }, '', window.location.href);
+        window.history.replaceState(
+          { emBookNavIndex: next.index },
+          '',
+          buildHashUrl(window.location.href, target.view, target.section),
+        );
       } catch {
         // ignore
       }
@@ -303,7 +373,9 @@ export default function App() {
   }, [handleGoBack, handleGoForward]);
 
   const handleToggleTheme = useCallback(() => {
-    setTheme((t) => (t === 'light' ? 'dark' : 'light'));
+    startTransition(() => {
+      setTheme((t) => (t === 'light' ? 'dark' : 'light'));
+    });
   }, []);
 
   const recordNavigationJump = useCallback(
@@ -315,7 +387,11 @@ export default function App() {
       setNavHistory(next);
       if (next.index !== prev.index || next.entries.length !== prev.entries.length) {
         try {
-          window.history.pushState({ emBookNavIndex: next.index }, '', window.location.href);
+          window.history.pushState(
+            { emBookNavIndex: next.index },
+            '',
+            buildHashUrl(window.location.href, target.view, target.section),
+          );
         } catch {
           // ignore
         }
@@ -327,31 +403,34 @@ export default function App() {
   const handleSelectChapter = useCallback(
     (ch: ActiveChapter, sectionNum?: string) => {
       const cleanSection = sectionNum?.trim() || undefined;
-      setPendingScrollRestore(null);
+      prefetchChapter(ch);
       recordNavigationJump({
         view: ch,
         section: cleanSection,
         scrollY: 0,
       });
-      setView(ch);
-      updateReader((prev) => ({
-        ...prev,
-        lastChapter: ch,
-        visitedChapters: prev.visitedChapters.includes(ch)
-          ? prev.visitedChapters
-          : [...prev.visitedChapters, ch],
-        updatedAt: new Date().toISOString(),
-      }));
-      if (cleanSection) {
-        setPendingAnchor({
-          chapter: ch,
-          section: cleanSection,
-          seq: Date.now(),
-        });
-      } else {
-        setPendingAnchor(null);
-        instantScrollTo(0);
-      }
+      startTransition(() => {
+        setPendingScrollRestore(null);
+        setView(ch);
+        updateReader((prev) => ({
+          ...prev,
+          lastChapter: ch,
+          visitedChapters: prev.visitedChapters.includes(ch)
+            ? prev.visitedChapters
+            : [...prev.visitedChapters, ch],
+          updatedAt: new Date().toISOString(),
+        }));
+        if (cleanSection) {
+          setPendingAnchor({
+            chapter: ch,
+            section: cleanSection,
+            seq: Date.now(),
+          });
+        } else {
+          setPendingAnchor(null);
+          instantScrollTo(0);
+        }
+      });
     },
     [recordNavigationJump, updateReader],
   );
@@ -464,20 +543,24 @@ export default function App() {
   const handleReturnToBook = useCallback(
     (sectionAnchor?: string) => {
       const cleanAnchor = sectionAnchor?.trim() || 'cover';
-      setPendingScrollRestore(null);
-      setPendingAnchor(null);
       recordNavigationJump({
         view: 'book',
         section: cleanAnchor,
         scrollY: 0,
       });
-      setView('book');
+      startTransition(() => {
+        setPendingScrollRestore(null);
+        setPendingAnchor(null);
+        setView('book');
+      });
       if (sectionAnchor) {
-        window.setTimeout(() => {
-          const el = document.getElementById(sectionAnchor);
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-          else instantScrollTo(0);
-        }, 50);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(sectionAnchor);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+            else instantScrollTo(0);
+          });
+        });
       } else {
         instantScrollTo(0);
       }
@@ -504,6 +587,48 @@ export default function App() {
     },
     [recordNavigationJump],
   );
+
+  // Support manual URL hash edits (e.g. pasting #ch07/7.3 directly into the address bar)
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parsePublicationHash(window.location.hash);
+      if (!parsed) return;
+      const cur = navHistoryRef.current;
+      const active = cur.entries[cur.index];
+      if (
+        active &&
+        active.view === parsed.view &&
+        (active.section ?? undefined) === (parsed.section ?? undefined)
+      ) {
+        return;
+      }
+      if (parsed.view === 'book') {
+        setPendingAnchor(null);
+        setView('book');
+        setPendingScrollRestore({
+          view: 'book',
+          scrollY: 0,
+          section: parsed.section,
+          seq: Date.now(),
+        });
+      } else {
+        setPendingScrollRestore(null);
+        setView(parsed.view);
+        if (parsed.section) {
+          setPendingAnchor({
+            chapter: parsed.view,
+            section: parsed.section,
+            seq: Date.now(),
+          });
+        } else {
+          setPendingAnchor(null);
+          instantScrollTo(0);
+        }
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const handleToggleBookmark = useCallback(
     (ch: ActiveChapter) => {
@@ -541,25 +666,46 @@ export default function App() {
   }, []);
 
   const handleChangeStudyTrack = useCallback((track: StudyTrackId) => {
-    setStudyTrack(track);
     saveStudyTrack(track);
+    startTransition(() => {
+      setStudyTrack(track);
+    });
   }, []);
 
   const handleChangeDepthMode = useCallback((mode: LearningDepthMode) => {
-    setDepthMode(mode);
     saveLearningDepth(mode);
+    startTransition(() => {
+      setDepthMode(mode);
+    });
   }, []);
 
   const handleArchiveImported = useCallback(
-    (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => {
+    (next: {
+      readerState: BookReaderState;
+      studyTrack: StudyTrackId;
+      depthMode?: LearningDepthMode;
+    }) => {
       setReaderState(next.readerState);
       setStudyTrack(next.studyTrack);
+      if (next.depthMode) {
+        setDepthMode(next.depthMode);
+      }
     },
     [],
   );
 
   const handleTogglePresenterMode = useCallback(() => {
-    setPresenterMode((v) => !v);
+    startTransition(() => {
+      setPresenterMode((v) => !v);
+    });
+  }, []);
+
+  const handleOpenSearch = useCallback(() => {
+    setSearchOpen(true);
+  }, []);
+
+  const handleCloseSearch = useCallback(() => {
+    setSearchOpen(false);
   }, []);
 
   const pubContextValue = useMemo(
@@ -567,7 +713,7 @@ export default function App() {
       onReturnToBook: handleReturnToBook,
       onSelectChapter: handleSelectChapter,
       onNavigateBookSection: handleNavigateBookSection,
-      onOpenSearch: () => setSearchOpen(true),
+      onOpenSearch: handleOpenSearch,
       bookmarks: readerState.bookmarks,
       completedChapters: readerState.completedChapters,
       visitedChapters: readerState.visitedChapters,
@@ -594,6 +740,7 @@ export default function App() {
       handleReturnToBook,
       handleSelectChapter,
       handleNavigateBookSection,
+      handleOpenSearch,
       readerState.bookmarks,
       readerState.completedChapters,
       readerState.visitedChapters,
@@ -720,49 +867,57 @@ export default function App() {
   return (
     <PublicationContext.Provider value={pubContextValue}>
       {view === 'book' ? (
-        <BookFrontMatter
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          presenterMode={presenterMode}
-          onTogglePresenterMode={handleTogglePresenterMode}
-          readerState={readerState}
-          studyTrack={studyTrack}
-          onChangeStudyTrack={handleChangeStudyTrack}
-          depthMode={depthMode}
-          onChangeDepthMode={handleChangeDepthMode}
-          onArchiveImported={handleArchiveImported}
-          onSelectChapter={handleSelectChapter}
-          onToggleBookmark={handleToggleBookmark}
-          onResetReaderState={handleResetReaderState}
-          onOpenSearch={() => setSearchOpen(true)}
-        />
+        <ErrorBoundary scopeLabel="全书扉页与总览" resetKey="book">
+          <BookFrontMatter
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            presenterMode={presenterMode}
+            onTogglePresenterMode={handleTogglePresenterMode}
+            readerState={readerState}
+            studyTrack={studyTrack}
+            onChangeStudyTrack={handleChangeStudyTrack}
+            depthMode={depthMode}
+            onChangeDepthMode={handleChangeDepthMode}
+            onArchiveImported={handleArchiveImported}
+            onSelectChapter={handleSelectChapter}
+            onToggleBookmark={handleToggleBookmark}
+            onResetReaderState={handleResetReaderState}
+            onOpenSearch={handleOpenSearch}
+          />
+        </ErrorBoundary>
       ) : (
-        <Suspense
-          fallback={
-            <div
-              style={{
-                minHeight: '72vh',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: 'var(--f-mono)',
-                fontSize: 13,
-                color: 'var(--c-ink3)',
-                background: 'var(--c-bg)',
-              }}
-            >
-              正在载入第 {view} 章互动教材…
-            </div>
-          }
+        <ErrorBoundary
+          scopeLabel={`第 ${view} 章互动教材`}
+          resetKey={view}
+          onReturnHome={() => handleReturnToBook('cover')}
         >
-          {renderChapter(view)}
-          {view !== 5 && <ChapterFooter currentChapter={view} />}
-        </Suspense>
+          <Suspense
+            fallback={
+              <div
+                style={{
+                  minHeight: '72vh',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontFamily: 'var(--f-mono)',
+                  fontSize: 13,
+                  color: 'var(--c-ink3)',
+                  background: 'var(--c-bg)',
+                }}
+              >
+                正在载入第 {view} 章互动教材…
+              </div>
+            }
+          >
+            {renderChapter(view)}
+            {view !== 5 && <ChapterFooter currentChapter={view} />}
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       <GlobalSearchModal
         open={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        onClose={handleCloseSearch}
         onSelectChapter={handleSelectChapter}
       />
 

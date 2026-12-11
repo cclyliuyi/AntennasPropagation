@@ -22,8 +22,8 @@ const SECTION_ALIAS_MAP: Record<string, string[]> = {
   // Chapter 6: DOM has sec-6.0..sec-6.5, sec-6.W, sec-6.R
   '6:6.6': ['sec-6.5', 'sec-6.W'],
   '6:6.7': ['sec-6.W', 'sec-6.R'],
-  // Chapter 7: DOM has sec-7.0..sec-7.5, sec-7.W, sec-7.R
-  '7:7.6': ['sec-7.5', 'sec-7.W'],
+  // Chapter 7: DOM has sec-7.0..sec-7.6, sec-7.W, sec-7.R
+  '7:7.6': ['sec-7.6', 'sec-7.W'],
   '7:7.7': ['sec-7.W', 'sec-7.R'],
   // Chapter 8: DOM has s8-0..s8-5, s8-4b, s8-w, s8-r
   '8:8.4b': ['s8-4b', 's8-4'],

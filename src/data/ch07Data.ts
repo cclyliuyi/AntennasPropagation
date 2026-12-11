@@ -1,4 +1,4 @@
-// Complete structured content data for Chapter 7 (strictly verbatim to 第07章_微带与平面天线_Spec_v1.md)
+// Complete structured content data for Chapter 7 (Slot & Microstrip Antennas)
 
 import {
   DerivationSpec,
@@ -19,12 +19,13 @@ export interface Ch07SectionMeta {
 }
 
 export const CH07_SECTIONS: Ch07SectionMeta[] = [
-  { id: 's7-0', num: '7.0', shortTitle: '拆开手机', title: '开篇：拆开一部手机', duration: '约 2 分钟' },
-  { id: 's7-1', num: '7.1', shortTitle: '传输线与双缝', title: '微带贴片天线：传输线模型与双辐射缝直觉', mainline: 'radiate', duration: '约 9 分钟' },
-  { id: 's7-2', num: '7.2', shortTitle: '腔模与高次模', title: '腔模理论与高次模：介质基片内部的驻波图景', mainline: 'radiate', duration: '约 6 分钟' },
-  { id: 's7-3', num: '7.3', shortTitle: '馈电与 Q 预算', title: '馈电技术、阻抗匹配与 Q 值预算', mainline: 'tune', duration: '约 10 分钟' },
-  { id: 's7-4', num: '7.4', shortTitle: '三大工程难题', title: '三大工程难题突破：宽带化、圆极化、小型化', mainline: 'tradeoff', duration: '约 10 分钟' },
-  { id: 's7-5', num: '7.5', shortTitle: '终端与超表面', title: '终端与前沿平面天线：PIFA/IFA、净空区、AiP 与超表面', mainline: 'tradeoff', duration: '约 6 分钟' },
+  { id: 's7-0', num: '7.0', shortTitle: '磁流元开篇', title: '开篇：从电流元到磁流元——缝隙与微带为何是一家人？', duration: '约 2 分钟' },
+  { id: 's7-1', num: '7.1', shortTitle: '缝隙与波导阵', title: '缝隙天线：磁流元、巴比涅互补与波导宽边纵缝阵', mainline: 'radiate', duration: '约 10 分钟' },
+  { id: 's7-2', num: '7.2', shortTitle: '微带等效双缝', title: '从缝隙到微带：贴片等效双缝与传输线模型', mainline: 'radiate', duration: '约 9 分钟' },
+  { id: 's7-3', num: '7.3', shortTitle: '腔模与高次模', title: '腔模理论与高次模：薄介质腔的驻波与高 Q 本质', mainline: 'radiate', duration: '约 6 分钟' },
+  { id: 's7-4', num: '7.4', shortTitle: '馈电与 Q 预算', title: '馈电技术、阻抗匹配与 Q 值预算', mainline: 'tune', duration: '约 10 分钟' },
+  { id: 's7-5', num: '7.5', shortTitle: '三大工程难题', title: '三大工程难题突破：宽带化、圆极化、小型化', mainline: 'tradeoff', duration: '约 10 分钟' },
+  { id: 's7-6', num: '7.6', shortTitle: '终端与超表面', title: '现代落地全景：手机边框断缝 IFA/PIFA、AiP 与超表面', mainline: 'tradeoff', duration: '约 6 分钟' },
   { id: 's7-w', num: '7.W', shortTitle: '综合设计实验', title: '综合设计实验：为一块电路板设计天线（Capstone）', mainline: 'tradeoff', duration: '15–30 分钟' },
   { id: 's7-r', num: '7.R', shortTitle: '本章回顾', title: '本章回顾、一页纸与知识图谱', duration: '约 3 分钟' },
 ];
@@ -45,7 +46,7 @@ export const PHONE_ANTENNAS: PhoneAntennaItem[] = [
     name: '蜂窝主 / 分集天线',
     band: '700 MHz – 3.8 GHz',
     type: 'PIFA / 中框缝隙复合',
-    sectionRef: '7.5 节（PIFA 与净空区）',
+    sectionRef: '7.6 节（PIFA 与净空区）',
     trick: '利用金属中框断缝与短路脚，把半波贴片折叠成 λ/4 平面倒 F 结构，并依赖整块主板地板与底部净空区换取带宽。',
     layer: 'frame',
   },
@@ -54,7 +55,7 @@ export const PHONE_ANTENNAS: PhoneAntennaItem[] = [
     name: 'Wi-Fi / 蓝牙天线',
     band: '2.45 GHz / 5.8 GHz',
     type: '印刷 IFA / 贴片谐振器',
-    sectionRef: '7.1 / 7.3 / 7.5 节',
+    sectionRef: '7.2 / 7.4 / 7.6 节',
     trick: '直接蚀刻在主板角落净空区，用短路枝节与馈电点间距完成 50 Ω 匹配，靠 FR-4 或 LDS 支架在毫米级空间内覆盖 3.4% 带宽。',
     layer: 'pcb',
   },
@@ -63,7 +64,7 @@ export const PHONE_ANTENNAS: PhoneAntennaItem[] = [
     name: 'GNSS 定位天线',
     band: '1575.42 MHz (L1 RHCP)',
     type: '高介电陶瓷切角贴片',
-    sectionRef: '7.4 节（圆极化与小型化）',
+    sectionRef: '7.5 节（圆极化与小型化）',
     trick: '用 εr ≈ 20 陶瓷把贴片缩到约 25 mm 见方，并切掉一对角激发正交简并模（Δ = 1/Q），以单馈点实现右旋圆极化。',
     layer: 'pcb',
   },
@@ -72,7 +73,7 @@ export const PHONE_ANTENNAS: PhoneAntennaItem[] = [
     name: '5G 毫米波 AiP 模组',
     band: '26.5 – 29.5 GHz (n257)',
     type: '4×1 / 4×4 叠层封装贴片阵',
-    sectionRef: '7.4 / 7.5 节（宽带化 + AiP）',
+    sectionRef: '7.5 / 7.6 节（宽带化 + AiP）',
     trick: '28 GHz 贴片只有 3.05 × 3.79 mm，直接与射频芯片封装在一起；采用叠层双谐振把带宽拉宽到 10.7%，并用相控阵实现 ±60° 扫描。',
     layer: 'frame',
   },
@@ -87,12 +88,12 @@ export const PHONE_ANTENNAS: PhoneAntennaItem[] = [
   },
 ];
 
-export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 'D7', DerivationSpec> = {
-  D1: {
-    id: 'D1',
+export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 'D7' | 'D8', DerivationSpec> = {
+  D2: {
+    id: 'D2',
     title: '给我频率和板材，还你长和宽',
     gist: '传输线模型四步定尺寸：W → ε_eff → ΔL → L，所有尺寸以毫米落到 PCB 上。',
-    section: '7.1',
+    section: '7.2',
     sandbox: 'S1',
     lo: 'LO1',
     steps: [
@@ -153,11 +154,11 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     ],
   },
 
-  D2: {
-    id: 'D2',
+  D3: {
+    id: 'D3',
     title: '两条缝，一个二元阵',
     gist: '贴片两端的边缘场等效为两条同向磁流缝，构成相距 Le 的二元边射阵并决定边缘输入电阻。',
-    section: '7.1',
+    section: '7.2',
     sandbox: 'S2',
     lo: 'LO2',
     steps: [
@@ -235,7 +236,7 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     id: 'D4',
     title: '一个四面开口的扁盒子',
     gist: '腔模模型揭示贴片下方全部 TM_mn 驻波，用四壁等效磁流解释“为什么非辐射边场很强却不辐射”。',
-    section: '7.2',
+    section: '7.3',
     sandbox: 'S2',
     lo: 'LO2',
     steps: [
@@ -288,7 +289,7 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
         id: 's5',
         depth: 'core',
         tex: 'L=W:\\qquad f_{10}=f_{01}\\quad(\\text{简并})',
-        narration: '方形贴片：沿 x 谐振和沿 y 谐振的两个模频率相同、极化正交。7.4 节用它们合成圆极化。',
+        narration: '方形贴片：沿 x 谐振和沿 y 谐振的两个模频率相同、极化正交。7.5 节用它们合成圆极化。',
         sandboxActionLabel: '同步到 S2：锁定方形 W = L',
         sandboxPreset: { squareLock: true, m: 1, n: 0 },
       },
@@ -299,18 +300,18 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     ],
   },
 
-  D3: {
-    id: 'D3',
+  D5: {
+    id: 'D5',
     title: '50 欧在哪里',
     gist: '沿驻波往中心走，输入电阻按 cos²(πx₀/L) 下降；在谐振点附近，贴片表现为并联 RLC + 探针串联电感。',
-    section: '7.3',
+    section: '7.4',
     sandbox: 'S3',
     lo: 'LO3',
     steps: [
       {
         id: 's1',
         depth: 'core',
-        tex: 'V(x)\\ \\propto\\ \\cos\\frac{\\pi x}{L},\\qquad I(x)\\ \\propto\\ \\sin\\frac{\\pi x}{L}',
+        tex: '\\T{efield}{V(x)}\\ \\propto\\ \\cos\\frac{\\pi x}{\\T{geom}{L}},\\qquad \\T{current}{I(x)}\\ \\propto\\ \\sin\\frac{\\pi x}{\\T{geom}{L}}',
         narration: '沿谐振方向，电压是半个余弦、电流是半个正弦：边缘电压最大、电流为零；正中间电压为零。',
         sandboxActionLabel: '同步到 S3：边缘馈电 x₀ = 0',
         sandboxPreset: { x0Mm: 0, feedType: 'probe' },
@@ -370,11 +371,11 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     ],
   },
 
-  D5: {
-    id: 'D5',
+  D6: {
+    id: 'D6',
     title: '能量有四个出口',
     gist: '总 Q 的倒数是辐射、介质、导体、表面波四个出口的和——一张横向损耗条同时读出带宽与效率。',
-    section: '7.3',
+    section: '7.4',
     sandbox: 'S4',
     lo: 'LO4',
     steps: [
@@ -438,11 +439,11 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     ],
   },
 
-  D6: {
-    id: 'D6',
+  D7: {
+    id: 'D7',
     title: '微扰简并模：单馈切角怎么拧出圆极化',
     gist: '把方形贴片的两个简并模错开 Δ = 1/Q，在正中间频率上自动获得等幅与 ±45° 相移（合计 90°）。',
-    section: '7.4',
+    section: '7.5',
     sandbox: 'S5',
     lo: 'LO5',
     steps: [
@@ -465,7 +466,7 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
       {
         id: 's3',
         depth: 'core',
-        tex: 'A_{a,b}(f)\\ \\propto\\ \\frac{1}{1+jQ\\Big(\\dfrac{f}{f_{a,b}}-\\dfrac{f_{a,b}}{f}\\Big)}',
+        tex: '\\T{amp}{A_{a,b}(f)}\\ \\propto\\ \\frac{1}{1+j\\T{Q_cav}{Q}\\Big(\\dfrac{f}{f_{a,b}}-\\dfrac{f_{a,b}}{f}\\Big)}',
         narration: '每个模都是一个谐振器：低于自己的谐振频率时相位超前，高于时滞后。',
       },
       {
@@ -477,7 +478,7 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
       {
         id: 's5',
         depth: 'core',
-        tex: '\\arctan(Q\\Delta)=45^\\circ\\ \\Longrightarrow\\ \\boxed{\\Delta=\\frac{1}{Q}}',
+        tex: '\\arctan(\\T{Q_cav}{Q}\\,\\T{D_cp}{\\Delta})=45^\\circ\\ \\Longrightarrow\\ \\boxed{\\T{D_cp}{\\Delta}=\\frac{1}{\\T{Q_cav}{Q}}}',
         narration: '让各自偏 45°，合起来正好差 90°——圆极化的两个条件同时满足。所需的分裂量就是 1/Q。',
         sandboxActionLabel: '同步到 S5：最佳分裂 Δ = 1/Q = 2.5%',
         sandboxPreset: { splitPct: 2.5, Q: 40 },
@@ -517,11 +518,11 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
     ],
   },
 
-  D7: {
-    id: 'D7',
+  D8: {
+    id: 'D8',
     title: '对半切开，再把它铺成一面墙',
     gist: '前半：高介电与中线短路壁把贴片缩成 λ/4（并走向 PIFA）；后半：把亚波长贴片铺成相位梯度超表面，导出广义斯涅尔定律。',
-    section: '7.4/7.5',
+    section: '7.5/7.6',
     sandbox: 'S7',
     lo: 'LO5, LO6',
     steps: [
@@ -590,12 +591,89 @@ export const CH07_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
       '超表面用亚波长谐振单元构造空间相位梯度 dΦ/dx，以广义斯涅尔定律实现非镜面波束偏转。',
     ],
   },
+
+  D1: {
+    id: 'D1',
+    title: '从磁流元单缝到波导纵缝阵：巴比涅互补、Stegen 电导与色散频扫',
+    gist: '金属屏半波窄缝是半波电流振子的磁流对偶（Z_slot·Z_d = η₀²/4）；将纵缝沿波导宽边交替偏置并按 Stegen 电导加权，即可免功分网综合超低副瓣雷达阵。',
+    section: '7.1',
+    sandbox: 'S8',
+    lo: 'LO1',
+    steps: [
+      {
+        id: 's1',
+        depth: 'core',
+        tex: '\\T{hfield}{\\mathbf M_s}=-2\\hat{\\mathbf n}\\times\\T{efield}{\\mathbf E_a},\\qquad\\boxed{Z_{\\mathrm{slot}}\\,Z_{\\mathrm{d}}=\\frac{\\eta_0^{2}}{4}}\\ \\Longrightarrow\\ Z_{\\mathrm{slot}}\\approx485.5\\ \\Omega',
+        narration: '巴比涅—布克（Babinet–Booker）电磁对偶：无限大理想导电薄屏上切出一道半波窄缝，横跨缝口的电场等效为磁流元 M_s；它与同尺寸半波金属振子严格对偶——电场与磁场互换、极化正交旋转 90°，两者输入阻抗之积恒为 η₀²/4（对应 73.08 Ω 振子的互补单缝为 485.5 Ω）。',
+        why: '若背面加金属谐振腔或开在波导壁上仅向单侧半空间辐射，总辐射功率减半、输入电阻再翻倍（并联辐射电导减半）。',
+      },
+      {
+        id: 's2',
+        depth: 'core',
+        tex: 'J_x(x)\\propto\\sin\\!\\left(\\frac{\\pi x}{a}\\right),\\qquad\\lambda_{\\mathrm{g}}=\\frac{\\lambda_0}{\\sqrt{1-(f_c/f)^{2}}},\\qquad d=\\frac{\\lambda_{\\mathrm{g}0}}{2}',
+        narration: '把窄缝铣在矩形波导宽壁上：TE₁₀ 主模在宽壁的横向电流 J_x 正比于 sin(πx/a)（中轴线 x = 0 处为零），而导行波以波导波长 λ_g > λ₀ 沿轴向传播；为令驻波阵同相边射，缝间距取设计频点半波导波长 d = λ_g0/2。',
+        sandboxActionLabel: '同步到缝隙实验台：WR-90 10 GHz 边射基准',
+        sandboxPreset: { freqGhz: 10.0, f0Ghz: 10.0, nSlots: 16, taper: 'cosine' },
+      },
+      {
+        id: 's3',
+        depth: 'core',
+        tex: 'x_n=(-1)^{n}\\,|x_n|,\\qquad \\T{beam}{g_n}=2.09\\,\\frac{\\lambda_{\\mathrm{g}}}{\\lambda_0}\\frac{a}{b}\\cos^{2}\\!\\left(\\frac{\\pi\\lambda_0}{2\\lambda_{\\mathrm{g}}}\\right)\\sin^{2}\\!\\left(\\frac{\\pi x_n}{a}\\right)',
+        narration: '相隔 λ_g/2 的相邻两点导波已反相 180°，于是将纵缝绕宽壁中轴线左右交替偏置（±x_n）再翻一次相，负负得正实现全阵同相；Stegen 归一化电导公式表明 g_n ∝ sin²(πx_n/a)，只需令两端偏心小、中部偏心大，便直接完成泰勒/余弦低副瓣幅度加权。',
+        checkpoint: {
+          type: 'mcq',
+          prompt: '为什么 WR-90 波导宽边纵缝不能直接开在宽壁正中轴线（x_n = 0）上？',
+          options: [
+            'A. 因为中轴线金属太厚不好加工',
+            'B. 因为 TE₁₀ 模在宽壁中轴线处的横向壁电流 J_x = 0，纵缝截不断电流、辐射电导 g_n = 0',
+            'C. 因为中轴线开缝会直接激起圆极化',
+          ],
+          answer: 'B',
+          feedback: {
+            A: '加工不是原因，关键在于壁电流的物理分布。',
+            B: '正确！纵缝必须截断横向壁电流才能激励缝内电场；x_n = 0 处 sin(0) = 0，完全不辐射。',
+            C: '单条窄纵缝辐射的是垂直于缝长边的线极化波。',
+          },
+        },
+      },
+      {
+        id: 's4',
+        depth: 'core',
+        tex: '\\text{驻波谐振阵匹配：}\\ \\sum_{n=1}^{N} g_n = 1\\quad(\\text{末端 }\\lambda_{\\mathrm{g}}/4\\text{ 短路})\\qquad\\text{vs.}\\qquad\\text{行波阵（末端匹配负载）}',
+        narration: '驻波阵在末缝外 λ_g/4 处加短路板（折算到末缝为开路），所有 N 条并联缝的归一化电导之和凑成 1 即可直接匹配波导特性导纳，实现高精度边射与 >85% 效率（带宽约 2–5%）；行波阵末端接匹配负载并略偏离 λ_g/2，可避开反射同相叠加并展宽频带。',
+        why: '由于 N 条缝的激励功率比直接等于 g_n 之比，幅度加权与端口匹配一次同步完成，省去了损耗巨大的外部功分网络。',
+      },
+      {
+        id: 's5',
+        depth: 'core',
+        tex: '\\boxed{\\sin\\theta_s=\\frac{\\lambda_0}{\\lambda_{\\mathrm{g}}}-\\frac{\\lambda_0}{\\lambda_{\\mathrm{g}0}}}',
+        narration: '波导色散是一把双刃剑：一旦工作频率偏离中心 f₀，λ_g 非线性变化，各缝之间产生渐进相位差，主波束自动左右偏转（频扫 / 波束斜视）——高于 f₀ 向前倾，低于 f₀ 向后倾。',
+        sandboxActionLabel: '同步到缝隙实验台：切至 11 GHz 观察频扫斜视',
+        sandboxPreset: { freqGhz: 11.0, f0Ghz: 10.0, nSlots: 16, taper: 'cosine' },
+      },
+    ],
+    recap: [
+      '金属缝隙是磁流元 M_s = −2n̂×E_a 的最直接载体，与电偶极子满足巴比涅互补 Z_slot·Z_d = η₀²/4 ≈ 485.5 Ω、极化正交。',
+      '波导宽边纵缝阵用交替偏置 ±x_n 补偿 λ_g/2 反相、用 Stegen 电导 g_n ∝ sin²(πx_n/a) 雕琢低副瓣，并因色散产生频扫。',
+      '它与下一节微带贴片共享同一套磁流缝物理：波导缝是“显性物理单缝阵”，微带贴片则是“介质腔驱动的等效双缝”。',
+    ],
+  },
 };
 
 export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   {
-    id: 'M1',
+    id: 'M10',
     section: '7.1',
+    myth: '“矩形波导宽边正中轴线电场最强，把纵缝直接开在正中间辐射一定最大？”',
+    truth: '恰恰相反！TE₁₀ 模在宽壁正中轴线（x = 0）处横向壁电流 J_x ∝ sin(πx/a) = 0，纵缝顺着纵向电流平行切开、完全截不断电流，辐射电导 g_n = 0，根本不辐射！必须沿宽壁左右交替偏置 ±x_n 截断横向电流并补偿 λ_g/2 反相。',
+    question: '观察下方 WR-90 缝隙排布图：为什么靠近波导两端的缝偏心距小、中间的缝偏心距大，且始终绕虚线中轴一上一下交替排列？',
+    actionLabel: '在缝隙实验台切换均匀 / 余弦偏置',
+    targetSandbox: 'S8',
+    preset: { freqGhz: 10.0, f0Ghz: 10.0, nSlots: 16, taper: 'cosine' },
+  },
+  {
+    id: 'M1',
+    section: '7.2',
     myth: '“贴片像一块朝上的小平板，靠表面电流向正上方‘照射’。”',
     truth: '贴片与地板间的场被束缚在薄基片内；辐射来自四周的边缘场——等效为两条同相的磁流缝。贴片正面的电流与地板上的反相镜像电流在远处大部分抵消。',
     question: '如果把贴片正中间的铜挖掉一小块（不碰辐射边），方向图会大变吗？真正的辐射源在哪？',
@@ -605,7 +683,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M2',
-    section: '7.1',
+    section: '7.2',
     myth: '“贴片长度是半个波长，所以 2.45 GHz 的贴片长 6 cm。”',
     truth: '它是介质中的半波长再扣掉两端边缘延伸：FR-4 上 L = 28.81 mm，不到自由空间半波长（61.18 mm）的一半。',
     question: '对照 S1 右侧的误差对照条：λ₀/2、λ₀/(2√εr) 和忘记 ΔL 这三个错误答案，各自错在哪一步？',
@@ -615,7 +693,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M3',
-    section: '7.2',
+    section: '7.3',
     myth: '“非辐射边不辐射，是因为那里没有场。”',
     truth: '非辐射边上的电场峰值与辐射边一样强；它们不辐射是因为等效磁流沿边按 cos(πx/L) 变号，前后两半在主平面内自相抵消（只贡献交叉极化）。',
     question: '在 S2 打开“全部四边”磁流箭头，观察上下两条非辐射边：左半边和右半边的箭头指向如何？',
@@ -625,7 +703,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M4',
-    section: '7.3',
+    section: '7.4',
     myth: '“介电常数越高越好——天线更小。”',
     truth: 'εr 从 4.4 提到 10.2：尺寸缩到 0.66 倍，但辐射 Q 从 63 迅速升至 150，带宽从 2.59% 骤降至 0.71%，表面波也更强。',
     question: '把 S4 的 εr 拖到 10.2：顶部损耗条的总长缩短了多少？它代表什么物理量？',
@@ -635,7 +713,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M5',
-    section: '7.3',
+    section: '7.4',
     myth: '“基片越厚带宽越宽，所以尽量用厚板。”',
     truth: '带宽确实随 h 增大，但探针电感线性增长（1.6 → 3.2 mm：13.7 → 27.3 Ω）、表面波与高次模增强、交叉极化变差；h/λ₀ > 0.05 后薄基片模型也失效。',
     question: '在 S3 把基片厚度加倍到 3.2 mm：S₁₁ 最深点还在 2.45 GHz 吗？史密斯圆图轨迹往上半圆还是下半圆偏了？',
@@ -645,7 +723,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M6',
-    section: '7.3',
+    section: '7.4',
     myth: '“从贴片边缘接一根 50 Ω 微带线就匹配了。”',
     truth: '贴片边缘电压最大、电流为零，输入电阻高达 200–350 Ω（默认设计 321 Ω）；必须内嵌到约 0.37 L 处，或外接 λ/4 阻抗变换段。',
     question: '把 S3 馈电点拖回边缘 x₀ = 0 mm：此时 |S₁₁| 是多少 dB？有多少功率被直接弹回去了？',
@@ -655,7 +733,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M8',
-    section: '7.3',
+    section: '7.4',
     myth: '“FR-4 贴片仿真 S₁₁ 很漂亮、带宽还更宽，说明它性能不错。”',
     truth: 'FR-4 带宽（2.59%）比低损耗 PTFE（1.56%）更宽，是因为 tanδ = 0.02（Q_d = 50）把总 Q 拉低了；它的辐射效率只有 43%（−3.65 dB），超过一半功率变成热！',
     question: '在 S4 里来回切换 FR-4 和 PTFE：哪一片的 S₁₁ 更“好看”？哪一片把更多功率送进了空间？',
@@ -665,7 +743,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M7',
-    section: '7.4',
+    section: '7.5',
     myth: '“切个角就是圆极化天线，整个工作频带内都是圆的。”',
     truth: '单馈微扰圆极化的 3 dB 轴比带宽只有约 0.35/Q（Q = 40 时仅 0.87%），不到阻抗带宽的一半；切角面积误差 0.5% 就足以让轴比显著恶化。',
     question: '在 S5 把频率游标滑到阻抗带宽边缘：S₁₁ 还合格——此刻轴比是多少 dB？极化椭圆还圆吗？',
@@ -675,7 +753,7 @@ export const CH07_MISCONCEPTIONS: MisconceptionItem[] = [
   },
   {
     id: 'M9',
-    section: '7.5',
+    section: '7.6',
     myth: '“PIFA 只是把贴片砍掉一半，性能不变。”',
     truth: '砍掉一半后只剩一条辐射缝，占用体积减小，Q 升高、带宽变窄；且 PIFA 强烈依赖地板电流——真正的天线是“PIFA + 整块主板”。',
     question: '在 S7① 把净空高度从 8 mm 压到 2 mm：包围球电尺寸 ka 与 Chu 带宽上限同步下降了多少？',
@@ -700,7 +778,7 @@ export const CH07_WHAT_IF: WhatIfItem[] = [
     question: '如果把贴片做成正方形（W = L）？',
     phenomenon: 'TM₁₀ 与 TM₀₁ 的谐振频率重合在 2.45 GHz，两个正交线极化模式简并。',
     why: 'x 与 y 两个方向电尺寸完全对称，边界条件给出相同本征频率。',
-    tradeoff: '对称方形很容易因微扰产生交叉极化；但反过来利用微小切角，就能在 7.4 节拧出圆极化。',
+    tradeoff: '对称方形很容易因微扰产生交叉极化；但反过来利用微小切角，就能在 7.5 节拧出圆极化。',
     targetSandbox: 'S2',
     preset: { squareLock: true, m: 1, n: 0, view: 'cavity' },
   },
@@ -709,7 +787,7 @@ export const CH07_WHAT_IF: WhatIfItem[] = [
     question: '如果馈电点打在正中心（x₀ = L/2）？',
     phenomenon: '输入电阻 R_in 跌至 0 Ω，史密斯圆图贴在外圆短路点附近，|S₁₁| ≈ 0 dB，能量全部反射。',
     why: '主模 TM₁₀ 的电压分布 cos(πx/L) 在正中心恰好是零点，无法耦合进主模。',
-    tradeoff: '这一零点恰恰允许我们在贴片正中心打防雷接地孔或沿中线加短路壁（7.4 小型化）而不扰动主模。',
+    tradeoff: '这一零点恰恰允许我们在贴片正中心打防雷接地孔或沿中线加短路壁（7.5 小型化）而不扰动主模。',
     targetSandbox: 'S3',
     preset: { x0Mm: 14.4, feedType: 'probe' },
   },
@@ -781,10 +859,52 @@ export const CH07_FEED_TYPES = [
 ];
 
 export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
-  // §7.1 (MC-1 ~ MC-5)
+  // §7.1 缝隙天线与波导宽边纵缝阵 (MC-19 ~ MC-21)
+  {
+    id: 'MC-19',
+    section: '7.1',
+    lo: 'LO1',
+    kind: 'numeric',
+    prompt: '由巴比涅原理 Z_slot · Z_d = η₀²/4，已知半波偶极子辐射电阻 Z_d ≈ 73.1 Ω、η₀ ≈ 376.7 Ω，求自由空间理想半波单缝的输入电阻约为多少 Ω？',
+    answer: 485.5,
+    tolerance: 8,
+    unit: 'Ω',
+    explanation: 'Z_slot = 376.73² / (4 × 73.08) ≈ 485.5 Ω（工程常记作约 485 Ω），且极化方向与互补偶极子垂直。',
+  },
+  {
+    id: 'MC-21',
+    section: '7.1',
+    lo: 'LO1',
+    kind: 'mcq',
+    prompt: '矩形波导宽边纵缝阵沿轴向按 d = λ_g0/2 排布时，为何必须绕宽壁中心线左右交替偏置（+x₁, −x₂, +x₃, …）？',
+    options: [
+      'A. 纯粹为了防止加工时两道缝连在一起',
+      'B. 既为了避开宽壁中轴线的零横向电流区，又引入额外 180° 反相以抵消波导内 λ_g0/2 传输反相，使所有缝在边射方向同相叠加',
+      'C. 为了把波导内的 TE₁₀ 模转换成圆极化波',
+    ],
+    answer: 'B',
+    misconceptionId: 'M10',
+    explanation: '宽壁中轴线横向壁电流为零（不能开缝）；相邻缝距 λ_g0/2 本已反相 180°，左右交替偏置使横向电流流向再次反转，负负得正实现同相边射。',
+  },
+  {
+    id: 'MC-20',
+    section: '7.1',
+    lo: 'LO1',
+    kind: 'mcq',
+    prompt: '在 WR-90 波导宽边纵缝阵（中心设计频点 10 GHz）中，若相邻纵缝间距固定为 λ_g0/2，当工作频率升至 11 GHz 时主波束会如何变化？',
+    options: [
+      'A. 保持严格垂直波导边射（0°）不变',
+      'B. 因波导波长 λ_g 缩短，相邻缝出现渐进相位差，主波束向前发生频扫偏转',
+      'C. 所有缝隙同时停止辐射',
+    ],
+    answer: 'B',
+    explanation: '波导存在强色散，f 升高使 λ_g 减小，由 sin θ_s = λ₀/λ_g − λ₀/λ_g0 > 0，主波束自动前倾（频扫斜视）。',
+  },
+
+  // §7.2 微带贴片等效双缝与传输线模型 (MC-1 ~ MC-5)
   {
     id: 'MC-1',
-    section: '7.1',
+    section: '7.2',
     lo: 'LO1',
     kind: 'mcq',
     prompt: '矩形微带贴片的谐振物理长度 L 大约为多少？',
@@ -800,7 +920,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-2',
-    section: '7.1',
+    section: '7.2',
     lo: 'LO1',
     kind: 'mcq',
     prompt: '微带贴片的有效介电常数 ε_eff 为什么总是小于基片介电常数 εr？',
@@ -814,7 +934,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-3',
-    section: '7.1',
+    section: '7.2',
     lo: 'LO1',
     kind: 'numeric',
     prompt: '同一频率（2.45 GHz）下，把基片从 PTFE（εr = 2.2，L = 40.47 mm）换成高介电板（εr = 10.2，L = 19.03 mm），贴片长度大约变为原来的几倍？',
@@ -825,7 +945,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-4',
-    section: '7.1',
+    section: '7.2',
     lo: 'LO2',
     kind: 'mcq',
     prompt: '矩形微带贴片在主模 TM₁₀ 下的远场辐射主要来自哪里？',
@@ -840,7 +960,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-5',
-    section: '7.1',
+    section: '7.2',
     lo: 'LO2',
     kind: 'mcq',
     prompt: 'TM₁₀ 模下，两条辐射缝（x = 0 与 x = L）上的等效面磁流方向关系是？',
@@ -853,10 +973,10 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
     explanation: '两端竖直电场 E_z 反号，但两壁外法线 n̂ 也相反，按 M_s = −2 n̂ × E 负负得正，两条辐射缝磁流同向。',
   },
 
-  // §7.2 (MC-6, MC-7)
+  // §7.3 腔模理论与高次模 (MC-6, MC-7)
   {
     id: 'MC-6',
-    section: '7.2',
+    section: '7.3',
     lo: 'LO2',
     kind: 'patch-edge-click',
     prompt: '在下方 TM₁₀ 模贴片俯视图中，点选出两条“辐射边”：',
@@ -865,17 +985,17 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-7',
-    section: '7.2',
+    section: '7.3',
     lo: 'LO2',
     kind: 'mode-match',
     prompt: '将下方 4 张腔内 E_z 伪彩色图与 TM₁₀、TM₀₁、TM₁₁、TM₂₀ 正确配对：',
     explanation: 'TM_mn 的指数 m 是沿 x（水平）的半波数（零线数），n 是沿 y（竖直）的半波数（零线数）。',
   },
 
-  // §7.3 (MC-8 ~ MC-13)
+  // §7.4 (MC-8 ~ MC-13)
   {
     id: 'MC-8',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO3',
     kind: 'mcq',
     prompt: '矩形微带贴片辐射边（x₀ = 0）处的谐振输入电阻通常在什么量级？',
@@ -890,7 +1010,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-9',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO3',
     kind: 'feed-drag',
     prompt: '利用 cos²(πx₀/L) 规律，把默认贴片（R_edge = 321 Ω）的馈电点拖到约 50 Ω 的匹配位置：',
@@ -898,7 +1018,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-10',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO3',
     kind: 'pair',
     prompt: '将四种贴片馈电方式与它们最核心的工程优势配对：',
@@ -912,7 +1032,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-11',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO4',
     kind: 'mcq',
     prompt: '相同厚度下，2.45 GHz FR-4 贴片的 S₁₁ 带宽（2.59%）比低损耗 PTFE 贴片（1.56%）更宽，主要原因是？',
@@ -927,7 +1047,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-12',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO4',
     kind: 'mcq',
     prompt: '保持频率和厚度不变，提高基片介电常数 εr 对贴片阻抗带宽的影响是？',
@@ -942,7 +1062,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-13',
-    section: '7.3',
+    section: '7.4',
     lo: 'LO4',
     kind: 'mcq',
     prompt: '为了展宽带宽而把基片大幅加厚，会同时带来哪些副作用？',
@@ -956,10 +1076,10 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
     explanation: '加厚是双刃剑：同轴探针 X_p ∝ h，且 h/λ₀ > 0.03 后表面波开始不可忽略。',
   },
 
-  // §7.4 (MC-14 ~ MC-16)
+  // §7.5 (MC-14 ~ MC-16)
   {
     id: 'MC-14',
-    section: '7.4',
+    section: '7.5',
     lo: 'LO5',
     kind: 'mcq',
     prompt: '不牺牲效率的前提下，展宽微带贴片带宽的两条根本物理途径是？',
@@ -973,7 +1093,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-15',
-    section: '7.4',
+    section: '7.5',
     lo: 'LO5',
     kind: 'numeric',
     prompt: 'Q = 40 的单馈微扰圆极化贴片（Δ = 1/Q），其 3 dB 轴比相对带宽大约是百分之几？',
@@ -985,7 +1105,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-16',
-    section: '7.4',
+    section: '7.5',
     lo: 'LO5',
     kind: 'mcq',
     prompt: '沿贴片中线（x = L/2）加一面接地短路壁，为什么可以把半波贴片砍掉一半而不破坏主模场分布？',
@@ -998,10 +1118,10 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
     explanation: 'E_z(L/2) = E₀ cos(π/2) = 0，插入理想电壁不改变保留半区的驻波解，长度缩为 λ_d/4。',
   },
 
-  // §7.5 (MC-17, MC-18)
+  // §7.6 (MC-17, MC-18)
   {
     id: 'MC-17',
-    section: '7.5',
+    section: '7.6',
     lo: 'LO6',
     kind: 'mcq',
     prompt: '在全面屏手机里，为什么天线工程师寸土必争地保卫天线的“净空区（Keep-out）”？',
@@ -1016,7 +1136,7 @@ export const CH07_MICRO_CHECKS: MicroCheckSpec[] = [
   },
   {
     id: 'MC-18',
-    section: '7.5',
+    section: '7.6',
     lo: 'LO6',
     kind: 'numeric',
     prompt: '单元周期 p = λ/4、相邻相位台阶 ΔΦ = 45° 的反射超表面，垂直入射（θ_i = 0°）时的反射偏转角 θ_r 是多少度？',
@@ -1048,6 +1168,7 @@ export const CH07_SRS_CARDS: Ch07SrsCard[] = [
   { id: 'SRS-10', conceptId: 'c.cp', front: '单馈微扰圆极化的最佳频率分裂条件与 3 dB 轴比带宽？', back: '两简并模分裂 Δ = 1/Q（切角面积比 ΔS/S ≈ 1/(2Q)）；3 dB 轴比带宽仅约 0.35/Q，不到阻抗带宽一半。' },
   { id: 'SRS-11', conceptId: 'c.pifa', front: 'PIFA 的物理本质与估算公式是什么？', back: '中线短路壁把半波贴片砍成 λ/4，短路壁收窄为短路脚即成 PIFA：L₁ + L₂ − W_s ≈ λ/4（±15% 经验式），高度依赖地板与净空区。' },
   { id: 'SRS-12', conceptId: 'c.metasurface', front: '反射超表面的广义斯涅尔定律及其阵列等价性？', back: 'sin θ_r − sin θ_i = (λ / 2π) · (dΦ/dx)；物理上完全等价于间距 p、相移 ΔΦ 的相控阵波束扫描。' },
+  { id: 'SRS-13', conceptId: 'c.slot', front: '微带贴片与波导缝隙天线的物理联系及巴比涅互补阻抗公式？', back: '微带贴片等效为两条同相辐射缝，金属缝隙天线则是独立单缝/缝隙阵；半波单缝与半波振子满足 Z_slot·Z_d = η₀²/4 ≈ 485 Ω，波导宽边纵缝通过交替偏置 ±x_n 补偿 λ_g/2 反相并由 g_n ∝ sin²(πx_n/a) 实现低副瓣加权。', contrastPair: ['微带等效双缝', '波导独立纵缝'] },
 ];
 
 export interface Ch07KgNode {
@@ -1078,30 +1199,31 @@ export const CH07_KG_NODES: Ch07KgNode[] = [
   { id: 'ext.ch03.pol', label: '↩ 3.3 圆极化轴比', type: 'external', lane: 'tradeoff', x: 745, y: 36, ref: 'Ch03' },
   { id: 'ext.ch04.chu', label: '↩ 4.6 Chu 极限', type: 'external', lane: 'tradeoff', x: 900, y: 36, ref: 'Ch04' },
 
-  // Lane 1: Radiate (left x: 100..360)
-  { id: 'c.tlmodel', label: '传输线模型 D1', type: 'method', lane: 'radiate', x: 135, y: 120, section: '7.1', sandbox: 'S1' },
-  { id: 'c.fringe', label: '边缘场与 ΔL', type: 'concept', lane: 'radiate', x: 135, y: 205, section: '7.1' },
-  { id: 'c.twoslot', label: '双辐射缝模型 D2', type: 'concept', lane: 'radiate', x: 260, y: 270, section: '7.1', sandbox: 'S2' },
-  { id: 'c.cavity', label: '腔模 TM_mn D4', type: 'theorem', lane: 'radiate', x: 350, y: 155, section: '7.2', sandbox: 'S2' },
-  { id: 'c.radedge', label: '辐射边 / 非辐射边', type: 'concept', lane: 'radiate', x: 365, y: 245, section: '7.2' },
-  { id: 'c.redge', label: '缝电导与 R_edge', type: 'theorem', lane: 'radiate', x: 215, y: 355, section: '7.1' },
-  { id: 'c.patchpattern', label: '贴片方向图与 D', type: 'concept', lane: 'radiate', x: 365, y: 355, section: '7.1/7.2', sandbox: 'S2' },
+  // Lane 1: Radiate (left x: 100..360) — Magnetic current: Slot first -> Microstrip Dual-Slot -> Cavity
+  { id: 'c.slot', label: '磁流元单缝与波导阵 D1', type: 'engineering', lane: 'radiate', x: 135, y: 120, section: '7.1', sandbox: 'S8' },
+  { id: 'c.tlmodel', label: '传输线模型 D2', type: 'method', lane: 'radiate', x: 350, y: 120, section: '7.2', sandbox: 'S1' },
+  { id: 'c.fringe', label: '边缘场与 ΔL', type: 'concept', lane: 'radiate', x: 135, y: 205, section: '7.2' },
+  { id: 'c.twoslot', label: '双辐射缝模型 D3', type: 'concept', lane: 'radiate', x: 260, y: 270, section: '7.2', sandbox: 'S2' },
+  { id: 'c.cavity', label: '腔模 TM_mn D4', type: 'theorem', lane: 'radiate', x: 350, y: 205, section: '7.3', sandbox: 'S2' },
+  { id: 'c.radedge', label: '辐射边 / 非辐射边', type: 'concept', lane: 'radiate', x: 365, y: 285, section: '7.3' },
+  { id: 'c.redge', label: '缝电导与 R_edge', type: 'theorem', lane: 'radiate', x: 185, y: 365, section: '7.2' },
+  { id: 'c.patchpattern', label: '贴片方向图与 D', type: 'concept', lane: 'radiate', x: 355, y: 365, section: '7.2/7.3', sandbox: 'S2' },
 
   // Lane 2: Tune (center x: 480..650)
-  { id: 'c.cos2', label: '馈电 cos² 规律 D3', type: 'theorem', lane: 'tune', x: 520, y: 185, section: '7.3', sandbox: 'S3' },
-  { id: 'c.feeds', label: '四种馈电方式', type: 'engineering', lane: 'tune', x: 520, y: 105, section: '7.3', sandbox: 'S3' },
-  { id: 'c.resonator', label: '谐振器电路与 S₁₁', type: 'method', lane: 'tune', x: 545, y: 275, section: '7.3', sandbox: 'S3' },
-  { id: 'c.qbudget', label: 'Q 值预算 D5', type: 'theorem', lane: 'tune', x: 580, y: 365, section: '7.3', sandbox: 'S4' },
-  { id: 'c.substrate', label: '板材/厚度权衡', type: 'engineering', lane: 'tune', x: 505, y: 445, section: '7.3', sandbox: 'S4' },
-  { id: 'c.surfwave', label: '表面波与 TE₁', type: 'concept', lane: 'tune', x: 640, y: 445, section: '7.3' },
+  { id: 'c.cos2', label: '馈电 cos² 规律 D5', type: 'theorem', lane: 'tune', x: 520, y: 185, section: '7.4', sandbox: 'S3' },
+  { id: 'c.feeds', label: '四种馈电方式', type: 'engineering', lane: 'tune', x: 520, y: 105, section: '7.4', sandbox: 'S3' },
+  { id: 'c.resonator', label: '谐振器电路与 S₁₁', type: 'method', lane: 'tune', x: 545, y: 275, section: '7.4', sandbox: 'S3' },
+  { id: 'c.qbudget', label: 'Q 值预算 D6', type: 'theorem', lane: 'tune', x: 580, y: 365, section: '7.4', sandbox: 'S4' },
+  { id: 'c.substrate', label: '板材/厚度权衡', type: 'engineering', lane: 'tune', x: 505, y: 445, section: '7.4', sandbox: 'S4' },
+  { id: 'c.surfwave', label: '表面波与 TE₁', type: 'concept', lane: 'tune', x: 640, y: 445, section: '7.4' },
 
   // Lane 3: Tradeoff (right x: 730..960)
-  { id: 'c.broadband', label: '宽带化：多谐振', type: 'method', lane: 'tradeoff', x: 750, y: 245, section: '7.4', sandbox: 'S6' },
-  { id: 'c.cp', label: '圆极化：简并模 D6', type: 'method', lane: 'tradeoff', x: 755, y: 145, section: '7.4', sandbox: 'S5' },
-  { id: 'c.mini', label: '小型化：εr/短路 D7', type: 'method', lane: 'tradeoff', x: 905, y: 145, section: '7.4' },
-  { id: 'c.pifa', label: 'PIFA 与净空区', type: 'engineering', lane: 'tradeoff', x: 910, y: 255, section: '7.5', sandbox: 'S7' },
-  { id: 'c.aip', label: '封装天线 AiP', type: 'engineering', lane: 'tradeoff', x: 785, y: 355, section: '7.5', sandbox: 'S7' },
-  { id: 'c.metasurface', label: '超表面与广义 Snell', type: 'frontier', lane: 'tradeoff', x: 915, y: 355, section: '7.5', sandbox: 'S7' },
+  { id: 'c.broadband', label: '宽带化：多谐振', type: 'method', lane: 'tradeoff', x: 750, y: 245, section: '7.5', sandbox: 'S6' },
+  { id: 'c.cp', label: '圆极化：简并模 D7', type: 'method', lane: 'tradeoff', x: 755, y: 145, section: '7.5', sandbox: 'S5' },
+  { id: 'c.mini', label: '小型化：εr/短路 D8', type: 'method', lane: 'tradeoff', x: 905, y: 145, section: '7.5' },
+  { id: 'c.pifa', label: 'PIFA 与净空区', type: 'engineering', lane: 'tradeoff', x: 910, y: 255, section: '7.6', sandbox: 'S7' },
+  { id: 'c.aip', label: '封装天线 AiP', type: 'engineering', lane: 'tradeoff', x: 785, y: 355, section: '7.6', sandbox: 'S7' },
+  { id: 'c.metasurface', label: '超表面与广义 Snell', type: 'frontier', lane: 'tradeoff', x: 915, y: 355, section: '7.6', sandbox: 'S7' },
 
   // Forward links (bottom row)
   { id: 'fwd.ch05.elem', label: '▶ 5.x 阵元 cos^q', type: 'application', lane: 'radiate', x: 260, y: 515, ref: 'Ch05' },
@@ -1121,6 +1243,8 @@ export const CH07_KG_EDGES: Ch07KgEdge[] = [
   { from: 'c.cavity', to: 'c.radedge', type: 'derives' },
   { from: 'c.radedge', to: 'c.patchpattern', type: 'derives' },
   { from: 'c.twoslot', to: 'c.patchpattern', type: 'derives' },
+  { from: 'ext.ch06.equiv', to: 'c.slot', type: 'prereq' },
+  { from: 'c.slot', to: 'c.twoslot', type: 'analogy', note: '单缝磁流元 → 贴片等效双缝' },
   { from: 'c.redge', to: 'c.cos2', type: 'derives' },
   { from: 'c.cavity', to: 'c.cos2', type: 'explains' },
   { from: 'c.cos2', to: 'c.resonator', type: 'derives' },

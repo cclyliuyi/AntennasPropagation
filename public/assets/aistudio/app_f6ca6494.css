@@ -304,6 +304,7 @@ select.sel { height: 28px; border: 1px solid var(--c-rule2); border-radius: var(
 .dots button.d::before { height: 4px; }
 .dots button.done::before { background: var(--c-ink2); opacity: 1; }
 .dots button.on::before { height: 16px; background: var(--c-ink); opacity: 1; }
+.th.all .dots button::before { background: var(--c-ink); opacity: 1; }
 .dots button:hover::before { opacity: 1; }
 .recap { margin: 0; padding: 12px 16px 16px 40px; border-top: 1px solid var(--c-rule); font-family: var(--f-body); font-size: 16px; line-height: 28px; display: none; }
 .th.end .recap, .th.all .recap { display: block; }

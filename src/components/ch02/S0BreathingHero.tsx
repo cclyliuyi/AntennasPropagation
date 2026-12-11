@@ -5,6 +5,7 @@ import {
   hertzInstPowerEnvelope,
   hertzComplexPower,
 } from '../../kernel/radiation/index.ts';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S0BreathingHeroProps {
@@ -29,14 +30,18 @@ export function S0BreathingHero({ onJumpSection }: S0BreathingHeroProps) {
   const cpow = hertzComplexPower(rObs);
   const qOverP = Math.abs(cpow.qOverP);
 
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
+    const shouldAnimate = playing && isVisible && !reducedMotion;
 
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (playing) {
+      if (shouldAnimate) {
         phaseRef.current = (phaseRef.current + dt * speed * 2 * Math.PI) % (2 * Math.PI);
       }
 
@@ -212,12 +217,14 @@ export function S0BreathingHero({ onJumpSection }: S0BreathingHeroProps) {
         }
       }
 
-      raf = requestAnimationFrame(draw);
+      if (shouldAnimate) {
+        raf = requestAnimationFrame(draw);
+      }
     };
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, rObs, env.inwardFraction]);
+  }, [playing, speed, rObs, env.inwardFraction, isVisible, reducedMotion]);
 
   const updateRadiusFromPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

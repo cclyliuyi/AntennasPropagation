@@ -107,3 +107,55 @@ test('buildArchiveFilename formats YYYYMMDD cleanly', () => {
     'antenna-em-archive-20261207.json',
   );
 });
+
+test('export -> parse -> apply preserves depthMode, inversionRecords, and extendedProgress across merge and overwrite', () => {
+  const srcStore = createStore({
+    [STUDY_TRACK_STORAGE_KEY]: 'advanced64',
+    em_book_depth_v1: 'grad',
+    em_book_inversion_v1: JSON.stringify({
+      'INV-CH05': { passed: true, fingerprint: 'EM5-9A4C-2F1E' },
+    }),
+    em_book_deriv_cloze_v1: JSON.stringify({ 'ch01-d1-s2': true }),
+    em_book_challenge_scores_v1: JSON.stringify({ 'cap-1': 92 }),
+    em_book_counterfactual_v1: JSON.stringify({ 'cf-01': true }),
+    em_book_link_budget_v1: JSON.stringify({ freqGHz: 28, marginDb: 6.4 }),
+  });
+
+  const exported = exportBookArchive(srcStore, '2026-12-10T10:00:00.000Z');
+  assert.equal(exported.depthMode, 'grad');
+  assert.deepEqual(exported.inversionRecords, {
+    'INV-CH05': { passed: true, fingerprint: 'EM5-9A4C-2F1E' },
+  });
+  assert.deepEqual(exported.extendedProgress?.challengeScores, { 'cap-1': 92 });
+
+  const parsed = parseBookArchiveJson(JSON.stringify(exported));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+
+  const targetStore = createStore({
+    em_book_inversion_v1: JSON.stringify({
+      'INV-CH04': { passed: true, fingerprint: 'EM4-1122-3344' },
+    }),
+    em_book_challenge_scores_v1: JSON.stringify({ 'cap-2': 88 }),
+  });
+
+  const merged = applyBookArchive(parsed.envelope, 'merge', targetStore);
+  assert.equal(merged.depthMode, 'grad');
+  assert.equal(targetStore.getItem('em_book_depth_v1'), 'grad');
+  assert.deepEqual(JSON.parse(targetStore.getItem('em_book_inversion_v1') ?? '{}'), {
+    'INV-CH04': { passed: true, fingerprint: 'EM4-1122-3344' },
+    'INV-CH05': { passed: true, fingerprint: 'EM5-9A4C-2F1E' },
+  });
+  assert.deepEqual(JSON.parse(targetStore.getItem('em_book_challenge_scores_v1') ?? '{}'), {
+    'cap-1': 92,
+    'cap-2': 88,
+  });
+
+  applyBookArchive(parsed.envelope, 'overwrite', targetStore);
+  assert.deepEqual(JSON.parse(targetStore.getItem('em_book_inversion_v1') ?? '{}'), {
+    'INV-CH05': { passed: true, fingerprint: 'EM5-9A4C-2F1E' },
+  });
+  assert.deepEqual(JSON.parse(targetStore.getItem('em_book_challenge_scores_v1') ?? '{}'), {
+    'cap-1': 92,
+  });
+});

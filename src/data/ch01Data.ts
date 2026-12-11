@@ -201,7 +201,7 @@ export const DERIVATIONS: Record<DerivationSpec['id'], DerivationSpec> = {
         depth: 'core',
         tex: '\\begin{array}{c|ccccccc} \\gamma & 0^\\circ & 30^\\circ & 60^\\circ & 90^\\circ & 120^\\circ & 150^\\circ & 180^\\circ\\\\\\hline R_{\\mathrm{rad}}/\\Omega & 0 & 5.82 & 20.98 & 40.03 & 57.35 & 69.01 & 73.08 \\end{array}',
         narration: '每臂长 λ/4，按正弦电流分布由数值积分求得；严格解析推导见第 4 章。',
-        why: '数值由 em-kernel/vdipole.ts 64×128 数值积分实时算出（采用精确 η₀ = 376.7303 Ω，因此半波振子为 73.08 Ω 而非用 120π 算出的 73.13 Ω）。',
+        why: '数值由内置双精度线天线物理内核 64×128 数值积分实时算出（采用精确 CODATA 常数 η₀ = 376.7303 Ω，因此半波振子为 73.08 Ω 而非用 120π 粗略值算出的 73.13 Ω）。',
       },
     ],
     recap: [

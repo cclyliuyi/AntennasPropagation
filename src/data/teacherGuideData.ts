@@ -58,7 +58,7 @@ export const TEACHING_CALENDAR_BY_TRACK: Record<'h48' | 'h64', TeachingWeekItem[
     { week: 13, hours: 4, chapter: 12, chapterTitle: '多径衰落与 ISAC/RIS 前沿', keySections: '§12.1–12.5', classroomDemo: '§12.5 ISAC 帕累托前沿与 S8 全链路预算', labAssignment: '导出 §12.W 端到端系统报告' },
     { week: 14, hours: 2, chapter: 8, chapterTitle: '上篇综合研讨与方法论迁移', keySections: 'T1–T4 复习', classroomDemo: '总谱 T4 傅里叶对偶跨章串联', labAssignment: '提交 1 份跨课程迁移对比短文' },
     { week: 15, hours: 1, chapter: 12, chapterTitle: '下篇传播与系统联调汇报', keySections: 'E1–E5 案例复盘', classroomDemo: 'FAST / 北斗三号 / 星链案例答辩', labAssignment: '小组课堂演示与参数现场质疑' },
-    { week: 16, hours: 1, chapter: 12, chapterTitle: '总复习与综合闭环考核', keySections: '全书 T1–T8 诊断', classroomDemo: '全书学习诊断导出与错题讲评', labAssignment: '期末综合设计与开放问答' },
+    { week: 16, hours: 1, chapter: 12, chapterTitle: '总复习与综合考核', keySections: '全书 T1–T8 诊断', classroomDemo: '全书学习诊断导出与错题讲评', labAssignment: '期末综合设计与开放问答' },
   ],
   h64: [
     { week: 1, hours: 4, chapter: 1, chapterTitle: '电磁波辐射的物理本质', keySections: '§1.1–1.5（全节）', classroomDemo: 'S1 加速电荷辐射与 S3 波导截止', labAssignment: '完成 Ch01 全部微测与推导剧场' },
@@ -76,7 +76,7 @@ export const TEACHING_CALENDAR_BY_TRACK: Record<'h48' | 'h64', TeachingWeekItem[
     { week: 13, hours: 4, chapter: 11, chapterTitle: '电离层分层、色散与 GNSS 修正', keySections: '§11.1–11.5 + §11.W', classroomDemo: 'S4 临界频率与跳距、S6 北斗三号双频组合', labAssignment: '量化法拉第旋转对圆极化选择的决定性影响' },
     { week: 14, hours: 4, chapter: 12, chapterTitle: '衰落信道、ISAC 与 RIS 前沿', keySections: '§12.1–12.5', classroomDemo: 'S5 双弥散四象限、S7 RIS 乘积律、ISAC 帕累托前沿', labAssignment: '分析宽带 B 对测距 CRLB 的 √B 改进律' },
     { week: 15, hours: 4, chapter: 12, chapterTitle: '端到端系统总设计与工程答辩', keySections: '§12.W + E1–E5 复盘', classroomDemo: 'S8 全书总设计台实时联调', labAssignment: '提交 §12.W 端到端系统报告与 Python 复现' },
-    { week: 16, hours: 3, chapter: 12, chapterTitle: 'AI 时代方法论总评与闭环考核', keySections: '全书 T1–T8 诊断与总复习', classroomDemo: '跨课程方法论迁移闭环讲评', labAssignment: '个人学习档案 JSON 归档与期末测评' },
+    { week: 16, hours: 3, chapter: 12, chapterTitle: 'AI 时代方法论总评与综合考核', keySections: '全书 T1–T8 诊断与总复习', classroomDemo: '跨课程方法论迁移系统讲评', labAssignment: '个人学习档案 JSON 归档与期末测评' },
   ],
 };
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Check, Copy, ArrowDownToLine, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
   E2E_PRESETS,
@@ -44,7 +44,8 @@ export function S8EndToEndDesigner({ onSyncWaterfall }: S8EndToEndDesignerProps)
   const [syncedMsg, setSyncedMsg] = useState('');
 
   const result = useMemo(() => runE2ELink(config), [config]);
-  const sensitivity = useMemo(() => runE2ESensitivity(config), [config]);
+  const deferredConfig = useDeferredValue(config);
+  const sensitivity = useMemo(() => runE2ESensitivity(deferredConfig), [deferredConfig]);
 
   const update = (patch: Partial<E2EConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));

@@ -30,7 +30,7 @@ interface Ch06WorkshopProps {
   onChallengeScore: (id: 'C1' | 'C2' | 'C3' | 'C4', score: number) => void;
 }
 
-type ArchitectureChoice = 'horn' | 'prime' | 'cassegrain' | 'offset' | 'slot';
+type ArchitectureChoice = 'horn' | 'prime' | 'cassegrain' | 'offset' | 'reflectarray';
 
 interface DesignSpecState {
   caseId: string;
@@ -135,9 +135,9 @@ export function Ch06Workshop({ onChallengeScore }: Ch06WorkshopProps) {
 
     // Reflector or Horn illumination efficiency
     const refl = analyzeReflector(spec.fOverD, spec.feedN, spec.diameterM, spec.freqGhz, false);
-    const etaSpill = spec.arch === 'horn' || spec.arch === 'slot' ? 1.0 : refl.etaS;
-    const etaIllum = spec.arch === 'horn' ? 0.8106 : spec.arch === 'slot' ? 0.92 : refl.etaT;
-    const effBlockRatio = spec.arch === 'offset' || spec.arch === 'horn' || spec.arch === 'slot' ? 0 : spec.blockRatio;
+    const etaSpill = spec.arch === 'horn' ? 1.0 : refl.etaS;
+    const etaIllum = spec.arch === 'horn' ? 0.8106 : refl.etaT;
+    const effBlockRatio = spec.arch === 'offset' || spec.arch === 'horn' || spec.arch === 'reflectarray' ? 0 : spec.blockRatio;
     const blk = blockageEfficiency(effBlockRatio);
     const etaRuze = ruzeEfficiency(spec.epsMm, spec.freqGhz);
     const ruzeLoss = ruzeLossDb(spec.epsMm, spec.freqGhz);
@@ -487,7 +487,7 @@ export function Ch06Workshop({ onChallengeScore }: Ch06WorkshopProps) {
                     ['prime', '前馈抛物面'],
                     ['cassegrain', '卡塞格伦'],
                     ['offset', '偏置抛物面'],
-                    ['slot', '波导缝隙阵'],
+                    ['reflectarray', '平面反射阵'],
                   ] as const
                 ).map(([k, lbl]) => (
                   <button
@@ -498,7 +498,7 @@ export function Ch06Workshop({ onChallengeScore }: Ch06WorkshopProps) {
                       setSpec((p) => ({
                         ...p,
                         arch: k,
-                        blockRatio: k === 'offset' || k === 'horn' || k === 'slot' ? 0 : Math.max(0.1, p.blockRatio),
+                        blockRatio: k === 'offset' || k === 'horn' || k === 'reflectarray' ? 0 : Math.max(0.1, p.blockRatio),
                       }))
                     }
                   >
@@ -571,7 +571,7 @@ export function Ch06Workshop({ onChallengeScore }: Ch06WorkshopProps) {
                   min={0}
                   max={0.3}
                   step={0.01}
-                  disabled={spec.arch === 'offset' || spec.arch === 'horn' || spec.arch === 'slot'}
+                  disabled={spec.arch === 'offset' || spec.arch === 'horn' || spec.arch === 'reflectarray'}
                   value={spec.blockRatio}
                   onChange={(e) => setSpec((p) => ({ ...p, blockRatio: Number(e.target.value) }))}
                 />

@@ -1,5 +1,5 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Cpu,
@@ -35,13 +35,13 @@ import {
   MainlineKey,
 } from '../data/ch01Data.ts';
 import { Formula } from '../components/Formula.tsx';
-import { S0Hero } from '../components/S0Hero.tsx';
-import { S1SpectrumRuler, S1State } from '../components/S1SpectrumRuler.tsx';
-import { S2VDipole, S2State } from '../components/S2VDipole.tsx';
-import { S3AcceleratingCharge, S3State } from '../components/S3AcceleratingCharge.tsx';
-import { S4MaxwellRelay, S4State } from '../components/S4MaxwellRelay.tsx';
-import { S5ThreeTerms, S5State } from '../components/S5ThreeTerms.tsx';
-import { S6EnergyJourney, S6State } from '../components/S6EnergyJourney.tsx';
+import { S0Hero as RawS0Hero } from '../components/S0Hero.tsx';
+import { S1SpectrumRuler as RawS1SpectrumRuler, S1State } from '../components/S1SpectrumRuler.tsx';
+import { S2VDipole as RawS2VDipole, S2State } from '../components/S2VDipole.tsx';
+import { S3AcceleratingCharge as RawS3AcceleratingCharge, S3State } from '../components/S3AcceleratingCharge.tsx';
+import { S4MaxwellRelay as RawS4MaxwellRelay, S4State } from '../components/S4MaxwellRelay.tsx';
+import { S5ThreeTerms as RawS5ThreeTerms, S5State } from '../components/S5ThreeTerms.tsx';
+import { S6EnergyJourney as RawS6EnergyJourney, S6State } from '../components/S6EnergyJourney.tsx';
 import { DerivationTheater } from '../components/DerivationTheater.tsx';
 import {
   GateCard,
@@ -49,12 +49,22 @@ import {
   WhatIfStrip,
   MicroCheckGroup,
 } from '../components/PedagogyCards.tsx';
-import { WorkshopSection } from '../components/WorkshopSection.tsx';
-import { KnowledgeGraph } from '../components/KnowledgeGraph.tsx';
+import { WorkshopSection as RawWorkshopSection } from '../components/WorkshopSection.tsx';
+import { KnowledgeGraph as RawKnowledgeGraph } from '../components/KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
+
+const S0Hero = memo(RawS0Hero);
+const S1SpectrumRuler = memo(RawS1SpectrumRuler);
+const S2VDipole = memo(RawS2VDipole);
+const S3AcceleratingCharge = memo(RawS3AcceleratingCharge);
+const S4MaxwellRelay = memo(RawS4MaxwellRelay);
+const S5ThreeTerms = memo(RawS5ThreeTerms);
+const S6EnergyJourney = memo(RawS6EnergyJourney);
+const WorkshopSection = memo(RawWorkshopSection);
+const KnowledgeGraph = memo(RawKnowledgeGraph);
 
 const STORAGE_KEY = 'em_ch01_progress_v1';
 
@@ -283,10 +293,10 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
 
   // Unified cross-component sandbox sync (Derivation Theater, Misconception, What-If, Frontier)
   const handleSyncSandbox = useCallback(
-    (sandboxId: string, preset: Record<string, unknown>) => {
+    (sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
       if (sandboxId === 'S0') {
         if (typeof preset.freqHz === 'number') setHeroFreqHz(preset.freqHz);
-        scrollToEl('sec-hero');
+        if (shouldScroll) scrollToEl('sec-hero');
         return;
       }
       if (sandboxId === 'S1') {
@@ -311,7 +321,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
             ellM: nextEll,
           };
         });
-        scrollToEl('sb-S1');
+        if (shouldScroll) scrollToEl('sb-S1');
         return;
       }
       if (sandboxId === 'S2') {
@@ -321,7 +331,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
           armLambda: typeof preset.armLambda === 'number' ? preset.armLambda : prev.armLambda,
           s: typeof preset.s === 'number' ? preset.s : prev.s,
         }));
-        scrollToEl('sb-S2');
+        if (shouldScroll) scrollToEl('sb-S2');
         return;
       }
       if (sandboxId === 'S3') {
@@ -339,7 +349,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
               ? preset.highlightTransverse
               : prev.highlightTransverse,
         }));
-        scrollToEl('sb-S3');
+        if (shouldScroll) scrollToEl('sb-S3');
         return;
       }
       if (sandboxId === 'S4') {
@@ -354,7 +364,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
           overlayBoth:
             typeof preset.overlayBoth === 'boolean' ? preset.overlayBoth : prev.overlayBoth,
         }));
-        scrollToEl('sb-S4');
+        if (shouldScroll) scrollToEl('sb-S4');
         return;
       }
       if (sandboxId === 'S5') {
@@ -363,7 +373,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
           rLambda: typeof preset.rLambda === 'number' ? preset.rLambda : prev.rLambda,
           chartMode: (preset.chartMode as 'terms' | 'power' | undefined) ?? prev.chartMode,
         }));
-        scrollToEl('sb-S5');
+        if (shouldScroll) scrollToEl('sb-S5');
         return;
       }
       if (sandboxId === 'S6') {
@@ -372,7 +382,7 @@ export function Chapter01({ theme, onToggleTheme, onSelectChapter }: Chapter01Pr
           freqHz: typeof preset.freqHz === 'number' ? preset.freqHz : prev.freqHz,
           distanceM: typeof preset.distanceM === 'number' ? preset.distanceM : prev.distanceM,
         }));
-        scrollToEl('sb-S6');
+        if (shouldScroll) scrollToEl('sb-S6');
       }
     },
     [],

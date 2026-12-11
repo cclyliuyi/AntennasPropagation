@@ -6,6 +6,7 @@ import {
 } from '../data/bookCatalog.ts';
 import { usePublication } from './PublicationContext.tsx';
 import { MathProse } from '../components/RichText.tsx';
+import { prefetchChapter } from '../utils/chapterPrefetch.ts';
 
 interface ChapterFooterProps {
   currentChapter: ActiveChapter;
@@ -59,6 +60,8 @@ export function ChapterFooter({ currentChapter }: ChapterFooterProps) {
             <button
               type="button"
               className="pub-turn-card prev"
+              onPointerEnter={() => prefetchChapter(prev.id)}
+              onFocus={() => prefetchChapter(prev.id)}
               onClick={() => onSelectChapter(prev.id)}
             >
               <span className="pub-turn-kicker">← 上一章 · {prev.volumeLabel}</span>
@@ -94,6 +97,8 @@ export function ChapterFooter({ currentChapter }: ChapterFooterProps) {
             <button
               type="button"
               className="pub-turn-card next"
+              onPointerEnter={() => prefetchChapter(next.id)}
+              onFocus={() => prefetchChapter(next.id)}
               onClick={() => onSelectChapter(next.id)}
             >
               <span className="pub-turn-kicker">下一章 · {next.volumeLabel} →</span>

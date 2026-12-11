@@ -1,6 +1,6 @@
 {
-  "name": "第 1 章 导论与电磁辐射：电磁波如何挣脱导线",
-  "description": "《天线与电波传播》次世代数字教材第 1 章：从一根导线到无线世界，交互式物理沙盒、动态公式推导与工程选频工作坊。",
+  "name": "《天线与电波传播》交互式数字教材（全十二章）",
+  "description": "面向电子信息与通信工程的交互式数字教材（上篇天线篇 1–8 章，下篇电波传播篇 9–12 章）：内置客户端双精度物理计算内核、3D 交互观测台、分步公式推导与防 AI 代写反演考核系统。",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

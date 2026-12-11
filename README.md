@@ -83,6 +83,9 @@ npm run build
 # 4. TypeScript 类型检查
 npm run lint
 
-# 5. 运行核心逻辑单元测试（知识图谱布局、复习卡片与跨课程方法论校验）
-npx tsx --test src/utils/knowledgeGraphLayout.test.ts src/utils/methodologyTransfer.test.ts
+# 5. 运行全部内核与工具单元测试（覆盖 12 章物理基准、图谱、路由、档案与方法论校验）
+npm test
+
+# 6. （可选）按子路径构建（例如 GitHub Pages）
+VITE_BASE_PATH=/AntennasPropagation/ npm run build
 ```

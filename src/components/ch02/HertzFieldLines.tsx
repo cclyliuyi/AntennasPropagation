@@ -11,6 +11,7 @@ import {
   cAbs,
   cArgDeg,
 } from '../../kernel/radiation/index.ts';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 type TermSelection = 'all' | 'rad' | 'ind' | 'qs';
@@ -159,9 +160,11 @@ export function HertzFieldLines({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalPreset]);
 
-  // Animation loop (~28fps, local omegaT only so parent never re-renders on every frame)
+  // Animation loop (~28fps, local omegaT only; auto-pauses offscreen or under prefers-reduced-motion)
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !isVisible || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -175,7 +178,7 @@ export function HertzFieldLines({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed]);
+  }, [playing, speed, isVisible, reducedMotion]);
 
   // Render canvas
   useEffect(() => {

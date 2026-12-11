@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, Radio } from 'lucide-react';
 import { GateCard } from '../PedagogyCards.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 export interface S1State {
@@ -58,8 +59,11 @@ export function S1PhaseClocks({ externalPreset, g1Passed, onG1Pass }: S1PhaseClo
     if (typeof externalPreset.showTimeTrace === 'boolean') setShowTimeTrace(externalPreset.showTimeTrace);
   }, [externalPreset]);
 
+  const isVisible = useElementVisible(svgRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
-    if (!playing || gateMode) return;
+    if (!playing || gateMode || !isVisible || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -73,7 +77,7 @@ export function S1PhaseClocks({ externalPreset, g1Passed, onG1Pass }: S1PhaseClo
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, gateMode]);
+  }, [playing, speed, gateMode, isVisible, reducedMotion]);
 
   const clocks = useMemo<ClockPoint[]>(() => {
     const pts: ClockPoint[] = [];

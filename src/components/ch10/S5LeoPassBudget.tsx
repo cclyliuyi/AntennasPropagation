@@ -15,6 +15,7 @@ import {
   DynamicLinkBudgetWaterfall,
   type DynamicWaterfallStep,
 } from './DynamicLinkBudgetWaterfall';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 export interface S5ExternalPreset {
@@ -184,9 +185,13 @@ export function S5LeoPassBudget({
     }
   }, [externalPreset, zenithIdx, riseServiceIdx]);
 
-  // rAF playback loop
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // rAF playback loop (pauses offscreen or under prefers-reduced-motion)
   useEffect(() => {
-    if (!playing || orbitMode === 'geo') {
+    if (!playing || orbitMode === 'geo' || !isVisible || reducedMotion) {
       animTimeRef.current = null;
       return;
     }
@@ -211,7 +216,7 @@ export function S5LeoPassBudget({
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, orbitMode, timeline.frames]);
+  }, [playing, speed, orbitMode, timeline.frames, isVisible, reducedMotion]);
 
   // GEO static instant evaluation (for LEO vs GEO comparison)
   const geoFrame = useMemo(() => {
@@ -400,7 +405,7 @@ export function S5LeoPassBudget({
 
   return (
     <MathProse>
-    <div className="sandbox" id="sandbox-S5">
+    <div ref={rootRef} className="sandbox" id="sandbox-S5">
       <div className="sb-h">
         <div className="sb-title">
           <span className="tag">S5</span>

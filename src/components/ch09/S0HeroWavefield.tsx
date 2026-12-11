@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Layers, Pause, Play, RotateCcw } from 'lucide-react';
 import { renderS0Wavefield } from '../../kernel/propGround/fieldmap.ts';
 import { RayScene, type RayPathItem } from './TerrainProfile.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S0HeroWavefieldProps {
@@ -30,6 +31,9 @@ export function S0HeroWavefield({ onOpenBudget, budgetLit }: S0HeroWavefieldProp
     return () => obs.disconnect();
   }, []);
 
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
     let rafId = 0;
     let lastTs = 0;
@@ -50,7 +54,7 @@ export function S0HeroWavefield({ onOpenBudget, budgetLit }: S0HeroWavefieldProp
     // Always draw at least one crisp frame immediately
     draw();
 
-    if (!playing) return;
+    if (!playing || !isVisible || reducedMotion) return;
 
     const tick = (ts: number) => {
       if (ts - lastTs >= 48) {
@@ -62,7 +66,7 @@ export function S0HeroWavefield({ onOpenBudget, budgetLit }: S0HeroWavefieldProp
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [playing, darkTheme]);
+  }, [playing, darkTheme, isVisible, reducedMotion]);
 
   // SVG overlay coordinates aligned identically to fieldmap.ts normalized coordinates:
   // x in [0, 1] -> [0, W]; y in [-0.08, 1.0] where y=1.0 -> sy=0, y=0 -> sy=(1/1.08)*H

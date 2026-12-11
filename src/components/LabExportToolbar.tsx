@@ -166,7 +166,7 @@ export function LabExportToolbar({ report }: LabExportToolbarProps) {
       <div className="t2-lab-export-bar">
         <div className="t2-lab-export-meta">
           <span className="t2-lab-export-kicker">
-            实验产出闭环 · {report.sectionLabel}
+            实验报告与复现代码导出 · {report.sectionLabel}
           </span>
           <strong>{report.labTitle}</strong>
           <small>

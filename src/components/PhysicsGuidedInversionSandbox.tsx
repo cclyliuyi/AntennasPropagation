@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RotateCcw } from 'lucide-react';
 import {
   DEFAULT_ARRAY_INVERSION_PARAMS,
   runArrayInversionComparison,
   type ArrayInversionParams,
+  type ArrayInversionResult,
 } from '../kernel/aiPhysics/arrayInversion.ts';
 import { Formula } from './Formula.tsx';
 
@@ -73,13 +74,23 @@ function buildPolyline(
     .join(' ');
 }
 
-export function PhysicsGuidedInversionSandbox() {
+interface PhysicsGuidedInversionSandboxProps {
+  onResultChange?: (result: ArrayInversionResult) => void;
+}
+
+export function PhysicsGuidedInversionSandbox({
+  onResultChange,
+}: PhysicsGuidedInversionSandboxProps) {
   const [params, setParams] = useState<ArrayInversionParams>({
     ...DEFAULT_ARRAY_INVERSION_PARAMS,
   });
   const [activePreset, setActivePreset] = useState<string>('default');
 
   const result = useMemo(() => runArrayInversionComparison(params), [params]);
+
+  useEffect(() => {
+    onResultChange?.(result);
+  }, [result, onResultChange]);
 
   const updateParam = <K extends keyof ArrayInversionParams>(
     key: K,

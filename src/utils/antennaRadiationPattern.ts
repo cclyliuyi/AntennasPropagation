@@ -43,7 +43,8 @@ export type BroadsideHeadOnMode =
   | 'circular-cp'
   | 'fan-vertical'
   | 'fan-horizontal'
-  | 'mimo-3d-front';
+  | 'mimo-3d-front'
+  | 'loop-eh-dual';
 
 export interface RadiationPatternProfile {
   /** Key matching ANTENNA_GALLERY_CATALOG id */
@@ -83,6 +84,12 @@ export interface RadiationPatternProfile {
   showCpSwirl?: boolean;
   /** Whether pattern is symmetric bidirectional (draws opposing boresight cue) */
   isBidirectional?: boolean;
+  /** Optional custom label next to the primary phase-center / beam */
+  primaryLabel?: string;
+  /** Optional secondary color dot shown in the HUD alongside the primary palette dot (e.g. dual TX/RX beams) */
+  secondaryDotColor?: string;
+  /** Optional custom top-left badge text (overrides default single/dual beam label) */
+  topBadgeText?: string;
 }
 
 export interface SecondaryLobeGeometry {
@@ -92,6 +99,10 @@ export interface SecondaryLobeGeometry {
   fill: string;
   dashed?: boolean;
   label?: string;
+  /** Optional custom text anchor position for the secondary beam label */
+  labelPos?: { x: number; y: number };
+  /** Render this secondary lobe on top of the primary lobe (e.g. narrow RX beam nested inside wide TX fan) */
+  renderOnTop?: boolean;
   /** Optional independent phase center (for dual-antenna photos such as 图 2.A, 图 4.F, 图 4.I, 图 8.B) */
   cx?: number;
   cy?: number;
@@ -657,7 +668,7 @@ export const ANTENNA_PATTERN_PROFILES: Record<string, RadiationPatternProfile> =
     boresightDeg: -90,
     hpbwDeg: 10,
     broadsideHeadOn: 'fan-vertical',
-    figureTag: '图 6.G',
+    figureTag: '图 7.A',
   },
   'reflectarray-transmitarray': {
     id: 'reflectarray-transmitarray',
@@ -672,23 +683,25 @@ export const ANTENNA_PATTERN_PROFILES: Record<string, RadiationPatternProfile> =
     radiusScale: 0.48,
     boresightDeg: 6,
     hpbwDeg: 15,
-    figureTag: '图 6.I',
+    figureTag: '图 6.G',
   },
   'microstrip-patch': {
     id: 'microstrip-patch',
     kind: 'patch-77g-radar',
-    labelZh: '77 GHz 竖直串馈微带阵 +z 垂直板面宽方位波束',
-    gainText: '15 dBi/列',
-    hpbwText: '俯仰 14° × 方位 ±45°',
-    featureText: '傅里叶对偶：竖直 8 元列 → 扁平宽扇束',
+    labelZh: '77 GHz 3T4R 宽发窄收双方向图（左橙 TX 宽发 · 右蓝 RX 窄收）',
+    gainText: 'TX 宽发 ±45°',
+    hpbwText: 'RX 窄收高分辨',
+    featureText: '左 3 列宽发照明 · 右 4 列窄收测角（+z 垂直板面）',
     palette: 'rf-amber',
-    originX: 0.5,
-    originY: 0.41,
-    radiusScale: 0.42,
+    secondaryDotColor: '#38bdf8',
+    originX: 0.31,
+    originY: 0.42,
+    radiusScale: 0.39,
     boresightDeg: -90,
     hpbwDeg: 18,
     broadsideHeadOn: 'fan-horizontal',
-    figureTag: '图 7.A',
+    primaryLabel: 'TX 宽发 (+z)',
+    figureTag: '图 7.C',
   },
   'pifa-terminal': {
     id: 'pifa-terminal',
@@ -703,7 +716,7 @@ export const ANTENNA_PATTERN_PROFILES: Record<string, RadiationPatternProfile> =
     radiusScale: 0.36,
     boresightDeg: 52,
     hpbwDeg: 120,
-    figureTag: '图 7.C',
+    figureTag: '图 7.E',
   },
   'massive-mimo': {
     id: 'massive-mimo',
@@ -840,15 +853,20 @@ export const ANTENNA_PATTERN_PROFILES: Record<string, RadiationPatternProfile> =
 export const PLATE_FIGURE_OVERRIDES: Record<string, Partial<RadiationPatternProfile>> = {
   '图 2.B': {
     kind: 'magnetic-loop-rdf',
-    labelZh: '野外屏蔽小磁环 RDF 锐利零深 8 字测向方向图',
+    labelZh: '小磁环 E 面全向圆（蓝）× 水平 H 面 8 字测向（橙）',
     gainText: '1.76 dBi',
-    hpbwText: '零深 > 30 dB',
-    featureText: '磁环中心起射 · 垂直环面精准零点测向',
-    originX: 0.63,
-    originY: 0.27,
-    radiusScale: 0.34,
+    hpbwText: 'E 面全向 · H 面零深 > 30 dB',
+    featureText: '环面内等幅成圆 · 垂直环面（⊙）为锐利测向零点',
+    palette: 'rf-cyan',
+    secondaryDotColor: '#fbbf24',
+    topBadgeText: 'E/H 双切面方向图 · 环心法向零点',
+    originX: 0.612,
+    originY: 0.28,
+    radiusScale: 0.3,
     boresightDeg: 0,
-    isBidirectional: true,
+    broadsideHeadOn: 'loop-eh-dual',
+    primaryLabel: '⊙ 零点 Null（垂直环面）',
+    isBidirectional: false,
     figureTag: '图 2.B',
   },
   '图 4.B': {
@@ -904,6 +922,14 @@ export const PLATE_FIGURE_OVERRIDES: Record<string, Partial<RadiationPatternProf
     figureTag: '图 5.B',
   },
   '图 6.H': {
+    labelZh: '6U 立方星三折展开反射阵法向高增益深空波束',
+    originX: 0.29,
+    originY: 0.5,
+    radiusScale: 0.48,
+    boresightDeg: -8,
+    figureTag: '图 6.H',
+  },
+  '图 7.B': {
     labelZh: '船桅旋转水平波导缝隙雷达水平扇形扫描波束',
     gainText: '26 dBi',
     hpbwText: '方位 1.8° · 360° 扫描',
@@ -913,29 +939,25 @@ export const PLATE_FIGURE_OVERRIDES: Record<string, Partial<RadiationPatternProf
     radiusScale: 0.46,
     boresightDeg: 12,
     broadsideHeadOn: undefined,
-    figureTag: '图 6.H',
+    figureTag: '图 7.B',
   },
-  '图 6.J': {
-    labelZh: '6U 立方星三折展开反射阵法向高增益深空波束',
-    originX: 0.29,
-    originY: 0.5,
-    radiusScale: 0.48,
-    boresightDeg: -8,
-    figureTag: '图 6.J',
-  },
-  '图 7.B': {
-    labelZh: '车头 77 GHz 保险杠雷达直指角反射器电扫波束',
-    gainText: '15 dBi/列',
-    hpbwText: '方位 ±45° MIMO',
-    featureText: '由车头雷达模组起射 · 锁定右前角反射靶',
+  '图 7.D': {
+    labelZh: '车头 77 GHz 雷达宽发窄收双波束（橙 TX 宽发 · 蓝 RX 窄收）',
+    gainText: 'TX 宽发照明',
+    hpbwText: 'RX 窄收锁定',
+    featureText: '宽波束覆盖前向多车道 · 窄波束高分辨锁定角反射靶',
+    palette: 'rf-amber',
+    secondaryDotColor: '#38bdf8',
     originX: 0.48,
     originY: 0.57,
-    radiusScale: 0.48,
+    radiusScale: 0.46,
     boresightDeg: -24,
+    hpbwDeg: 52,
     scanCenterDeg: -24,
-    scanSectorDeg: 38,
+    scanSectorDeg: 44,
     broadsideHeadOn: undefined,
-    figureTag: '图 7.B',
+    primaryLabel: 'TX 宽发',
+    figureTag: '图 7.D',
   },
   '图 8.B': {
     labelZh: '楼顶三扇区 5G Massive MIMO 双向倾角多用户波束',
@@ -1120,7 +1142,7 @@ function buildArcPath(
 
 /**
  * Builds head-on +z broadside aperture radiation geometry for 90° top-down / front-on photos
- * (图 4.I dual planar spirals, 图 6.G horizontal slotted waveguide, 图 7.A 77 GHz vertical patch columns,
+ * (图 4.I dual planar spirals, 图 7.A horizontal slotted waveguide, 图 7.C 77 GHz vertical patch columns,
  * 图 8.A front-on 64T64R Massive MIMO AAU).
  */
 function buildBroadsideHeadOnData(
@@ -1186,7 +1208,7 @@ function buildBroadsideHeadOnData(
   }
 
   if (mode === 'fan-vertical') {
-    // 图 6.G: Horizontal 8-slot WR-90 waveguide -> Fourier duality: narrow horizontal azimuth x wide vertical elevation fan
+    // 图 7.A: Horizontal 8-slot WR-90 waveguide -> Fourier duality: narrow horizontal azimuth x wide vertical elevation fan
     const rx = maxR * 0.24;
     const ry = maxR * 0.98;
     const primaryPath = buildEllipsePath(cx, cy, rx, ry, 72);
@@ -1235,30 +1257,64 @@ function buildBroadsideHeadOnData(
   }
 
   if (mode === 'fan-horizontal') {
-    // 图 7.A: Vertical 77 GHz 8-patch Chebyshev columns -> Fourier duality: tight vertical elevation x wide horizontal MIMO azimuth fan
-    const rx = maxR * 1.04;
-    const ry = maxR * 0.3;
-    const primaryPath = buildEllipsePath(cx, cy, rx, ry, 72);
-    const corePath = buildEllipsePath(cx, cy, rx * 0.62, ry * 0.58, 56);
+    // 图 7.C: 77 GHz 3T4R Asymmetric PCB — Left 3-col TX wide fan beam (warm amber) + Right 4-col RX narrow high-res beam (cool cyan)
+    const txRx = maxR * 0.78;
+    const txRy = maxR * 0.25;
+    const primaryPath = buildEllipsePath(cx, cy, txRx, txRy, 72);
+    const corePath = buildEllipsePath(cx, cy, txRx * 0.6, txRy * 0.56, 56);
     const volumeRibPaths = [
-      buildEllipsePath(cx, cy, rx * 0.82, ry * 0.78, 56),
-      `M${(cx - rx * 1.04).toFixed(1)},${cy.toFixed(1)} L${(cx + rx * 1.04).toFixed(1)},${cy.toFixed(1)}`,
-      `M${cx.toFixed(1)},${(cy - ry * 1.25).toFixed(1)} L${cx.toFixed(1)},${(cy + ry * 1.25).toFixed(1)}`,
+      buildEllipsePath(cx, cy, txRx * 0.82, txRy * 0.78, 56),
+      `M${(cx - txRx * 1.04).toFixed(1)},${cy.toFixed(1)} L${(cx + txRx * 1.04).toFixed(1)},${cy.toFixed(1)}`,
+      `M${cx.toFixed(1)},${(cy - txRy * 1.25).toFixed(1)} L${cx.toFixed(1)},${(cy + txRy * 1.25).toFixed(1)}`,
     ];
-    const sideOffset = maxR * 0.52;
+
+    const rxCx = width * 0.69;
+    const rxCy = cy;
+    const rxRx = maxR * 0.34;
+    const rxRy = maxR * 0.24;
+    const sideOffset = maxR * 0.44;
+
     const secondaryLobes: SecondaryLobeGeometry[] = [
+      // Left TX weak elevation sidelobes (warm amber dashed)
       {
-        path: buildEllipsePath(cx, cy - sideOffset, rx * 0.64, maxR * 0.1, 48),
+        path: buildEllipsePath(cx, cy - sideOffset, txRx * 0.56, maxR * 0.085, 48),
         corePath: '',
-        stroke: 'rgba(253, 186, 116, 0.8)',
-        fill: 'rgba(251, 146, 60, 0.22)',
+        stroke: 'rgba(253, 186, 116, 0.75)',
+        fill: 'rgba(251, 146, 60, 0.18)',
         dashed: true,
       },
       {
-        path: buildEllipsePath(cx, cy + sideOffset, rx * 0.64, maxR * 0.1, 48),
+        path: buildEllipsePath(cx, cy + sideOffset, txRx * 0.56, maxR * 0.085, 48),
         corePath: '',
-        stroke: 'rgba(253, 186, 116, 0.8)',
-        fill: 'rgba(251, 146, 60, 0.22)',
+        stroke: 'rgba(253, 186, 116, 0.75)',
+        fill: 'rgba(251, 146, 60, 0.18)',
+        dashed: true,
+      },
+      // Right 4-col RX narrow azimuth main lobe (cool cyan, independent phase center over right 4 RX columns)
+      {
+        path: buildEllipsePath(rxCx, rxCy, rxRx, rxRy, 64),
+        corePath: buildEllipsePath(rxCx, rxCy, rxRx * 0.58, rxRy * 0.56, 48),
+        stroke: '#7dd3fc',
+        fill: 'rgba(14, 165, 233, 0.52)',
+        cx: rxCx,
+        cy: rxCy,
+        isOutOfPlane: true,
+        label: 'RX 窄收 (+z)',
+        labelPos: { x: rxCx - 28, y: rxCy - rxRy - 10 },
+      },
+      // Right RX subtle elevation sidelobes (cool cyan dashed)
+      {
+        path: buildEllipsePath(rxCx, rxCy - sideOffset, rxRx * 0.66, maxR * 0.08, 40),
+        corePath: '',
+        stroke: 'rgba(125, 211, 252, 0.72)',
+        fill: 'rgba(56, 189, 248, 0.18)',
+        dashed: true,
+      },
+      {
+        path: buildEllipsePath(rxCx, rxCy + sideOffset, rxRx * 0.66, maxR * 0.08, 40),
+        corePath: '',
+        stroke: 'rgba(125, 211, 252, 0.72)',
+        fill: 'rgba(56, 189, 248, 0.18)',
         dashed: true,
       },
     ];
@@ -1280,6 +1336,88 @@ function buildBroadsideHeadOnData(
       isHeadOnBroadside: true,
       peakNormalized: 1.0,
       samples,
+    };
+  }
+
+  if (mode === 'loop-eh-dual') {
+    // 图 2.B: Face-on vertical small magnetic loop (loop plane = screen = E-plane omnidirectional circle;
+    // horizontal ground plane = H-plane perspective figure-8 with sharp RDF nulls perpendicular to loop ⊙)
+    const R = maxR * 0.82;
+    const perspY = 0.34;
+    const primaryPath = buildEllipsePath(cx, cy, R, R, 72);
+    const corePath = buildEllipsePath(cx, cy, R * 0.66, R * 0.66, 56);
+
+    // 3D perspective horizontal ground-plane figure-8: r(phi) = |cos(phi)| projected with y-foreshortening
+    const buildPerspFig8 = (scale: number, steps: number): string => {
+      const pts: string[] = [];
+      for (let i = 0; i <= steps; i++) {
+        const phi = (i / steps) * Math.PI * 2;
+        const amp = Math.abs(Math.cos(phi));
+        const r = R * scale * amp;
+        const x = cx + r * Math.cos(phi);
+        const y = cy + r * perspY * Math.sin(phi);
+        pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      return `${pts.join(' ')} Z`;
+    };
+
+    const hPlaneOuter = buildPerspFig8(1.0, 128);
+    const hPlaneCore = buildPerspFig8(0.68, 96);
+
+    const volumeRibPaths = [
+      // Horizontal H-plane reference ellipse cutting the equator of the vertical E-plane circle
+      buildEllipsePath(cx, cy, R * 1.0, R * perspY, 72),
+      // Horizontal maxima axis along the loop plane (left <-> right)
+      `M${(cx - R * 1.08).toFixed(1)},${cy.toFixed(1)} L${(cx + R * 1.08).toFixed(1)},${cy.toFixed(1)}`,
+    ];
+
+    const secondaryLobes: SecondaryLobeGeometry[] = [
+      // Subtle E-plane outer contour ring carrying the E-plane label
+      {
+        path: buildEllipsePath(cx, cy, R, R, 72),
+        corePath: '',
+        stroke: 'rgba(125, 211, 252, 0.88)',
+        fill: 'none',
+        dashed: true,
+        label: 'E 面（环面）：全向圆',
+        labelPos: { x: Math.max(12, cx - R * 2.08), y: Math.max(18, cy - R * 0.76) },
+      },
+      // Warm amber 3D-perspective horizontal H-plane figure-8 rendered cleanly on top
+      {
+        path: hPlaneOuter,
+        corePath: hPlaneCore,
+        stroke: '#fbbf24',
+        fill: 'rgba(245, 158, 11, 0.44)',
+        renderOnTop: true,
+        label: 'H 面（水平）：8 字测向',
+        labelPos: { x: cx + 12, y: cy + 29 },
+      },
+    ];
+
+    const loopGridRings = [
+      { r: R * 0.42, dbLabel: '' },
+      { r: R * 0.72, dbLabel: '' },
+      { r: R * 1.0, dbLabel: '0 dB' },
+    ];
+
+    return {
+      profile,
+      width,
+      height,
+      cx,
+      cy,
+      maxR: R,
+      primaryPath,
+      corePath,
+      volumeRibPaths,
+      secondaryLobes,
+      gridRings: loopGridRings,
+      boresightEnd: { x: cx + R * 1.06, y: cy },
+      hpbwWedgePath: null,
+      scanSectorPath: null,
+      isHeadOnBroadside: true,
+      peakNormalized: 1.0,
+      samples: Array.from({ length: 72 }, () => 1.0),
     };
   }
 
@@ -1478,9 +1616,77 @@ export function buildRadiationPatternSvgData(
         y: ly + maxR * 1.06 * Math.sin(leftRad),
       },
     });
-  } else if (profile.figureTag === '图 6.H') {
+  } else if (profile.figureTag === '图 7.B') {
     // Shipboard rotating marine radar bar: subtle 360 deg horizontal sweep halo centered on mast hub
     volumeRibPaths.push(buildEllipsePath(cx, cy, maxR * 0.96, maxR * 0.26, 72));
+  } else if (profile.figureTag === '图 7.D') {
+    // Automotive 77 GHz bumper radar: override primary into wider TX illumination fan (amber)
+    // and superimpose sharp RX narrow receive beam (cool cyan) locking onto the right-hand corner reflector target
+    const txWide = buildPolarPath(
+      cx,
+      cy,
+      maxR * 0.84,
+      boresightRad,
+      (d) => {
+        const absA = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        const main = Math.exp(-Math.pow(absA / 0.54, 2.2));
+        const side = 0.08 * Math.exp(-Math.pow((absA - 1.15) / 0.26, 2));
+        return clamp01(Math.max(main, side));
+      },
+      144,
+    );
+    const txCore = buildPolarPath(
+      cx,
+      cy,
+      maxR * 0.56,
+      boresightRad,
+      (d) => {
+        const absA = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        return clamp01(Math.exp(-Math.pow(absA / 0.5, 2.2)));
+      },
+      110,
+    );
+    primary.path = txWide.path;
+    primary.peak = txWide.peak;
+    primary.samples = txWide.samples;
+    core.path = txCore.path;
+
+    const rxNarrow = buildPolarPath(
+      cx,
+      cy,
+      maxR * 1.14,
+      boresightRad,
+      (d) => {
+        const absA = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        const main = Math.exp(-Math.pow(absA / 0.145, 2));
+        const s1 = 0.14 * Math.exp(-Math.pow((absA - 0.36) / 0.08, 2));
+        return clamp01(Math.max(main, s1));
+      },
+      160,
+    );
+    const rxNarrowCore = buildPolarPath(
+      cx,
+      cy,
+      maxR * 0.82,
+      boresightRad,
+      (d) => {
+        const absA = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        return clamp01(Math.exp(-Math.pow(absA / 0.13, 2)));
+      },
+      120,
+    );
+    const rxTipX = cx + maxR * 1.18 * Math.cos(boresightRad);
+    const rxTipY = cy + maxR * 1.18 * Math.sin(boresightRad);
+    secondaryLobes.push({
+      path: rxNarrow.path,
+      corePath: rxNarrowCore.path,
+      stroke: '#7dd3fc',
+      fill: 'rgba(14, 165, 233, 0.58)',
+      boresightEnd: { x: rxTipX, y: rxTipY },
+      label: 'RX 窄收',
+      labelPos: { x: rxTipX - 42, y: rxTipY - 12 },
+      renderOnTop: true,
+    });
   } else if (profile.figureTag === '图 8.B') {
     // Rooftop 3-sector 5G AAU: right panel 2 additional MU-MIMO beams (-10 deg & +26 deg)
     // + independent-origin left panel at (0.36, 0.34) shooting LEFT-DOWNTILT (+172 deg)

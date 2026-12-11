@@ -1268,51 +1268,80 @@ strong {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 20px;
+  height: 24px;
   background: transparent;
   margin: 0;
   min-width: 60px;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.sl input[type="range"]:active {
+  cursor: grabbing;
 }
 
 .sl input[type="range"]::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 3px;
+  border-radius: 999px;
   background: linear-gradient(to right, var(--tc) var(--p, 50%), var(--c-rule2) var(--p, 50%));
 }
 
 .sl input[type="range"]::-moz-range-track {
-  height: 2px;
+  height: 3px;
+  border-radius: 999px;
   background: var(--c-rule2);
 }
 
 .sl input[type="range"]::-moz-range-progress {
-  height: 2px;
+  height: 3px;
+  border-radius: 999px;
   background: var(--tc);
 }
 
 .sl input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c-panel);
+  border: 2px solid var(--tc);
+  margin-top: -5.5px;
+  cursor: grab;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+  transition: transform 80ms ease-out, box-shadow 100ms ease-out;
+}
+
+.sl input[type="range"]::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--c-panel);
   border: 2px solid var(--tc);
-  margin-top: -5px;
   cursor: grab;
-  transition: transform 0.15s var(--ease);
-}
-
-.sl input[type="range"]::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c-panel);
-  border: 2px solid var(--tc);
-  cursor: grab;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+  transition: transform 80ms ease-out, box-shadow 100ms ease-out;
 }
 
 .sl input[type="range"]:hover::-webkit-slider-thumb {
-  transform: scale(1.18);
+  transform: scale(1.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 16%, transparent);
+}
+
+.sl input[type="range"]:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.24);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tc) 24%, transparent);
+}
+
+.sl input[type="range"]:hover::-moz-range-thumb {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 16%, transparent);
+}
+
+.sl input[type="range"]:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(1.24);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tc) 24%, transparent);
 }
 
 .sl[data-tok="phase"] { --tc: var(--c-phase); }
@@ -1671,6 +1700,7 @@ label.sl .lb b {
 .dots button.d::before { height: 4px; }
 .dots button.done::before { background: var(--c-ink2); opacity: 1; }
 .dots button.on::before { height: 16px; background: var(--c-ink); opacity: 1; }
+.th.all .dots button::before { background: var(--c-ink); opacity: 1; }
 
 /* ---------- Cards: Gate / Misconception / MicroCheck / Insight ---------- */
 .card {
@@ -8588,6 +8618,78 @@ canvas {
   padding-right: 48px;
 }
 
+.formula-copy-wrap.has-eq-num .formula-copy-body {
+  padding-right: 118px;
+}
+
+.formula-eq-num {
+  position: absolute;
+  top: 50%;
+  right: 54px;
+  transform: translateY(-50%);
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--c-ink3);
+  letter-spacing: 0.02em;
+  user-select: all;
+  pointer-events: auto;
+}
+
+.t2-num-inline-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.t2-num-inline {
+  width: 72px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--c-rule2);
+  border-radius: 4px;
+  background: var(--c-panel);
+  color: var(--c-ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.t2-num-inline:focus {
+  outline: none;
+  border-color: var(--c-beam);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-beam) 18%, transparent);
+}
+
+.t2-num-unit {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--c-ink3);
+}
+
+@media (max-width: 640px) {
+  .formula-copy-wrap.has-eq-num .formula-copy-body {
+    padding-right: 54px;
+  }
+  .formula-eq-num {
+    top: auto;
+    bottom: 2px;
+    right: 4px;
+    transform: none;
+    font-size: 10.5px;
+  }
+}
+
+@media print {
+  .formula-copy-wrap.has-eq-num .formula-copy-body {
+    padding-right: 64px;
+  }
+  .formula-eq-num {
+    right: 2px;
+  }
+}
+
 .formula-copy-btn {
   position: absolute;
   top: 4px;
@@ -11142,6 +11244,78 @@ canvas {
     display: none !important;
   }
 }
+
+/* ============================================================================
+ * Interaction Fluidity, Layout Containment & Global Precision Slider Ergonomics
+ * ============================================================================ */
+
+/* Isolate layout & style recalculation inside interactive sandboxes & derivation cards
+   so 60Hz slider drags and step toggles never reflow the surrounding 15,000px chapter */
+.sandbox-card,
+.sb,
+.th {
+  contain: layout style;
+}
+
+/* Remove 300ms tap delay and deliver crisp tactile press feedback on all interactive buttons */
+button,
+[role="button"],
+[role="tab"],
+input[type="range"] {
+  touch-action: manipulation;
+}
+
+.ibtn,
+.btn,
+.chip-btn,
+.seg button,
+.pub-turn-card,
+.pub-cta-primary,
+.pub-cta-secondary,
+.pub-ch-step-btn,
+.pub-ch-nav-home,
+.pub-ch-nav-back,
+.pub-ch-nav-search,
+.pub-ch-picker-btn {
+  transition-duration: 110ms;
+}
+
+.ibtn:not(:disabled):active,
+.btn:not(:disabled):active,
+.chip-btn:not(:disabled):active,
+.seg button:not(:disabled):active,
+.pub-cta-primary:not(:disabled):active,
+.pub-cta-secondary:not(:disabled):active,
+.pub-ch-step-btn:not(:disabled):active,
+.pub-ch-nav-home:not(:disabled):active,
+.pub-ch-nav-back:not(:disabled):active,
+.pub-ch-nav-search:not(:disabled):active {
+  transform: translateY(0.5px) scale(0.985);
+}
+
+/* Universal precision ergonomics for bare <input type="range"> across Ch08–Ch12 sandboxes */
+input[type="range"]:not(.h3d-range) {
+  touch-action: pan-y;
+  cursor: grab;
+  accent-color: var(--c-beam);
+  min-height: 22px;
+}
+
+input[type="range"]:not(.h3d-range):active {
+  cursor: grabbing;
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--c-beam) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Smooth GPU-composited floating formula tooltip */
+.fsym-popover {
+  will-change: transform, opacity;
+}
+
 
 
 

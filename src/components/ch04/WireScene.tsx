@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MathProse } from '../RichText.tsx';
 
@@ -407,9 +408,12 @@ export function WireScene({
     renderFnRef.current?.();
   }, [segments, showGround, groundY, showAxes]);
 
+  const isVisible = useElementVisible(hostRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   // Optional paced animation loop for standing-wave / traveling-wave current visualization
   useEffect(() => {
-    if (!animatePhase) return;
+    if (!animatePhase || !isVisible || reducedMotion) return;
     let alive = true;
     let rafId = 0;
     let timerId: number | undefined;
@@ -450,7 +454,7 @@ export function WireScene({
       cancelAnimationFrame(rafId);
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [animatePhase, segments]);
+  }, [animatePhase, segments, isVisible, reducedMotion]);
 
   if (webglFailed) {
     return (

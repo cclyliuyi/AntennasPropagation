@@ -25,6 +25,14 @@ export interface S6Gate3Status {
   marginDb: number;
   direction: 'downlink' | 'uplink';
   fGhz: number;
+  elDeg?: number;
+  r001?: number;
+  tClearK?: number;
+  targetAvail?: number;
+  reqTotalDb?: number;
+  reqRainDb?: number;
+  reqNoiseDb?: number;
+  achievedAvailPct?: number;
   onlyAttenuationTrap: boolean;
   passed: boolean;
 }
@@ -131,10 +139,31 @@ export function S6AvailabilityMargin({
       marginDb: availableMarginDb,
       direction,
       fGhz,
+      elDeg,
+      r001,
+      tClearK,
+      targetAvail,
+      reqTotalDb: targetReq.totalMarginDb,
+      reqRainDb: targetReq.apDb,
+      reqNoiseDb: targetReq.gtDegDb,
+      achievedAvailPct: achieved.availabilityPct,
       onlyAttenuationTrap,
       passed,
     });
-  }, [availableMarginDb, direction, fGhz, onGate3Update]);
+  }, [
+    availableMarginDb,
+    direction,
+    fGhz,
+    elDeg,
+    r001,
+    tClearK,
+    targetAvail,
+    targetReq.totalMarginDb,
+    targetReq.apDb,
+    targetReq.gtDegDb,
+    achieved.availabilityPct,
+    onGate3Update,
+  ]);
 
   // SVG plot geometry
   const W = 580;

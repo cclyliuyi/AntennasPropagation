@@ -66,6 +66,7 @@ import { S6AntiFadingToolbox } from '../components/ch12/S6AntiFadingToolbox.tsx'
 import { S7MmWaveRis } from '../components/ch12/S7MmWaveRis.tsx';
 import { S8EndToEndDesigner } from '../components/ch12/S8EndToEndDesigner.tsx';
 import { IsacTradeoffSandbox } from '../components/IsacTradeoffSandbox.tsx';
+import type { IsacResult } from '../kernel/frontier6g/isacTradeoff.ts';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
 import { Ch12Workshop } from '../components/ch12/Ch12Workshop.tsx';
@@ -295,6 +296,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
   const [activeSec, setActiveSec] = useState<string>('s12-0');
   const [kernelOpen, setKernelOpen] = useState(false);
   const [waterfallOpen, setWaterfallOpen] = useState(false);
+  const [isacLive, setIsacLive] = useState<IsacResult | null>(null);
   const [waterfallSlots, setWaterfallSlots] = useState<Ch12WaterfallSlots>(() => {
     const bus = loadGlobalLinkBudget();
     const base: Ch12WaterfallSlots = { ...DEFAULT_CH12_WATERFALL };
@@ -429,22 +431,22 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
     setProgress((p) => (p.passedGates.includes(id) ? p : { ...p, passedGates: [...p.passedGates, id] }));
   }, []);
 
-  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>) => {
+  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
     const nonce = Date.now();
     if (sandboxId === 'S0') {
       if (typeof preset.zoomLevel === 'number') setS0Zoom(preset.zoomLevel);
-      scrollToEl('sandbox-S0');
+      if (shouldScroll) scrollToEl('sandbox-S0');
     } else if (sandboxId === 'S1') {
       setS1Preset({ ...(preset as S1ExternalPreset), nonce });
-      scrollToEl('sandbox-S1');
+      if (shouldScroll) scrollToEl('sandbox-S1');
     } else if (sandboxId === 'S2') {
       setS2Preset({ ...(preset as S2ExternalPreset), nonce });
-      scrollToEl('sandbox-S2');
+      if (shouldScroll) scrollToEl('sandbox-S2');
     } else if (sandboxId === 'S3') {
       setS3Preset({ ...(preset as S3ExternalPreset), nonce });
-      scrollToEl('sandbox-S3');
+      if (shouldScroll) scrollToEl('sandbox-S3');
     } else {
-      scrollToEl(`sandbox-${sandboxId}`);
+      if (shouldScroll) scrollToEl(`sandbox-${sandboxId}`);
     }
   }, []);
 
@@ -884,7 +886,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             <Formula tex="\sigma_R = \frac{c_0}{4\pi B_{\mathrm{rms}}\sqrt{2\,\mathrm{SNR}_{\mathrm{echo}}}}" />。在下方实验台中调节功率配比 <Formula tex="\rho" /> 与带宽 <Formula tex="B" />，对比共享波形与传统正交 TDMA 的帕累托前沿。
           </p>
 
-          <IsacTradeoffSandbox />
+          <IsacTradeoffSandbox onResultChange={setIsacLive} />
 
           <S8EndToEndDesigner
             onSyncWaterfall={(slots) => {
@@ -894,39 +896,76 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
           />
 
           <LabExportToolbar
-            report={{
-              labId: 'ch12',
-              chapterNum: 12,
-              sectionLabel: '§12.5 / S8',
-              labTitle: '端到端无线系统与 6G 通感一体化（ISAC）总设计',
-              scenarioName: '28 GHz 400 MHz 毫米波通信与单站感知联合链路',
-              objective: '贯通自由空间传播、热噪声底、衰落余量与通感一体化香农容量—雷达测距 CRLB 权衡，构建全书端到端无线系统设计闭环。',
-              formulaTex: 'C(\\rho) = B\\log_2\\!\\left(1+\\mathrm{SNR}_{\\mathrm{c}}(\\rho)\\right),\\qquad \\sigma_R(\\rho) = \\frac{c_0}{4\\pi B_{\\mathrm{rms}}\\sqrt{2\\,\\mathrm{SNR}_{\\mathrm{echo}}(\\rho)}}',
-              parameters: [
-                { name: '系统载频', symbolTex: 'f', value: '28.0', unit: 'GHz' },
-                { name: '系统带宽', symbolTex: 'B', value: '400', unit: 'MHz' },
-                { name: '总发射功率', symbolTex: 'P_{\\mathrm{t}}', value: '30.0', unit: 'dBm' },
-                { name: '基站阵列增益', symbolTex: 'G_{\\mathrm{t}}', value: '24.0', unit: 'dBi' },
-                { name: '通信用户距离', symbolTex: 'R_{\\mathrm{c}}', value: '120', unit: 'm' },
-              ],
-              metrics: [
-                { name: 'Gabor 有效均方根带宽', symbolTex: 'B_{\\mathrm{rms}}', value: '115.5', unit: 'MHz', status: 'info', note: '平谱信号 B/√12' },
-                { name: '自由空间传输损耗（120 m）', symbolTex: '\\mathrm{FSPL}', value: '103.0', unit: 'dB', status: 'info', note: '单程 1/R² 扩散' },
-                { name: '共享波形相对 TDMA 速率增益', symbolTex: '\\Delta C', value: '> 35%', unit: '—', status: 'pass', note: '源于对数香农容量凹性' },
-              ],
-              numericParams: {
-                freqGhz: 28,
-                bandwidthMhz: 400,
-                txPowerDbm: 30,
-                commRangeM: 120,
-                txGainDbi: 24,
-              },
-              conclusionNotes: [
-                '单站雷达回波受 1/R⁴ 严苛惩罚（目标距离翻倍，回波 SNR 骤降 12.04 dB），高阵列增益与相干积累增益对感知覆盖至关重要。',
-                '全时段共享波形的功率分割 ISAC 前沿严格位于正交 TDMA 基线右上方，体现了硬件与频谱复用的本质信息论增益。',
-                '端到端无线系统必须同时校核天线增益、大气雨衰、多径衰落余量与接收机热噪底，避免单一模块指标脱离系统约束。',
-              ],
-            }}
+            report={(() => {
+              const fGhz = isacLive?.params.freqGhz ?? 28;
+              const bwMhz = isacLive?.params.bandwidthMhz ?? 400;
+              const pTx = isacLive?.params.txPowerDbm ?? 30;
+              const gTx = isacLive?.params.txGainDbi ?? 24;
+              const rComm = isacLive?.params.commRangeM ?? 120;
+              const bRmsMhz = isacLive ? isacLive.gaborBrmsHz / 1e6 : bwMhz / Math.sqrt(12);
+              const lambdaM = isacLive?.lambdaM ?? 299792458 / (fGhz * 1e9);
+              const fsplDb = 20 * Math.log10((4 * Math.PI * rComm) / lambdaM);
+              const rateGainPct = isacLive?.rateGainOverTdmaPct ?? 35;
+              const commRateGbps = isacLive?.current.commRateGbps;
+              const crlbCm = isacLive?.current.rangingCrlbCm;
+              return {
+                labId: 'ch12',
+                chapterNum: 12,
+                sectionLabel: '§12.5 / S8',
+                labTitle: '端到端无线系统与 6G 通感一体化（ISAC）总设计',
+                scenarioName: `${fGhz.toFixed(1)} GHz · ${bwMhz.toFixed(0)} MHz 毫米波通信（${rComm.toFixed(0)} m）与单站感知联合链路`,
+                objective: '贯通自由空间传播、热噪声底、衰落余量与通感一体化香农容量—雷达测距 CRLB 权衡，完成全书端到端无线系统综合设计。',
+                formulaTex: 'C(\\rho) = B\\log_2\\!\\left(1+\\mathrm{SNR}_{\\mathrm{c}}(\\rho)\\right),\\qquad \\sigma_R(\\rho) = \\frac{c_0}{4\\pi B_{\\mathrm{rms}}\\sqrt{2\\,\\mathrm{SNR}_{\\mathrm{echo}}(\\rho)}}',
+                parameters: [
+                  { name: '系统载频', symbolTex: 'f', value: fGhz.toFixed(1), unit: 'GHz' },
+                  { name: '系统带宽', symbolTex: 'B', value: bwMhz.toFixed(0), unit: 'MHz' },
+                  { name: '总发射功率', symbolTex: 'P_{\\mathrm{t}}', value: pTx.toFixed(1), unit: 'dBm' },
+                  { name: '基站阵列增益', symbolTex: 'G_{\\mathrm{t}}', value: gTx.toFixed(1), unit: 'dBi' },
+                  { name: '通信用户距离', symbolTex: 'R_{\\mathrm{c}}', value: rComm.toFixed(0), unit: 'm' },
+                ],
+                metrics: [
+                  {
+                    name: 'Gabor 有效均方根带宽',
+                    symbolTex: 'B_{\\mathrm{rms}}',
+                    value: bRmsMhz.toFixed(1),
+                    unit: 'MHz',
+                    status: 'info',
+                    note: '平谱信号 B/√12',
+                  },
+                  {
+                    name: `自由空间传输损耗（${rComm.toFixed(0)} m）`,
+                    symbolTex: '\\mathrm{FSPL}',
+                    value: fsplDb.toFixed(1),
+                    unit: 'dB',
+                    status: 'info',
+                    note: '单程 1/R² 扩散',
+                  },
+                  {
+                    name: '共享波形相对 TDMA 速率增益',
+                    symbolTex: '\\Delta C',
+                    value: `+${rateGainPct.toFixed(1)}%`,
+                    unit: '—',
+                    status: rateGainPct > 10 ? 'pass' : 'info',
+                    note:
+                      commRateGbps !== undefined && crlbCm !== undefined
+                        ? `当前速率 ${commRateGbps.toFixed(2)} Gbps · 测距 CRLB ${crlbCm.toFixed(2)} cm`
+                        : '源于对数香农容量凹性',
+                  },
+                ],
+                numericParams: {
+                  freqGhz: Number(fGhz.toFixed(2)),
+                  bandwidthMhz: Math.round(bwMhz),
+                  txPowerDbm: Number(pTx.toFixed(1)),
+                  commRangeM: Math.round(rComm),
+                  txGainDbi: Number(gTx.toFixed(1)),
+                },
+                conclusionNotes: [
+                  '单站雷达回波受 1/R⁴ 严苛惩罚（目标距离翻倍，回波 SNR 骤降 12.04 dB），高阵列增益与相干积累增益对感知覆盖至关重要。',
+                  '全时段共享波形的功率分割 ISAC 前沿严格位于正交 TDMA 基线右上方，体现了硬件与频谱复用的本质信息论增益。',
+                  '端到端无线系统必须同时校核天线增益、大气雨衰、多径衰落余量与接收机热噪底，避免单一模块指标脱离系统约束。',
+                ],
+              };
+            })()}
           />
 
           <MicroCheckGroup
@@ -984,7 +1023,7 @@ export function Chapter12({ theme, onToggleTheme, onSelectChapter }: Chapter12Pr
             </div>
             <div className="drawer-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--c-ink-2)' }}>
-                下方 14 项数值全部在浏览器端直接调用 <code>src/kernel/channel/*</code>（并复用第 9、10、11 章传播计算模块）实时求得。
+                下方 14 项数值全部在浏览器端直接调用内置移动信道双精度物理计算内核（并复用第 9、10、11 章传播计算模块）实时求得。
               </p>
               {benchmarks.map((b) => (
                 <div

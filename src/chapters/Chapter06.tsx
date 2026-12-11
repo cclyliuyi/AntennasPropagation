@@ -1,6 +1,6 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -22,7 +22,6 @@ import {
   ruzePeakFreqGhz,
   ruzeLossDb,
   traceDualReflector,
-  analyzeSlotWaveguide,
   arrayToApertureMetrics,
 } from '../kernel/index.ts';
 import {
@@ -42,13 +41,12 @@ import {
   MicroCheckGroup,
 } from '../components/PedagogyCards.tsx';
 import { S0ArrayToAperture } from '../components/ch06/S0ArrayToAperture.tsx';
-import { S1HuygensWavelets, S1HuygensState } from '../components/ch06/S1HuygensWavelets.tsx';
+import { S1HuygensWavelets as RawS1HuygensWavelets, S1HuygensState } from '../components/ch06/S1HuygensWavelets.tsx';
 import { S2FourierLab } from '../components/ch06/S2FourierLab.tsx';
 import { S3HornBench, S3HornState } from '../components/ch06/S3HornBench.tsx';
 import { S4ReflectorBench, S4ReflectorState } from '../components/ch06/S4ReflectorBench.tsx';
 import { S5ToleranceBlockage, S5ToleranceState } from '../components/ch06/S5ToleranceBlockage.tsx';
 import { S6DualReflector, S6DualState } from '../components/ch06/S6DualReflector.tsx';
-import { S7SlotWaveguide, S7SlotState } from '../components/ch06/S7SlotWaveguide.tsx';
 import { Ch06Workshop } from '../components/ch06/Ch06Workshop.tsx';
 import { Ch06KnowledgeGraph } from '../components/ch06/Ch06KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
@@ -58,11 +56,11 @@ import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
 const STORAGE_KEY = 'em_ch06_progress_v1';
 
 const MemoS0ArrayToAperture = memo(S0ArrayToAperture);
+const S1HuygensWavelets = memo(RawS1HuygensWavelets);
 const MemoS3HornBench = memo(S3HornBench);
 const MemoS4ReflectorBench = memo(S4ReflectorBench);
 const MemoS5ToleranceBlockage = memo(S5ToleranceBlockage);
 const MemoS6DualReflector = memo(S6DualReflector);
-const MemoS7SlotWaveguide = memo(S7SlotWaveguide);
 const MemoCh06Workshop = memo(Ch06Workshop);
 const MemoCh06KnowledgeGraph = memo(Ch06KnowledgeGraph);
 
@@ -211,13 +209,6 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
     showEquivParabola: true,
   });
 
-  const [s7, setS7] = useState<S7SlotState>({
-    freqGhz: 10.0,
-    f0Ghz: 10.0,
-    nSlots: 16,
-    taper: 'uniform',
-  });
-
   // ---------------- Derived Physics & Gates G1–G3 ----------------
   // G1: On 10λ circle, achieve SLL <= -22 dB AND eta_t >= 0.90 (e.g. -11 dB pedestal)
   const g1CurrentOk =
@@ -299,10 +290,10 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
   }, []);
 
   // Cross-component sandbox sync (Derivations, Misconceptions, What-If)
-  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>) => {
+  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
     if (sandboxId === 'S0') {
       if (typeof preset.N === 'number') setS0N(preset.N);
-      scrollToEl('sec-hero');
+      if (shouldScroll) scrollToEl('sec-hero');
       return;
     }
     if (sandboxId === 'S1') {
@@ -310,7 +301,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<S1HuygensState>),
       }));
-      scrollToEl('sb-S1');
+      if (shouldScroll) scrollToEl('sb-S1');
       return;
     }
     if (sandboxId === 'S2') {
@@ -318,7 +309,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<ApertureConfig>),
       }));
-      scrollToEl('sb-S2');
+      if (shouldScroll) scrollToEl('sb-S2');
       return;
     }
     if (sandboxId === 'S3') {
@@ -326,7 +317,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<S3HornState>),
       }));
-      scrollToEl('sb-S3');
+      if (shouldScroll) scrollToEl('sb-S3');
       return;
     }
     if (sandboxId === 'S4') {
@@ -334,7 +325,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<S4ReflectorState>),
       }));
-      scrollToEl('sb-S4');
+      if (shouldScroll) scrollToEl('sb-S4');
       return;
     }
     if (sandboxId === 'S5') {
@@ -342,7 +333,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<S5ToleranceState>),
       }));
-      scrollToEl('sb-S5');
+      if (shouldScroll) scrollToEl('sb-S5');
       return;
     }
     if (sandboxId === 'S6') {
@@ -350,15 +341,8 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
         ...prev,
         ...(preset as Partial<S6DualState>),
       }));
-      scrollToEl('sb-S6');
+      if (shouldScroll) scrollToEl('sb-S6');
       return;
-    }
-    if (sandboxId === 'S7') {
-      setS7((prev) => ({
-        ...prev,
-        ...(preset as Partial<S7SlotState>),
-      }));
-      scrollToEl('sb-S7');
     }
   }, []);
 
@@ -418,13 +402,35 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
   );
   const activeLine: Ch06MainlineKey = activeSecMeta.mainline ?? 'equivalence';
 
+  const handleS2MetricsUpdate = useCallback(
+    (next: {
+      shape: ApertureConfig['shape'];
+      aLambda: number;
+      sllXDb: number;
+      etaT: number;
+      hpbwXDeg: number;
+    }) => {
+      startTransition(() => {
+        setS2Metrics((prev) =>
+          prev.shape === next.shape &&
+          Math.abs(prev.aLambda - next.aLambda) < 0.01 &&
+          Math.abs(prev.sllXDb - next.sllXDb) < 0.05 &&
+          Math.abs(prev.etaT - next.etaT) < 0.002 &&
+          Math.abs(prev.hpbwXDeg - next.hpbwXDeg) < 0.02
+            ? prev
+            : next,
+        );
+      });
+    },
+    [],
+  );
+
   const handleS1Change = useCallback((p: Partial<S1HuygensState>) => setS1((prev) => ({ ...prev, ...p })), []);
   const handleS2Change = useCallback((patch: Partial<ApertureConfig>) => setS2((prev) => ({ ...prev, ...patch })), []);
   const handleS3Change = useCallback((p: Partial<S3HornState>) => setS3((prev) => ({ ...prev, ...p })), []);
   const handleS4Change = useCallback((p: Partial<S4ReflectorState>) => setS4((prev) => ({ ...prev, ...p })), []);
   const handleS5Change = useCallback((p: Partial<S5ToleranceState>) => setS5((prev) => ({ ...prev, ...p })), []);
   const handleS6Change = useCallback((p: Partial<S6DualState>) => setS6((prev) => ({ ...prev, ...p })), []);
-  const handleS7Change = useCallback((p: Partial<S7SlotState>) => setS7((prev) => ({ ...prev, ...p })), []);
   const handleJumpSection = useCallback((sec: string) => scrollToEl(`sec-${sec}`), []);
   const handleApplyE3 = useCallback(() => {
     setS5((prev) => ({
@@ -451,10 +457,6 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
   const s6Snap = useMemo(
     () => (kernelOpen ? traceDualReflector(s6.type, s6.fOverD, s6.e, s6.dsOverD, s6.offsetClearance, 11) : null),
     [kernelOpen, s6],
-  );
-  const s7Snap = useMemo(
-    () => (kernelOpen ? analyzeSlotWaveguide(22.86, s7.freqGhz, s7.f0Ghz, s7.nSlots, s7.taper) : null),
-    [kernelOpen, s7],
   );
 
   // Three-question contract status
@@ -745,7 +747,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <S2FourierLab
               config={s2}
               onChange={handleS2Change}
-              onMetricsUpdate={setS2Metrics}
+              onMetricsUpdate={handleS2MetricsUpdate}
             />
           </div>
 
@@ -1126,7 +1128,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             </div>
             <div className="next">
               <span className="lb">下一节</span>
-              <p>面对大口径前馈的馈线热噪声、小口径的馈源遮挡，以及船载雷达需要的扁平轻薄结构，工程师又发明了哪三种巧妙变形？</p>
+              <p>面对大口径前馈的馈线热噪声、小口径的馈源遮挡，以及需要折叠上天的超薄平面高增益口径，工程师又发明了哪三种巧妙变形？</p>
               <a
                 href="#sec-6.5"
                 onClick={(e) => {
@@ -1134,33 +1136,33 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
                   scrollToEl('sec-6.5');
                 }}
               >
-                进入 6.5 双反射面、偏置馈电与波导缝隙阵 <ArrowRight size={14} />
+                进入 6.5 双反射面、偏置馈电与平面反射阵 <ArrowRight size={14} />
               </a>
             </div>
           </div>
         </section>
 
-        {/* ================= 6.5 卡塞格伦双镜、偏置馈电与波导缝隙 ================= */}
+        {/* ================= 6.5 卡塞格伦双镜、偏置馈电与平面反射/透射阵 ================= */}
         <section className="sec" id="sec-6.5">
           <div className="eyebrow">
             <span className="n">6.5</span>
             <span className="ln" data-l="efficiency">
               主线三 · 构型演进与系统综合
             </span>
-            <span>卡塞格伦 M=(e+1)/(e−1) · 偏置零遮挡 · WR-90 波导缝隙频扫</span>
+            <span>卡塞格伦 M=(e+1)/(e−1) · 偏置零遮挡 · 平面反射阵与透射阵</span>
           </div>
-          <h2>反射面构型演进：双反射面、偏置抛物面与波导缝隙阵</h2>
+          <h2>反射面构型演进：双反射面、偏置抛物面与平面反射阵</h2>
           <p className="ask">
             <b>核心追问</b>
-            家用卫星接收天线为何普遍采用非对称的偏置抛物面构型，而大型深空测控站多采用卡塞格伦双反射面构型？而船顶上不停旋转的扁条形雷达又是什么？
+            家用卫星接收天线为何普遍采用非对称的偏置抛物面构型，而大型深空测控站多采用卡塞格伦双反射面构型？又如何将三维曲面“拍平”为可折叠的平面高增益口径？
           </p>
 
           <p className="hasnote">
-            这三种构型分别针对六项效率因子中的关键制约因素进行了结构优化：<strong>卡塞格伦 / 格里高利双镜</strong>把重型低温接收机藏到主镜背后，并用偏心率 <Formula tex="e" /> 的副镜把等效焦距拉长 <Formula tex="M=(e+1)/(e-1)" /> 倍，让溢漏射向极冷的宇宙背景而非 300 K 热地面；<strong>偏置抛物面</strong>直接切出母抛物面无遮挡的一角，把小口径最肉疼的 <Formula tex="\eta_b" /> 拉回 100%；而<strong>波导纵缝阵</strong>干脆把金属波导壁切出一排交错缝隙，一举闭合回第 5 章的离散阵列世界。
+            这三种构型分别针对六项效率因子中的关键制约因素进行了结构优化：<strong>卡塞格伦 / 格里高利双镜</strong>把重型低温接收机藏到主镜背后，并用偏心率 <Formula tex="e" /> 的副镜把等效焦距拉长 <Formula tex="M=(e+1)/(e-1)" /> 倍，让溢漏射向极冷的宇宙背景而非 300 K 热地面；<strong>偏置抛物面</strong>直接切出母抛物面无遮挡的一角，把小口径最肉疼的 <Formula tex="\eta_b" /> 拉回 100%；而<strong>平面反射阵 / 透射阵</strong>则用印刷移相单元逐点补偿球面波程差，兼得空间馈电低损耗与平面折叠优势。
             <span className="mnote">
               <b>后续延伸预告</b>
-              我们在 6.5 看到的偏置交叉极化与卡塞格伦系统噪声温度 <Formula tex="G/T" />，将在第 10 章卫星地球站链路预算里变成核心考核指标。
-              <span className="echo">▶ 7.2 贴片双缝口径 · 10.3 卫星站 G/T</span>
+              我们在 6.5 看到的偏置交叉极化与卡塞格伦系统噪声温度 <Formula tex="G/T" />，将在第 10 章卫星地球站链路预算里变成核心考核指标；而直接在金属壁或波导壁上开缝辐射的<strong>波导缝隙阵</strong>，将与微带双缝一道在第 7 章统一剖析。
+              <span className="echo">▶ 7.1 波导缝隙阵 · 7.2 贴片双缝 · 10.3 卫星站 G/T</span>
             </span>
           </p>
 
@@ -1172,21 +1174,6 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           {/* S6 Dual Reflector & Offset Ray Tracer */}
           <div className="wide">
             <MemoS6DualReflector state={s6} onChange={handleS6Change} />
-          </div>
-
-          <h3 style={{ marginTop: 28 }}>拓展衔接：WR-90 波导宽边纵缝阵（从连续口径回到离散阵列）</h3>
-          <p>
-            在矩形波导宽边上每隔半个波导波长（<Formula tex="d = \lambda_{g0}/2" />，WR-90 @ 10 GHz 为 <span className="num">19.85 mm</span>）开一道平行纵缝：由于波导宽壁中轴线上横向壁电流为零、严禁开缝，纵缝必须<strong>绕中轴线左右交替偏置（<Formula tex="\pm x_n" />）</strong>以抵消导内 <span className="num">180°</span> 反相，且通过调控各缝偏心量 <Formula tex="|x_n|" />（等效电导 <Formula tex="g_n \propto \sin^2(\pi x_n / a)" />，中间偏置大、两端偏置小）直接完成泰勒低副瓣幅度加权。一旦工作频率偏离 <Formula tex="f_0" />，波导色散改变 <Formula tex="\lambda_g" />，由 6.2 节傅里叶频移定理立刻预言：波束自动左右偏转（<strong>频扫 / 波束斜视</strong>）。
-          </p>
-
-          {/* 实物与应用场景图版：§6.5 WR-90 波导宽边纵缝阵 */}
-          <div className="wide">
-            <AntennaShowcasePlate antennaId="slotted-waveguide" />
-          </div>
-
-          {/* S7 Slot Waveguide */}
-          <div className="wide">
-            <MemoS7SlotWaveguide state={s7} onChange={handleS7Change} />
           </div>
 
           <h3 style={{ marginTop: 28 }}>前沿演进：空间馈电平面阵——反射阵（Reflectarray）与透射阵（Transmitarray）</h3>
@@ -1213,7 +1200,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
           <div className="bridge wide">
             <div className="take">
               <span className="lb">6.5 带走一句话</span>
-              <p>大口径（<Formula tex="D_a > 40\lambda" />）选卡塞格伦换低噪声与长焦；中小口径选偏置抛物面换零遮挡；扁平雷达选波导缝隙阵。</p>
+              <p>大口径（<Formula tex="D_a > 40\lambda" />）选卡塞格伦换低噪声与长焦；中小口径选偏置抛物面换零遮挡；需要平面折叠高增益口径则选空间馈电反射阵 / 透射阵。</p>
             </div>
             <div className="next">
               <span className="lb">下一节</span>
@@ -1283,7 +1270,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             </div>
             <div className="card-b">
               <p style={{ margin: 0, fontSize: 15, lineHeight: '26px', color: 'var(--c-ink2)' }}>
-                至此，本章建立了口径天线的完整分析框架：利用<strong>等效原理</strong>将口径后方复杂结构等效替代，用<strong>二维傅里叶对偶</strong>直觉推演任意口面的远场方向图，用<strong>六环效率连乘链</strong>把喇叭二次相差、抛物面 −11 dB 折衷、遮挡与 Ruze 表面公差算到小数点后两位。下一站<strong>第 7 章《微带与宽带天线》</strong>里，贴片天线的双辐射缝隙正是本章等效面磁流 <Formula tex="\mathbf{M}_s" /> 的直接回归。
+                至此，本章建立了口径天线的完整分析框架：利用<strong>等效原理</strong>将口径后方复杂结构等效替代，用<strong>二维傅里叶对偶</strong>直觉推演任意口面的远场方向图，用<strong>六环效率连乘链</strong>把喇叭二次相差、抛物面 −11 dB 折衷、遮挡与 Ruze 表面公差算到小数点后两位。下一站<strong>第 7 章《缝隙天线和微带天线》</strong>里，金属波导上的独立缝隙阵与微带贴片的等效双辐射缝正是本章等效面磁流 <Formula tex="\mathbf{M}_s" /> 的直接延续。
               </p>
             </div>
           </div>
@@ -1321,7 +1308,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Cpu size={16} />
-                <strong style={{ fontSize: 16 }}>em-kernel/aperture 实时数值检视</strong>
+                <strong style={{ fontSize: 16 }}>口径天线物理计算引擎实时数值检视</strong>
               </div>
               <button
                 type="button"
@@ -1355,7 +1342,7 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
               </tbody>
             </table>
 
-            <h4 style={{ margin: '16px 0 8px' }}>S0–S7 实时物理核验快照</h4>
+            <h4 style={{ margin: '16px 0 8px' }}>S0–S6 实时物理核验快照</h4>
             <table className="cmp">
               <tbody>
                 <tr>
@@ -1381,10 +1368,6 @@ export function Chapter06({ theme, onToggleTheme, onSelectChapter }: Chapter06Pr
                 <tr>
                   <td>S6 双镜二次反射</td>
                   <td className="num">{s6.type} · M={(s6Snap?.M ?? 0).toFixed(2)} · 极差 {(s6Snap?.maxPathSpread ?? 0).toExponential(1)}F</td>
-                </tr>
-                <tr>
-                  <td>S7 WR-90 波导缝隙</td>
-                  <td className="num">λ_g={(s7Snap?.lambdaGMm ?? 0).toFixed(2)}mm · 频扫 θ_s={(s7Snap?.squintDeg ?? 0) >= 0 ? '+' : ''}{(s7Snap?.squintDeg ?? 0).toFixed(2)}°</td>
                 </tr>
               </tbody>
             </table>

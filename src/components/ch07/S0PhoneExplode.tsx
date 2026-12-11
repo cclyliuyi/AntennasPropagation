@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Layers } from 'lucide-react';
 import { PHONE_ANTENNAS, PhoneAntennaItem } from '../../data/ch07Data.ts';
 import { cavityEz, designPatch } from '../../kernel/index.ts';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 interface S0PhoneExplodeProps {
@@ -17,13 +18,16 @@ const DEFAULT_PATCH = designPatch(2.45e9, 4.4, 1.6);
  * - Zoomed-in patch E_z(x,y,t) breathing colormap is computed LIVE from patch/cavity TM10!
  */
 export function S0PhoneExplode({ mode = 'hero', onJumpToSection }: S0PhoneExplodeProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isVisible = useElementVisible(rootRef);
+  const reducedMotion = usePrefersReducedMotion();
   const [explode, setExplode] = useState(mode === 'review' ? 0.85 : 0.62);
   const [selectedId, setSelectedId] = useState<string>('wifi-bt');
   const [playing, setPlaying] = useState(true);
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !isVisible || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -34,7 +38,7 @@ export function S0PhoneExplode({ mode = 'hero', onJumpToSection }: S0PhoneExplod
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, isVisible, reducedMotion]);
 
   const selected: PhoneAntennaItem =
     PHONE_ANTENNAS.find((a) => a.id === selectedId) ?? PHONE_ANTENNAS[1];
@@ -67,6 +71,7 @@ export function S0PhoneExplode({ mode = 'hero', onJumpToSection }: S0PhoneExplod
   return (
     <MathProse>
     <div
+      ref={rootRef}
       style={{
         border: '1px solid var(--c-rule2)',
         borderRadius: 8,

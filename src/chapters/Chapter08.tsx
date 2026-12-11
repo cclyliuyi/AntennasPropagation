@@ -42,6 +42,8 @@ import { S7VnaCalBench } from '../components/ch08/S7VnaCalBench.tsx';
 import { Ch08Workshop } from '../components/ch08/Ch08Workshop.tsx';
 import { NearFieldFocusingSandbox } from '../components/NearFieldFocusingSandbox.tsx';
 import { PhysicsGuidedInversionSandbox } from '../components/PhysicsGuidedInversionSandbox.tsx';
+import type { NearFieldFocusingResult } from '../kernel/frontier6g/nearFieldFocusing.ts';
+import type { ArrayInversionResult } from '../kernel/aiPhysics/arrayInversion.ts';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
 import { Ch08KnowledgeGraph } from '../components/ch08/Ch08KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
@@ -100,6 +102,8 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
   const [s4Preset, setS4Preset] = useState<S4Preset | null>(null);
   const [s5Preset, setS5Preset] = useState<S5Preset | null>(null);
   const [s6Preset, setS6Preset] = useState<S6Preset | null>(null);
+  const [nfLive, setNfLive] = useState<NearFieldFocusingResult | null>(null);
+  const [invLive, setInvLive] = useState<ArrayInversionResult | null>(null);
 
   useEffect(() => {
     try {
@@ -175,28 +179,28 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
     }));
   }, []);
 
-  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>) => {
+  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
     const nonce = Date.now();
     if (sandboxId === 'S1') {
       setS1Preset({ ...(preset as S1Preset), _nonce: nonce });
-      scrollToEl('sb-s1');
+      if (shouldScroll) scrollToEl('sb-s1');
     } else if (sandboxId === 'S2') {
       setS2Preset({ ...(preset as S2Preset), _nonce: nonce });
-      scrollToEl('sb-s2');
+      if (shouldScroll) scrollToEl('sb-s2');
     } else if (sandboxId === 'S3') {
       setS3Preset({ ...(preset as S3Preset), _nonce: nonce });
-      scrollToEl('sb-s3');
+      if (shouldScroll) scrollToEl('sb-s3');
     } else if (sandboxId === 'S4') {
       setS4Preset({ ...(preset as S4Preset), _nonce: nonce });
-      scrollToEl('sb-s4');
+      if (shouldScroll) scrollToEl('sb-s4');
     } else if (sandboxId === 'S5') {
       setS5Preset({ ...(preset as S5Preset), _nonce: nonce });
-      scrollToEl('sb-s5');
+      if (shouldScroll) scrollToEl('sb-s5');
     } else if (sandboxId === 'S6') {
       setS6Preset({ ...(preset as S6Preset), _nonce: nonce });
-      scrollToEl('sb-s6');
+      if (shouldScroll) scrollToEl('sb-s6');
     } else if (sandboxId === 'S7') {
-      scrollToEl('sb-s7');
+      if (shouldScroll) scrollToEl('sb-s7');
     }
   }, []);
 
@@ -276,7 +280,7 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
           type="button"
           className="ibtn sm"
           onClick={() => setKernelOpen(true)}
-          title="查看底层 em-kernel/mimo 实时核验与四条铁律"
+          title="查看底层 MIMO 与现代天线计算引擎实时核验与四条铁律"
         >
           <Cpu size={13} />
           基准校验
@@ -472,7 +476,7 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
             <Formula tex="(r_0, \theta_0)" />，首次在同一方向角上按“距离”区分不同用户。
           </p>
 
-          <NearFieldFocusingSandbox />
+          <NearFieldFocusingSandbox onResultChange={setNfLive} />
 
           <MicroCheckGroup
             section="8.1"
@@ -701,7 +705,7 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
             解空间就被严格锁定在物理可实现的有限口径辐射流形之内。拖动下方四个控制量，亲眼验证“物理引导”与“无约束黑箱”在盲区外推和功率守恒上的根本分野。
           </p>
 
-          <PhysicsGuidedInversionSandbox />
+          <PhysicsGuidedInversionSandbox onResultChange={setInvLive} />
         </section>
 
         {/* ================= §8.5 VNA Calibration, Gain Measurement & Uncertainty ================= */}
@@ -782,21 +786,73 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
               chapterNum: 8,
               sectionLabel: '§8.W',
               labTitle: 'MIMO 互耦、物理引导反演与暗室测量规划',
-              scenarioName: '28 GHz 64 元阵列近场聚焦与暗室远场验证',
+              scenarioName: `${(nfLive?.params.freqGhz ?? 28).toFixed(1)} GHz ${nfLive?.params.nElements ?? 64} 元阵列近场聚焦（${(nfLive?.params.focalRangeM ?? 2.0).toFixed(1)} m）与物理引导反演`,
               objective: '综合评估大口径高频阵列夫琅禾费远场距离、无耗 S 参数 ECC 陷阱，以及稀疏角度采样下的物理引导阵流形反演稳定性。',
               formulaTex: 'R_{\\mathrm{ff}} = \\frac{2D^2}{\\lambda},\\qquad \\hat{\\boldsymbol{w}} = \\left(\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{A}+\\lambda_{\\mathrm{reg}}\\boldsymbol{I}\\right)^{-1}\\tfrac{1}{M}\\boldsymbol{A}^{\\mathrm{H}}\\boldsymbol{y}',
               parameters: [
-                { name: '工作频率', symbolTex: 'f', value: '28.0', unit: 'GHz' },
-                { name: '阵列口径（64 元半波长）', symbolTex: 'D', value: '0.337', unit: 'm' },
-                { name: '反演观测信噪比', symbolTex: '\\mathrm{SNR}', value: '20.0', unit: 'dB' },
-                { name: 'Tikhonov 正则化参数', symbolTex: '\\lambda_{\\mathrm{reg}}', value: '0.01', unit: '—' },
+                { name: '工作频率', symbolTex: 'f', value: (nfLive?.params.freqGhz ?? 28).toFixed(1), unit: 'GHz' },
+                {
+                  name: `阵列口径（${nfLive?.params.nElements ?? 64} 元）`,
+                  symbolTex: 'D',
+                  value: (nfLive?.apertureM ?? 0.337).toFixed(3),
+                  unit: 'm',
+                },
+                {
+                  name: '反演观测信噪比',
+                  symbolTex: '\\mathrm{SNR}',
+                  value:
+                    invLive && !Number.isFinite(invLive.params.snrDb)
+                      ? '∞'
+                      : (invLive?.params.snrDb ?? 20).toFixed(1),
+                  unit: 'dB',
+                },
+                {
+                  name: 'Tikhonov 正则化参数',
+                  symbolTex: '\\lambda_{\\mathrm{reg}}',
+                  value: (invLive ? Math.pow(10, invLive.params.log10LambdaReg) : 0.01).toExponential(1),
+                  unit: '—',
+                },
               ],
               metrics: [
-                { name: '夫琅禾费远场距离', symbolTex: 'R_{\\mathrm{ff}}', value: '21.25', unit: 'm', status: 'info', note: '室内常规暗室需采用紧缩场或平面近场扫描' },
-                { name: '2.0 m 处平面波失配损耗', symbolTex: '\\Delta G_{\\mathrm{ff}}', value: '−7.70', unit: 'dB', status: 'warn', note: '必须采用近场球面波聚焦权值' },
-                { name: '物理引导功率守恒校验', symbolTex: '\\hat{P}_{\\mathrm{rad}}/P_{\\mathrm{true}}', value: '≈ 1.00', unit: '—', status: 'pass', note: '显著抑制黑箱盲区发散' },
+                {
+                  name: '夫琅禾费远场距离',
+                  symbolTex: 'R_{\\mathrm{ff}}',
+                  value: (nfLive?.fraunhoferDistM ?? 21.25).toFixed(2),
+                  unit: 'm',
+                  status: 'info',
+                  note: nfLive?.zoneLabel ?? '室内常规暗室需采用紧缩场或平面近场扫描',
+                },
+                {
+                  name: `${(nfLive?.params.focalRangeM ?? 2.0).toFixed(1)} m 处平面波失配损耗`,
+                  symbolTex: '\\Delta G_{\\mathrm{ff}}',
+                  value: (nfLive?.farFieldLossDb ?? -7.7).toFixed(2),
+                  unit: 'dB',
+                  status: (nfLive?.farFieldLossDb ?? -7.7) < -1 ? 'warn' : 'pass',
+                  note:
+                    (nfLive?.farFieldLossDb ?? -7.7) < -1
+                      ? '必须采用近场球面波聚焦权值'
+                      : '已接近远场平面波区',
+                },
+                {
+                  name: '物理引导功率守恒校验',
+                  symbolTex: '\\hat{P}_{\\mathrm{rad}}/P_{\\mathrm{true}}',
+                  value: (invLive?.physicsMetrics.powerRatio ?? 1.0).toFixed(3),
+                  unit: '—',
+                  status: invLive?.physicsMetrics.powerViolation ? 'warn' : 'pass',
+                  note: invLive
+                    ? `外推 RMSE 较黑箱降低 ${invLive.extrapRmseReductionPct.toFixed(1)}%`
+                    : '显著抑制黑箱盲区发散',
+                },
               ],
-              numericParams: { freqGhz: 28, apertureM: 0.337, snrDb: 20, lambdaReg: 0.01 },
+              numericParams: {
+                freqGhz: Number((nfLive?.params.freqGhz ?? 28).toFixed(2)),
+                apertureM: Number((nfLive?.apertureM ?? 0.337).toFixed(4)),
+                snrDb:
+                  invLive && Number.isFinite(invLive.params.snrDb)
+                    ? invLive.params.snrDb
+                    : 20,
+                lambdaReg: invLive ? Math.pow(10, invLive.params.log10LambdaReg) : 0.01,
+              },
               conclusionNotes: [
                 '当口径电尺寸增大进入 6G XL-MIMO 体制时，2D²/λ 远场门槛可达数十米，暗室测试应优先采用平面近场扫描或紧缩场。',
                 '终端紧凑 MIMO 天线存在导体/介质损耗时，严禁直接套用无耗 S 参数公式计算 ECC，必须基于实测三维方向图积分核验。',
@@ -835,13 +891,13 @@ export function Chapter08({ theme, onToggleTheme, onSelectChapter }: Chapter08Pr
           className="drawer-mask"
           role="dialog"
           aria-modal="true"
-          aria-label="em-kernel/mimo 底层计算引擎状态"
+          aria-label="MIMO 与现代天线计算引擎状态"
           onClick={() => setKernelOpen(false)}
         >
           <div className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-h">
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>em-kernel/mimo 实时核验面板</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>现代天线与 MIMO 计算引擎实时核验面板</div>
                 <div style={{ fontSize: 11.5, color: 'var(--c-ink3)' }}>
                   纯 TypeScript 双精度确定性计算引擎 · 50 项标准数值基准测试通过
                 </div>

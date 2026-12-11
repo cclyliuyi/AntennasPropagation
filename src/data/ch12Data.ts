@@ -168,7 +168,7 @@ export const CH12_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's2',
         depth: 'core',
-        tex: 'h=X+jY,\\qquad X,\\ Y\\ \\xrightarrow{\\ N\\ \\text{大}\\ }\\ \\mathcal N\\big(0,\\ \\sigma^{2}\\big)\\ \\text{且相互独立}',
+        tex: '\\T{h_ch}{h}=\\T{efield}{X}+j\\T{hfield}{Y},\\qquad X,\\ Y\\ \\xrightarrow{\\ N\\ \\text{大}\\ }\\ \\mathcal N\\big(0,\\ \\T{warn}{\\sigma}^{2}\\big)\\ \\text{且相互独立}',
         narration:
           '把和拆成实部与虚部。它们各自是许多独立小量之和——中心极限定理说，这样的和趋于高斯分布。合成相量的端点，落在复平面上一团以原点为中心的圆形云里。',
         sandboxActionLabel: '同步 S2：N=32，洗牌 2000 次观察复平面云团',
@@ -1110,7 +1110,7 @@ export const FULL_BOOK_QUESTIONS: BookQuestionCard[] = [
   { ch: 4, title: '线天线与阻抗匹配', question: '为什么半波偶极子总出现在 0.48λ 而非精确 0.50λ？', answer: '有限导体半径带来端部电容效应，缩短约 2–5% 才能让输入电抗归零、实现共轭匹配。', availableCh: 4 },
   { ch: 5, title: '阵列天线与波束赋形', question: '为何由多个小阵元组成的相控阵无需机械转动即可实现波束扫描？', answer: '相量求和：给各阵元施加线性相位梯度，相干叠加方向随之偏转，同时带来 10 lg N 的阵列增益。', availableCh: 5 },
   { ch: 6, title: '口径天线', question: '口径上的场分布和远场方向图之间藏着什么数学关系？', answer: '二维傅里叶变换对：口径越大主瓣越窄，边缘锥削压低旁瓣却略微展宽波束并牺牲口径效率。', availableCh: 6 },
-  { ch: 7, title: '微带与平面天线', question: '一块印在 PCB 上的铜箔凭什么向外辐射？', answer: '贴片两端开路缝隙的边缘场在远场同相叠加，形成半波谐振腔；代价是薄基板带来的窄带宽。', availableCh: 7 },
+  { ch: 7, title: '缝隙天线和微带天线', question: '从电流元转向磁流元：波导壁上的金属缝隙，怎么会和 PCB 微带铜箔扯上关系？', answer: '金属单缝与波导宽边纵缝阵是显性磁流元（满足巴比涅对偶与交替偏置加权），微带贴片则是介质腔驱动的等效双磁流缝：二者共享等效磁流物理，一路延伸至宽带、圆极化与手机边框断缝终端。', availableCh: 7 },
   { ch: 8, title: '现代天线工程与 MIMO', question: '在富散射多径信道中配置多副天线，为何可使信道容量近似线性增长？', answer: '散射环境让空间信道矩阵满秩，空间分集抵抗深衰落，空间复用在同一频段并行送出多条独立数据流。', availableCh: 8 },
   { ch: 9, title: '自由空间与近地传播', question: '平地上离得越远，为什么信号不是按 d² 而是按 d⁴ 猛掉？', answer: '过了断点 d_BP = 4 h_t h_r/λ，直达波与接近 −1 反相的地面反射波趋于抵消；山丘遮挡则由第一菲涅耳区与刀刃绕射决定。', availableCh: 9 },
   { ch: 10, title: '大气对流层与星地传播', question: '为什么 60 GHz 传不远、暴雨天卫星电视会黑屏？', answer: '氧气（60 GHz）与水汽（22/183 GHz）分子共振吸收，加上 Ku/Ka 频段雨滴散射吸收（P.838/P.618），决定了星地链路可用度。', availableCh: 10 },

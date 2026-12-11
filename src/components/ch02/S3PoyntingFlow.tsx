@@ -9,6 +9,7 @@ import {
   solveHertzInwardThreshold,
 } from '../../kernel/radiation/index.ts';
 import { GateCard } from '../PedagogyCards.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 type FlowView = 'instantaneous' | 'average' | 'oscillating';
@@ -46,8 +47,11 @@ export function S3PoyntingFlow({ externalPreset, g3Passed, onG3Pass }: S3Poyntin
     if (typeof externalPreset.showThetaFlow === 'boolean') setShowThetaFlow(externalPreset.showThetaFlow);
   }, [externalPreset]);
 
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !isVisible || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -61,7 +65,7 @@ export function S3PoyntingFlow({ externalPreset, g3Passed, onG3Pass }: S3Poyntin
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, isVisible, reducedMotion]);
 
   const cpow = hertzComplexPower(rLambda);
   const env = hertzInstPowerEnvelope(rLambda);

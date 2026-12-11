@@ -11,12 +11,17 @@ import {
   type ArchiveParseResult,
 } from '../utils/archiveCodec.ts';
 import { buildLiveDiagnostics } from '../utils/learningDiagnostics.ts';
+import type { LearningDepthMode } from '../utils/learningDepth.ts';
 
 interface LearningDiagnosticsPanelProps {
   readerState: BookReaderState;
   studyTrack: StudyTrackId;
   onSelectChapter: (ch: ActiveChapter) => void;
-  onArchiveImported: (next: { readerState: BookReaderState; studyTrack: StudyTrackId }) => void;
+  onArchiveImported: (next: {
+    readerState: BookReaderState;
+    studyTrack: StudyTrackId;
+    depthMode?: LearningDepthMode;
+  }) => void;
 }
 
 export function LearningDiagnosticsPanel({

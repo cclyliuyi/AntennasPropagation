@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Database, Layers, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   standardAtmosphere,
@@ -45,6 +45,18 @@ interface S2GasSpectrumProps {
   onOpenProvenance?: () => void;
 }
 
+let cachedSeaLevelMin30To110: number | null = null;
+function getSeaLevelMinGas30To110(): number {
+  if (cachedSeaLevelMin30To110 !== null) return cachedSeaLevelMin30To110;
+  let minVal = Infinity;
+  for (let f = 30; f <= 110; f += 0.5) {
+    const v = specificGas(f, 1013.25, 288.15, 7.5).total;
+    if (v < minVal) minVal = v;
+  }
+  cachedSeaLevelMin30To110 = minVal;
+  return minVal;
+}
+
 export function S2GasSpectrum({
   externalPreset,
   onGateUpdate,
@@ -63,6 +75,12 @@ export function S2GasSpectrum({
   const [showLayeredCheck, setShowLayeredCheck] = useState(false);
   const [zoom60, setZoom60] = useState(false);
   const [writtenToast, setWrittenToast] = useState<string | null>(null);
+  const [ghostCurve, setGhostCurve] = useState<{
+    label: string;
+    d: string;
+    zoom60: boolean;
+    mode: 'specific' | 'horizontal' | 'slant';
+  } | null>(null);
 
   useEffect(() => {
     if (!externalPreset) return;
@@ -91,30 +109,42 @@ export function S2GasSpectrum({
   const fMin = zoom60 ? 50 : 1;
   const fMax = zoom60 ? 70 : 300;
 
+  // Defer heavy 280–320-point ITU-R P.676 line-by-line spectrum redraw so sliders stay silky smooth
+  const defAtmo = useDeferredValue(atmo);
+  const defMode = useDeferredValue(mode);
+  const defPathKm = useDeferredValue(pathKm);
+  const defElevationDeg = useDeferredValue(elevationDeg);
+  const defRainRate = useDeferredValue(rainRate);
+  const defRainPol = useDeferredValue(rainPol);
+  const defCloudLwc = useDeferredValue(cloudLwc);
+  const defZoom60 = useDeferredValue(zoom60);
+  const defFMin = defZoom60 ? 50 : 1;
+  const defFMax = defZoom60 ? 70 : 300;
+
   const spectrum = useMemo(() => {
-    const grid = buildAdaptiveFreqGrid(fMin, fMax, zoom60 ? 320 : 280);
-    const scalePath = mode === 'horizontal' ? pathKm : 1;
+    const grid = buildAdaptiveFreqGrid(defFMin, defFMax, defZoom60 ? 320 : 280);
+    const scalePath = defMode === 'horizontal' ? defPathKm : 1;
     return grid.map((f) => {
       let gO: number;
       let gW: number;
-      if (mode === 'slant') {
-        const s = slantGasEquivalent(f, elevationDeg, atmo.pHpa, atmo.tK, atmo.rho);
+      if (defMode === 'slant') {
+        const s = slantGasEquivalent(f, defElevationDeg, defAtmo.pHpa, defAtmo.tK, defAtmo.rho);
         gO = s.aoDb;
         gW = s.awDb;
       } else {
-        const s = specificGas(f, atmo.pHpa, atmo.tK, atmo.rho);
+        const s = specificGas(f, defAtmo.pHpa, defAtmo.tK, defAtmo.rho);
         gO = s.gammaO * scalePath;
         gW = s.gammaW * scalePath;
       }
       const gR =
-        rainRate > 0
-          ? specificRain(f, rainRate, rainPol, mode === 'slant' ? elevationDeg : 0) *
-            (mode === 'slant' ? 4.5 / Math.sin((elevationDeg * Math.PI) / 180) : scalePath)
+        defRainRate > 0
+          ? specificRain(f, defRainRate, defRainPol, defMode === 'slant' ? defElevationDeg : 0) *
+            (defMode === 'slant' ? 4.5 / Math.sin((defElevationDeg * Math.PI) / 180) : scalePath)
           : 0;
       const gC =
-        cloudLwc > 0
-          ? specificCloud(f, Math.min(atmo.tK, 273.15), cloudLwc).gammaC *
-            (mode === 'slant' ? 1.0 / Math.sin((elevationDeg * Math.PI) / 180) : scalePath)
+        defCloudLwc > 0
+          ? specificCloud(f, Math.min(defAtmo.tK, 273.15), defCloudLwc).gammaC *
+            (defMode === 'slant' ? 1.0 / Math.sin((defElevationDeg * Math.PI) / 180) : scalePath)
           : 0;
       return {
         f,
@@ -126,7 +156,7 @@ export function S2GasSpectrum({
         total: gO + gW + gR + gC,
       };
     });
-  }, [fMin, fMax, zoom60, mode, pathKm, elevationDeg, atmo, rainRate, rainPol, cloudLwc]);
+  }, [defFMin, defFMax, defZoom60, defMode, defPathKm, defElevationDeg, defAtmo, defRainRate, defRainPol, defCloudLwc]);
 
   // Count distinct local maxima inside 50–70 GHz when zoomed or at altitude
   const peakCount5070 = useMemo(() => {
@@ -179,13 +209,9 @@ export function S2GasSpectrum({
     };
   }, [freqGhz, atmo, elevationDeg, mode, showLayeredCheck, rhoGm3, altitudeKm, rainRate, rainPol, cloudLwc, pathKm]);
 
-  // Gate G2: 30–110 GHz sea-level window detector
+  // Gate G2: 30–110 GHz sea-level window detector (baseline min cached once)
   const gate2Info = useMemo(() => {
-    let minVal = Infinity;
-    for (let f = 30; f <= 110; f += 0.5) {
-      const v = specificGas(f, 1013.25, 288.15, 7.5).total;
-      if (v < minVal) minVal = v;
-    }
+    const minVal = getSeaLevelMinGas30To110();
     const curVal = specificGas(freqGhz, 1013.25, 288.15, 7.5).total;
     const inRange = freqGhz >= 30 && freqGhz <= 110;
     const passed = inRange && curVal <= minVal * 1.5;
@@ -224,14 +250,19 @@ export function S2GasSpectrum({
 
   const toPath = (getter: (p: (typeof spectrum)[number]) => number) =>
     spectrum
-      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${mapX(p.f).toFixed(1)} ${mapY(getter(p)).toFixed(1)}`)
+      .map((p, idx) => {
+        const px = defZoom60
+          ? padL + ((p.f - 50) / 20) * (W - padL - padR)
+          : padL + (Math.log10(Math.max(1, p.f)) / Math.log10(300)) * (W - padL - padR);
+        return `${idx === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${mapY(getter(p)).toFixed(1)}`;
+      })
       .join(' ');
 
-  const o2Path = useMemo(() => toPath((p) => p.o2), [spectrum, zoom60]);
-  const h2oPath = useMemo(() => toPath((p) => p.h2o), [spectrum, zoom60]);
-  const gasPath = useMemo(() => toPath((p) => p.gas), [spectrum, zoom60]);
-  const rainPath = useMemo(() => (rainRate > 0 ? toPath((p) => p.rain) : ''), [spectrum, rainRate, zoom60]);
-  const cloudPath = useMemo(() => (cloudLwc > 0 ? toPath((p) => p.cloud) : ''), [spectrum, cloudLwc, zoom60]);
+  const o2Path = useMemo(() => toPath((p) => p.o2), [spectrum, defZoom60]);
+  const h2oPath = useMemo(() => toPath((p) => p.h2o), [spectrum, defZoom60]);
+  const gasPath = useMemo(() => toPath((p) => p.gas), [spectrum, defZoom60]);
+  const rainPath = useMemo(() => (defRainRate > 0 ? toPath((p) => p.rain) : ''), [spectrum, defRainRate, defZoom60]);
+  const cloudPath = useMemo(() => (defCloudLwc > 0 ? toPath((p) => p.cloud) : ''), [spectrum, defCloudLwc, defZoom60]);
 
   // Atmospheric window shaded bands
   const windows = [
@@ -284,6 +315,25 @@ export function S2GasSpectrum({
           </button>
           <button
             type="button"
+            className={`ibtn sm${ghostCurve ? ' active' : ''}`}
+            onClick={() =>
+              setGhostCurve((prev) =>
+                prev
+                  ? null
+                  : {
+                      label: `${altitudeKm} km · ρ=${rhoGm3.toFixed(1)}${rainRate > 0 ? ` · 雨${rainRate} mm/h` : ''}`,
+                      d: rainPath || gasPath,
+                      zoom60,
+                      mode,
+                    },
+              )
+            }
+            title="锁定当前衰减曲线为虚线快照，改变海拔/水汽/降雨率后直观对比变化"
+          >
+            {ghostCurve ? '清除参考曲线' : '锁定参考曲线'}
+          </button>
+          <button
+            type="button"
             className="ibtn sm"
             onClick={() => {
               setAltitudeKm(20);
@@ -298,6 +348,25 @@ export function S2GasSpectrum({
               <Database size={12} /> 数据来源
             </button>
           )}
+          <button
+            type="button"
+            className={`ibtn sm${ghostCurve ? ' active' : ''}`}
+            onClick={() =>
+              setGhostCurve((prev) =>
+                prev
+                  ? null
+                  : {
+                      label: `${altitudeKm} km · ρ=${rhoGm3.toFixed(1)}${rainRate > 0 ? ` · 雨${rainRate} mm/h` : ''}`,
+                      d: rainPath || gasPath,
+                      zoom60,
+                      mode,
+                    },
+              )
+            }
+            title="锁定当前衰减曲线为虚线快照，改变海拔/水汽/降雨率后直观对比变化"
+          >
+            {ghostCurve ? '清除参考曲线' : '锁定参考曲线'}
+          </button>
           <button
             type="button"
             className="ibtn sm"
@@ -330,9 +399,17 @@ export function S2GasSpectrum({
         <div style={{ padding: '10px 10px 6px', background: 'var(--c-paper)', borderRight: '1px solid var(--c-rule)' }}>
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
+            style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair', touchAction: 'pan-y' }}
             onClick={handleSvgPointer}
-            onMouseMove={handleSvgPointer}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              handleSvgPointer(e);
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType === 'mouse' || e.buttons > 0) {
+                handleSvgPointer(e);
+              }
+            }}
             role="img"
             aria-label="1 至 300 GHz 大气气体、雨与云雾衰减频谱图"
           >
@@ -392,6 +469,28 @@ export function S2GasSpectrum({
             <line x1={padL} y1={H - padB} x2={W - padR} y2={H - padB} stroke="var(--c-ink2)" strokeWidth="1.2" />
 
             {/* Curves */}
+            {ghostCurve && ghostCurve.zoom60 === zoom60 && ghostCurve.mode === mode && (
+              <g>
+                <path
+                  d={ghostCurve.d}
+                  fill="none"
+                  stroke="var(--c-geom)"
+                  strokeWidth="2"
+                  strokeDasharray="7 4"
+                  opacity="0.82"
+                />
+                <text
+                  x={W - padR - 6}
+                  y={padT + 14}
+                  textAnchor="end"
+                  fontSize="10"
+                  fill="var(--c-geom)"
+                  fontFamily="var(--f-mono)"
+                >
+                  虚线参考：{ghostCurve.label}
+                </text>
+              </g>
+            )}
             <path d={o2Path} fill="none" stroke="var(--c-efield)" strokeWidth="1.6" strokeOpacity="0.85" />
             {atmo.rho > 0 && (
               <path d={h2oPath} fill="none" stroke="var(--c-beam)" strokeWidth="1.6" strokeOpacity="0.85" />

@@ -55,7 +55,7 @@ export const EngineeringCaseCard = memo(function EngineeringCaseCard({ spec, onA
       </div>
 
       <div className="eng-case-formula">
-        <Formula tex={spec.formulaTex} display />
+        <Formula tex={spec.formulaTex} display eqNum={spec.id} />
       </div>
 
       <p className="eng-case-prose">

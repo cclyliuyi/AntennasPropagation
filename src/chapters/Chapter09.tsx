@@ -220,7 +220,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
   }, []);
 
   // Unified preset dispatcher for DerivationTheater, MisconceptionCard, WhatIfStrip, and Waterfall back-jump
-  const dispatchSandboxPreset = useCallback((sandbox: string, preset?: Record<string, unknown>) => {
+  const dispatchSandboxPreset = useCallback((sandbox: string, preset?: Record<string, unknown>, shouldScroll = true) => {
     const nonce = Date.now();
     const p = preset ?? {};
 
@@ -234,7 +234,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         freqGhz: typeof p.freqGhz === 'number' ? p.freqGhz : undefined,
         nonce,
       });
-      scrollToEl('ch09-s2');
+      if (shouldScroll) scrollToEl('ch09-s2');
     } else if (sandbox === 'S3') {
       setS3Preset({
         preset: typeof p.preset === 'string' ? (p.preset as TerrainPresetId) : undefined,
@@ -246,7 +246,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         criterionFrac: typeof p.criterionFrac === 'number' ? p.criterionFrac : undefined,
         nonce,
       });
-      scrollToEl('ch09-s3');
+      if (shouldScroll) scrollToEl('ch09-s3');
     } else if (sandbox === 'S4') {
       setS4Preset({
         groundId: typeof p.ground === 'string' ? (p.ground as GroundPresetId) : undefined,
@@ -255,7 +255,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         sigmaHM: typeof p.sigmaHM === 'number' ? p.sigmaHM : undefined,
         nonce,
       });
-      scrollToEl('ch09-s4');
+      if (shouldScroll) scrollToEl('ch09-s4');
     } else if (sandbox === 'S5') {
       setS5Preset({
         freqMhz: typeof p.freqMhz === 'number' ? p.freqMhz : undefined,
@@ -273,7 +273,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         scanMode: p.scanMode === 'height' || p.mode === 'height' ? 'height' : p.scanMode === 'distance' || p.mode === 'distance' ? 'distance' : undefined,
         nonce,
       });
-      scrollToEl('ch09-s5');
+      if (shouldScroll) scrollToEl('ch09-s5');
     } else if (sandbox === 'S6') {
       setS6Preset({
         freqGhz:
@@ -292,7 +292,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
               : undefined,
         nonce,
       });
-      scrollToEl('ch09-s6');
+      if (shouldScroll) scrollToEl('ch09-s6');
     } else if (sandbox === 'S7') {
       setS7Preset({
         freqMhz: typeof p.freqMhz === 'number' ? p.freqMhz : undefined,
@@ -302,9 +302,9 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
         pol: p.pol === 'h' || p.pol === 'v' ? p.pol : undefined,
         nonce,
       });
-      scrollToEl('ch09-s7');
+      if (shouldScroll) scrollToEl('ch09-s7');
     } else if (sandbox === 'W') {
-      scrollToEl('ch09-w');
+      if (shouldScroll) scrollToEl('ch09-w');
     }
   }, []);
 
@@ -591,7 +591,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D1}
               onCheckpointPass={() => handleDerivDone('D1')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S2CurvatureHorizon externalPreset={s2Preset} onGateG1={handleGateG1} />
@@ -638,7 +638,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D2}
               onCheckpointPass={() => handleDerivDone('D2')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S3FresnelProfile
@@ -709,7 +709,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D3}
               onCheckpointPass={() => handleDerivDone('D3')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S4GroundReflection externalPreset={s4Preset} />
@@ -723,7 +723,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D4}
               onCheckpointPass={() => handleDerivDone('D4')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S5TwoRayCliff
@@ -796,7 +796,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D5}
               onCheckpointPass={() => handleDerivDone('D5')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S6KnifeEdgeCornu externalPreset={s6Preset} onWriteBudget={handleWriteBudget} />
@@ -812,7 +812,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             <DerivationTheater
               spec={CH09_DERIVATIONS.D6}
               onCheckpointPass={() => handleDerivDone('D6')}
-              onSyncSandbox={(sb, preset) => dispatchSandboxPreset(sb, preset)}
+              onSyncSandbox={dispatchSandboxPreset}
             />
 
             <S7GroundWave externalPreset={s7Preset} />
@@ -902,7 +902,7 @@ export function Chapter09({ theme, onToggleTheme, onSelectChapter }: Chapter09Pr
             </div>
             <div className="drawer-b" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ fontSize: 12, color: 'var(--c-ink3)', lineHeight: '19px' }}>
-                下列 12 项标准基准值由浏览器当前运行的 <code>src/kernel/propGround/*</code> 实时计算得出，本章各仿真实验中的射线轨迹、地形剖面与链路预算均由同一计算引擎实时求得。
+                下列 12 项标准基准值由浏览器当前运行的内置近地传播双精度计算引擎实时计算得出，本章各仿真实验中的射线轨迹、地形剖面与链路预算均由同一计算引擎实时求得。
               </div>
               {goldenBenchmarks.map((b) => (
                 <div

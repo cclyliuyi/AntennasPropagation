@@ -9,6 +9,7 @@ import {
 } from '../data/antennaGalleryData.ts';
 import { AntennaSceneSvg } from '../components/AntennaSceneSvg.tsx';
 import { AntennaPatternOverlay } from '../components/AntennaPatternOverlay.tsx';
+import { withBaseUrl } from '../utils/assetUrl.ts';
 
 interface BookAntennaAtlasProps {
   onSelectChapter: (ch: ActiveChapter, sectionNum?: string) => void;
@@ -85,7 +86,7 @@ export function BookAntennaAtlas({ onSelectChapter }: BookAntennaAtlasProps) {
                   {primary.imageSrc ? (
                     <>
                       <img
-                        src={primary.imageSrc}
+                        src={withBaseUrl(primary.imageSrc)}
                         alt={primary.alt}
                         loading="lazy"
                         decoding="async"

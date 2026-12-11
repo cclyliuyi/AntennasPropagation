@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, RotateCcw, Paintbrush, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   ApertureConfig,
@@ -130,15 +130,23 @@ export const S2FourierLab = memo(function S2FourierLab({ config, onChange, onMet
   const apPhaseOffRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; size: number } | null>(null);
   const uvOffRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img: ImageData; size: number } | null>(null);
 
+  const deferredConfig = useDeferredValue(config);
+  const deferredBrush = useDeferredValue(brush);
+
   const result = useMemo(
     () =>
       computeAperture2D(
-        { ...config, ns: 128, nf: 256, widthLambda: Math.max(22, Math.max(config.aLambda, config.bLambda) * 2.2) },
-        brush,
+        {
+          ...deferredConfig,
+          ns: 128,
+          nf: 256,
+          widthLambda: Math.max(22, Math.max(deferredConfig.aLambda, deferredConfig.bLambda) * 2.2),
+        },
+        deferredBrush,
         hasBrushEdits,
         1001,
       ),
-    [config, brush, hasBrushEdits],
+    [deferredConfig, deferredBrush, hasBrushEdits],
   );
 
   useEffect(() => {

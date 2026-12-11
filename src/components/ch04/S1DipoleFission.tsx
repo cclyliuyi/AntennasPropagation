@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import { dipoleCurrentSample, dipoleMetrics, dipolePattern } from '../../kernel/wire/index.ts';
 import { ModelValidityBadge } from './ModelValidityBadge.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 export interface S1State {
@@ -39,6 +40,7 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
   const [sweeping, setSweeping] = useState(false);
   const [animPhase, setAnimPhase] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [ghostSnap, setGhostSnap] = useState<{ label: string; poly: string } | null>(null);
   const wireSvgRef = useRef<SVGSVGElement>(null);
 
   const animPhaseRef = useRef(0);
@@ -50,9 +52,12 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
     }
   }, [L, sweeping]);
 
-  // Auto-sweep L from 0.1 to 2.0 in 12s (dt-clamped, throttled ~25fps)
+  const isVisible = useElementVisible(wireSvgRef);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Auto-sweep L from 0.1 to 2.0 in 12s (dt-clamped, throttled ~25fps, pauses offscreen)
   useEffect(() => {
-    if (!sweeping) return;
+    if (!sweeping || !isVisible) return;
     let alive = true;
     let raf = 0;
     let last = performance.now();
@@ -76,13 +81,11 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sweeping]);
+  }, [sweeping, isVisible]);
 
-  // Breathing instantaneous current animation (dt-clamped, throttled ~25fps, no jump on toggle)
+  // Breathing instantaneous current animation (dt-clamped, throttled ~25fps, pauses offscreen)
   useEffect(() => {
-    if (currentMode !== 'animate') return;
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    if (currentMode !== 'animate' || !isVisible || reducedMotion) return;
     let alive = true;
     let raf = 0;
     let last = performance.now();
@@ -103,7 +106,7 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
       alive = false;
       cancelAnimationFrame(raf);
     };
-  }, [currentMode]);
+  }, [currentMode, isVisible, reducedMotion]);
 
   const metrics = useMemo(() => dipoleMetrics(L, 1e-3), [L]);
 
@@ -282,6 +285,20 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
           <span style={{ flex: 1 }} />
           <button
             type="button"
+            className={`ibtn sm${ghostSnap ? ' pri' : ' ghost'}`}
+            onClick={() =>
+              setGhostSnap((prev) =>
+                prev
+                  ? null
+                  : { label: `L = ${L.toFixed(2)}λ`, poly: polarData.poly },
+              )
+            }
+            title="锁定当前方向图作为虚线参考快照，再拖动滑块进行前后叠加对照"
+          >
+            {ghostSnap ? `清除快照 (${ghostSnap.label})` : '锁定参考曲线'}
+          </button>
+          <button
+            type="button"
             className={`ibtn sm${sweeping ? ' pri' : ''}`}
             onClick={() => setSweeping((s) => !s)}
           >
@@ -449,6 +466,27 @@ export function S1DipoleFission({ state, onChange, onJumpToLineage }: S1DipoleFi
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
                 />
+              )}
+              {ghostSnap && (
+                <>
+                  <polygon
+                    points={ghostSnap.poly}
+                    fill="none"
+                    stroke="var(--c-phase)"
+                    strokeWidth={1.8}
+                    strokeDasharray="6 3"
+                    opacity={0.85}
+                  />
+                  <text
+                    x={-110}
+                    y={108}
+                    fontSize={9}
+                    fill="var(--c-phase)"
+                    fontFamily="var(--f-mono)"
+                  >
+                    虚线快照：{ghostSnap.label}
+                  </text>
+                </>
               )}
               <polygon
                 points={polarData.poly}

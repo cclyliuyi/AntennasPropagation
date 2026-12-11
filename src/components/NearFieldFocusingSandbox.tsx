@@ -5,12 +5,19 @@ import {
   computeNearFieldGrid2D,
   evaluateNearFieldFocusing,
   type NearFieldFocusingParams,
+  type NearFieldFocusingResult,
 } from '../kernel/frontier6g/nearFieldFocusing.ts';
 import { Formula } from './Formula.tsx';
 
 type ViewMode = 'nf' | 'ff';
 
-export const NearFieldFocusingSandbox = memo(function NearFieldFocusingSandbox() {
+interface NearFieldFocusingSandboxProps {
+  onResultChange?: (result: NearFieldFocusingResult) => void;
+}
+
+export const NearFieldFocusingSandbox = memo(function NearFieldFocusingSandbox({
+  onResultChange,
+}: NearFieldFocusingSandboxProps) {
   const [params, setParams] = useState<NearFieldFocusingParams>({
     ...DEFAULT_NEAR_FIELD_PARAMS,
   });
@@ -20,6 +27,10 @@ export const NearFieldFocusingSandbox = memo(function NearFieldFocusingSandbox()
 
   const result = useMemo(() => evaluateNearFieldFocusing(params), [params]);
   const grid = useMemo(() => computeNearFieldGrid2D(params, 84, 60), [params]);
+
+  useEffect(() => {
+    onResultChange?.(result);
+  }, [result, onResultChange]);
 
   // Draw 2D focal intensity heatmap onto canvas whenever grid or view mode changes
   useEffect(() => {

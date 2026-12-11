@@ -54,9 +54,18 @@ const SKIP_INTRINSIC_TAGS = new Set([
   'img',
   'br',
   'hr',
+  'output',
+  'meter',
+  'progress',
 ]);
 
+// Fast-path: live numeric slider readouts (e.g. "60.5 GHz", "-12.34 dB", "99.95%", "120 km")
+// never contain LaTeX or Unicode math expressions, so skip splitCache churn during 60Hz dragging.
+const PLAIN_NUMERIC_READOUT_RE =
+  /^[+\-−]?\d+(?:\.\d+)?(?:\s*(?:%|°|dB[im]?|dBi|dBm|dBW|GHz|MHz|kHz|Hz|km|mm|cm|nm|μm|m|ms|μs|ns|s|hPa|K|℃|°C|Ω|kΩ|MΩ|V|mV|A|mA|W|mW|kW|N|M|bps|kbps|Mbps|Gbps|TECU|mm\/h|g\/m³|N\/km|M\/km|dB\/km|km\/s|m\/s|rad|sr|个|元|条|格|跳|倍))?$/;
+
 function splitIfMath(text: string): MathSegment[] | null {
+  if (text.length <= 28 && PLAIN_NUMERIC_READOUT_RE.test(text.trim())) return null;
   if (!mightContainInlineMath(text)) return null;
   const segs = splitInlineMath(text);
   if (segs.length === 0 || (segs.length === 1 && segs[0].type === 'text')) {

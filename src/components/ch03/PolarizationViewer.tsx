@@ -8,6 +8,7 @@ import {
   type PolarizationSense,
 } from '../../kernel/metrics/index.ts';
 import { KernelPeek } from '../KernelPeek.tsx';
+import { useElementVisible, usePrefersReducedMotion } from '../../hooks/useElementVisible.ts';
 import { MathProse } from '../RichText.tsx';
 
 type ViewMode = 'iso' | 'along' | 'facing';
@@ -68,20 +69,25 @@ export function PolarizationViewer({ externalPreset, onWaveChange }: Polarizatio
 
   const plfRes = useMemo(() => polarizationLossFactor(rxJones, wave.jones), [rxJones, wave.jones]);
 
-  // 3D Helix + Wall Sinusoids + Front Ellipse Screen animation loop (local phaseRef, zero setState in rAF!)
+  // 3D Helix + Wall Sinusoids + Front Ellipse Screen animation loop (local phaseRef, auto-pauses offscreen)
+  const isVisible = useElementVisible(canvasRef);
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
     let lastDraw = 0;
+    const shouldAnimate = playing && isVisible && !reducedMotion;
 
     const draw = (ts: number) => {
-      rafId = requestAnimationFrame(draw);
+      if (shouldAnimate) {
+        rafId = requestAnimationFrame(draw);
+      }
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
-      if (playing) {
+      if (shouldAnimate) {
         phaseRef.current = (phaseRef.current + dt * speed * 2 * Math.PI) % (2 * Math.PI);
+        if (ts - lastDraw < 34) return; // ~29fps smooth & low CPU
       }
-      if (ts - lastDraw < 34) return; // ~29fps smooth & low CPU
       lastDraw = ts;
 
       const canvas = canvasRef.current;
@@ -477,7 +483,7 @@ export function PolarizationViewer({ externalPreset, onWaveChange }: Polarizatio
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [e1, e2, deltaDeg, viewMode, playing, speed, wave.sense, wave.arDb]);
+  }, [e1, e2, deltaDeg, viewMode, playing, speed, wave.sense, wave.arDb, isVisible, reducedMotion]);
 
   // Poincaré sphere projection (simple orthographic view: equator = linear, south = RHCP, north = LHCP)
   const poincareWave = wave.poincare;

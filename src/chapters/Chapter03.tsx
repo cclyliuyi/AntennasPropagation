@@ -195,20 +195,28 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Scroll spy for left section rail
+  // Scroll spy for left section rail (rAF-throttled to avoid forced reflow per scroll pixel)
   useEffect(() => {
     const ids = CH03_SECTIONS.map((s) => s.id);
-    const onScroll = () => {
+    let rafId = 0;
+    const measure = () => {
+      rafId = 0;
       const y = window.scrollY + 140;
       let cur = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && el.offsetTop <= y) cur = id;
       }
-      setActiveSec(cur);
+      setActiveSec((prev) => (prev === cur ? prev : cur));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(measure);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const jumpTo = useCallback((id: string) => {
@@ -546,7 +554,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D1}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <p style={{ marginTop: 18 }}>
@@ -563,7 +571,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D2}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             {/* Hard Gate G1: 把账对平 */}
@@ -644,7 +652,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D3}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             {/* Hard Gate G2: 调出一个圆 */}
@@ -745,7 +753,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D4}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <div style={{ margin: '18px 0' }}>
@@ -830,7 +838,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D5}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <div id="sbx-S6" style={{ margin: '16px 0' }}>
@@ -865,7 +873,7 @@ export function Chapter03({ theme, onToggleTheme, onSelectChapter }: Chapter03Pr
 
             <DerivationTheater
               spec={CH03_DERIVATIONS.D6}
-              onSyncSandbox={(sbx, preset) => dispatchPreset(sbx, preset, true)}
+              onSyncSandbox={dispatchPreset}
             />
 
             <div id="sbx-S7" style={{ margin: '16px 0' }}>

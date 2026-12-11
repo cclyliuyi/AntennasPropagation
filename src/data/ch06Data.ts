@@ -18,7 +18,7 @@ export const CH06_SECTIONS: Ch06SectionMeta[] = [
   { id: 's6-2', num: '6.2', shortTitle: '傅里叶对偶', title: '口径场与远场方向图的傅里叶变换对偶（矩形与圆形口径）', mainline: 'fourier', duration: '约 12 分钟' },
   { id: 's6-3', num: '6.3', shortTitle: '喇叭与最佳口径', title: '喇叭天线：H 面扇形、E 面扇形与角锥最佳喇叭权衡', mainline: 'efficiency', duration: '约 8 分钟' },
   { id: 's6-4', num: '6.4', shortTitle: '抛物面与效率链', title: '抛物面反射面天线：焦径比、溢漏效率与口面效率博弈', mainline: 'efficiency', duration: '约 10 分钟' },
-  { id: 's6-5', num: '6.5', shortTitle: '双镜·偏置·缝隙', title: '卡塞格伦双反射面、偏置馈电与波导缝隙天线', mainline: 'efficiency', duration: '约 6 分钟' },
+  { id: 's6-5', num: '6.5', shortTitle: '双镜·偏置·反射阵', title: '卡塞格伦双反射面、偏置馈电与平面反射阵', mainline: 'efficiency', duration: '约 6 分钟' },
   { id: 's6-W', num: '6.W', shortTitle: '综合设计实验', title: '综合设计实验：抛物面与口径天线工程设计', mainline: 'efficiency', duration: '15–30 分钟' },
   { id: 's6-R', num: '6.R', shortTitle: '本章回顾', title: '本章回顾、效率链与全书地图', duration: '约 3 分钟' },
 ];
@@ -128,7 +128,7 @@ export const CH06_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6' | 
       {
         id: 's4',
         depth: 'core',
-        tex: 'u^{2}+v^{2}\\le1\\ \\ \\text{（可见区）}',
+        tex: '\\T{u_cos}{u}^{2}+\\T{v_cos}{v}^{2}\\le1\\ \\ \\text{（可见区）}',
         narration: '频谱是定义在整个 (u, v) 平面上的，但真实方向只占单位圆内那一块。圆外的频谱分量对应贴着口面衰减的消逝波——只储能，不辐射。',
       },
       {
@@ -1059,10 +1059,10 @@ export const CH06_KG_NODES: Ch06KgNode[] = [
   { id: 'c.parabola', label: '抛物面等光程 (S4/D6)', lane: 'efficiency', section: '6.4', kind: 'core', x: 665, y: 285 },
   { id: 'c.illum', label: '溢漏×照射 −11 dB (D7)', lane: 'efficiency', section: '6.4', kind: 'core', x: 665, y: 365 },
   { id: 'c.ruze', label: 'Ruze 公差与遮挡 (S5/D8)', lane: 'efficiency', section: '6.4', kind: 'core', x: 576, y: 445 },
-  { id: 'c.cassegrain', label: '双镜·偏置·缝隙 (S6/S7)', lane: 'efficiency', section: '6.5', kind: 'core', x: 754, y: 445 },
+  { id: 'c.cassegrain', label: '双镜·偏置·反射阵 (S6)', lane: 'efficiency', section: '6.5', kind: 'core', x: 754, y: 445 },
 
   // Forward links (bottom)
-  { id: 'fwd.ch07.patch', label: '▶ 7.2 贴片双缝口径', lane: 'equivalence', section: '6.R', kind: 'forward', x: 112, y: 520 },
+  { id: 'fwd.ch07.patch', label: '▶ 7.1 缝隙阵 & 7.2 贴片双缝', lane: 'equivalence', section: '6.R', kind: 'forward', x: 112, y: 520 },
   { id: 'fwd.ch08.nf', label: '▶ 8.4 近场平面波谱', lane: 'fourier', section: '6.R', kind: 'forward', x: 346, y: 520 },
   { id: 'fwd.ch10.sat', label: '▶ 10.3 卫星站 G/T & 12.2 RIS', lane: 'efficiency', section: '6.R', kind: 'forward', x: 665, y: 520 },
 ];

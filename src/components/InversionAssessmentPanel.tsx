@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -50,6 +50,57 @@ const CH05_WINDOWS: Array<{ id: Ch05WindowChoice; label: string }> = [
   { id: 'cheb30', label: '切比雪夫 −30 dB' },
   { id: 'cheb35', label: '切比雪夫 −35 dB' },
 ];
+
+function PrecisionRangeField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onChange,
+}: {
+  label: ReactNode;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="t2-slider-field">
+      <div className="t2-slider-head">
+        <span>{label}</span>
+        <span className="t2-num-inline-wrap">
+          <input
+            type="number"
+            className="t2-num-inline num"
+            min={min}
+            max={max}
+            step={step}
+            value={Number(value.toFixed(4))}
+            onChange={(e) => {
+              const v = Number.parseFloat(e.target.value);
+              if (Number.isFinite(v)) {
+                onChange(Math.max(min, Math.min(max, v)));
+              }
+            }}
+          />
+          {unit && <span className="t2-num-unit">{unit}</span>}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
 
 export function InversionAssessmentPanel({
   onSelectChapter,
@@ -381,7 +432,7 @@ export function InversionAssessmentPanel({
               </button>
             </div>
 
-            {/* Mode A: Parametric Inversion Sliders */}
+            {/* Mode A: Parametric Inversion Sliders (with direct precision numeric inputs) */}
             {mode === 'feasible' ? (
               <div className="t3-inv-controls">
                 {task.templateId === 'INV-CH04' && (() => {
@@ -389,34 +440,23 @@ export function InversionAssessmentPanel({
                   const p = params as Ch04Params;
                   return (
                     <>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>设计封装半径 <Formula tex="a" /></span>
-                          <strong className="num">{p.aMm.toFixed(1)} mm</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={Math.max(5, Math.round(s.aMaxMm * 0.4))}
-                          max={Math.round(s.aMaxMm * 1.25)}
-                          step={0.5}
-                          value={p.aMm}
-                          onChange={(e) => setParams({ ...p, aMm: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>匹配后品质因数 <Formula tex="Q_{\mathrm{design}}" /></span>
-                          <strong className="num">{p.qDesign.toFixed(1)}</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={2}
-                          max={Math.max(60, Math.round(s.qMinAtMaxA * 2.5))}
-                          step={0.5}
-                          value={p.qDesign}
-                          onChange={(e) => setParams({ ...p, qDesign: Number(e.target.value) })}
-                        />
-                      </label>
+                      <PrecisionRangeField
+                        label={<>设计封装半径 <Formula tex="a" /></>}
+                        value={p.aMm}
+                        min={Math.max(5, Math.round(s.aMaxMm * 0.4))}
+                        max={Math.round(s.aMaxMm * 1.25)}
+                        step={0.5}
+                        unit="mm"
+                        onChange={(v) => setParams({ ...p, aMm: v })}
+                      />
+                      <PrecisionRangeField
+                        label={<>匹配后品质因数 <Formula tex="Q_{\mathrm{design}}" /></>}
+                        value={p.qDesign}
+                        min={2}
+                        max={Math.max(60, Math.round(s.qMinAtMaxA * 2.5))}
+                        step={0.5}
+                        onChange={(v) => setParams({ ...p, qDesign: v })}
+                      />
                     </>
                   );
                 })()}
@@ -425,34 +465,24 @@ export function InversionAssessmentPanel({
                   const p = params as Ch05Params;
                   return (
                     <>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>阵元数量 <Formula tex="N" /></span>
-                          <strong className="num">{p.nElements} 元</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={6}
-                          max={28}
-                          step={1}
-                          value={p.nElements}
-                          onChange={(e) => setParams({ ...p, nElements: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>归一化间距 <Formula tex="d/\lambda" /></span>
-                          <strong className="num">{p.dLambda.toFixed(3)} λ</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.35}
-                          max={0.85}
-                          step={0.005}
-                          value={p.dLambda}
-                          onChange={(e) => setParams({ ...p, dLambda: Number(e.target.value) })}
-                        />
-                      </label>
+                      <PrecisionRangeField
+                        label={<>阵元数量 <Formula tex="N" /></>}
+                        value={p.nElements}
+                        min={6}
+                        max={28}
+                        step={1}
+                        unit="元"
+                        onChange={(v) => setParams({ ...p, nElements: Math.round(v) })}
+                      />
+                      <PrecisionRangeField
+                        label={<>归一化间距 <Formula tex="d/\lambda" /></>}
+                        value={p.dLambda}
+                        min={0.35}
+                        max={0.85}
+                        step={0.005}
+                        unit="λ"
+                        onChange={(v) => setParams({ ...p, dLambda: v })}
+                      />
                       <div className="t3-win-picker">
                         <span>幅度加权窗函数</span>
                         <div className="t3-win-chips">
@@ -477,62 +507,41 @@ export function InversionAssessmentPanel({
                   const p = params as Ch07Params;
                   return (
                     <>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>基片厚度 <Formula tex="h" /></span>
-                          <strong className="num">{p.hMm.toFixed(2)} mm</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.3}
-                          max={Math.max(3.6, Number((s.hMaxMm * 1.4).toFixed(1)))}
-                          step={0.05}
-                          value={p.hMm}
-                          onChange={(e) => setParams({ ...p, hMm: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>贴片宽度 <Formula tex="W" /></span>
-                          <strong className="num">{p.wMm.toFixed(2)} mm</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={Number((s.refWMm * 0.65).toFixed(1))}
-                          max={Number((s.refWMm * 1.35).toFixed(1))}
-                          step={0.1}
-                          value={p.wMm}
-                          onChange={(e) => setParams({ ...p, wMm: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>谐振长度 <Formula tex="L" /></span>
-                          <strong className="num">{p.lMm.toFixed(2)} mm</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={Number((s.refLMm * 0.82).toFixed(1))}
-                          max={Number((s.refLMm * 1.18).toFixed(1))}
-                          step={0.05}
-                          value={p.lMm}
-                          onChange={(e) => setParams({ ...p, lMm: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>凹槽馈电深度 <Formula tex="y_0/L" /></span>
-                          <strong className="num">{p.y0Ratio.toFixed(3)}</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={0.45}
-                          step={0.005}
-                          value={p.y0Ratio}
-                          onChange={(e) => setParams({ ...p, y0Ratio: Number(e.target.value) })}
-                        />
-                      </label>
+                      <PrecisionRangeField
+                        label={<>基片厚度 <Formula tex="h" /></>}
+                        value={p.hMm}
+                        min={0.3}
+                        max={Math.max(3.6, Number((s.hMaxMm * 1.4).toFixed(1)))}
+                        step={0.05}
+                        unit="mm"
+                        onChange={(v) => setParams({ ...p, hMm: v })}
+                      />
+                      <PrecisionRangeField
+                        label={<>贴片宽度 <Formula tex="W" /></>}
+                        value={p.wMm}
+                        min={Number((s.refWMm * 0.65).toFixed(1))}
+                        max={Number((s.refWMm * 1.35).toFixed(1))}
+                        step={0.1}
+                        unit="mm"
+                        onChange={(v) => setParams({ ...p, wMm: v })}
+                      />
+                      <PrecisionRangeField
+                        label={<>谐振长度 <Formula tex="L" /></>}
+                        value={p.lMm}
+                        min={Number((s.refLMm * 0.82).toFixed(1))}
+                        max={Number((s.refLMm * 1.18).toFixed(1))}
+                        step={0.05}
+                        unit="mm"
+                        onChange={(v) => setParams({ ...p, lMm: v })}
+                      />
+                      <PrecisionRangeField
+                        label={<>凹槽馈电深度 <Formula tex="y_0/L" /></>}
+                        value={p.y0Ratio}
+                        min={0}
+                        max={0.45}
+                        step={0.005}
+                        onChange={(v) => setParams({ ...p, y0Ratio: v })}
+                      />
                     </>
                   );
                 })()}
@@ -542,34 +551,24 @@ export function InversionAssessmentPanel({
                   const p = params as Ch10Params;
                   return (
                     <>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>星上发射功率 <Formula tex="P_{\mathrm{t}}" /></span>
-                          <strong className="num">{p.ptDbw.toFixed(1)} dBW</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={Math.min(6, Math.floor(s.maxPtDbw - 5))}
-                          max={Math.max(26, Math.round(s.maxPtDbw + 4))}
-                          step={0.2}
-                          value={p.ptDbw}
-                          onChange={(e) => setParams({ ...p, ptDbw: Number(e.target.value) })}
-                        />
-                      </label>
-                      <label className="t2-slider-field">
-                        <div className="t2-slider-head">
-                          <span>地面站口径 <Formula tex="D_{\mathrm{rx}}" /></span>
-                          <strong className="num">{p.dishM.toFixed(2)} m</strong>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.4}
-                          max={Math.max(2.2, Number((s.maxDishM + 0.4).toFixed(1)))}
-                          step={0.02}
-                          value={p.dishM}
-                          onChange={(e) => setParams({ ...p, dishM: Number(e.target.value) })}
-                        />
-                      </label>
+                      <PrecisionRangeField
+                        label={<>星上发射功率 <Formula tex="P_{\mathrm{t}}" /></>}
+                        value={p.ptDbw}
+                        min={Math.min(6, Math.floor(s.maxPtDbw - 5))}
+                        max={Math.max(26, Math.round(s.maxPtDbw + 4))}
+                        step={0.2}
+                        unit="dBW"
+                        onChange={(v) => setParams({ ...p, ptDbw: v })}
+                      />
+                      <PrecisionRangeField
+                        label={<>地面站口径 <Formula tex="D_{\mathrm{rx}}" /></>}
+                        value={p.dishM}
+                        min={0.4}
+                        max={Math.max(2.2, Number((s.maxDishM + 0.4).toFixed(1)))}
+                        step={0.02}
+                        unit="m"
+                        onChange={(v) => setParams({ ...p, dishM: v })}
+                      />
                       <div className="t3-win-picker">
                         <span>自适应编码调制（ModCod）</span>
                         <div className="t3-win-chips">

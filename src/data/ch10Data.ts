@@ -61,7 +61,7 @@ export const CH10_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's2',
         depth: 'core',
-        tex: '\\boxed{N=\\underbrace{77.6\\,\\frac{P}{T}}_{\\text{干项}}+\\underbrace{3.73\\times10^{5}\\,\\frac{e}{T^{2}}}_{\\text{湿项}}}\\qquad(P,e:\\ \\mathrm{hPa};\\ T:\\ \\mathrm{K})',
+        tex: '\\boxed{\\T{N_atm}{N}=\\underbrace{77.6\\,\\frac{\\T{P_atm}{P}}{\\T{T_atm}{T}}}_{\\text{干项}}+\\underbrace{3.73\\times10^{5}\\,\\frac{\\T{e_vap}{e}}{\\T{T_atm}{T}^{2}}}_{\\text{湿项}}}\\qquad(\\T{P_atm}{P},\\T{e_vap}{e}:\\ \\mathrm{hPa};\\ \\T{T_atm}{T}:\\ \\mathrm{K})',
         narration:
           '两部分。干项正比于空气的密度；湿项来自水分子——它有永久电偶极矩，在电场里会转向，所以对折射率的贡献格外大，而且随温度下降得更快。',
         why: '海平面标准条件（1013.25 hPa，288.15 K，e=10.2 hPa）：N = 272.9 + 45.8 = 318.7。',
@@ -245,7 +245,7 @@ export const CH10_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's3',
         depth: 'core',
-        tex: 'hf_0=E_{\\text{上}}-E_{\\text{下}}',
+        tex: '\\T{h_pl}{h}\\,f_0=\\T{efield}{E_{\\text{上}}}-\\T{efield}{E_{\\text{下}}}',
         narration:
           '分子的转动是量子化的，只能待在一级一级的能级上。光子的能量刚好等于两级之差时，才会被吸收。每一对能级，对应一条谱线。',
         why: '水汽：电偶极跃迁，22.235、183.31、325.15 GHz……氧气：磁偶极跃迁，50–70 GHz 的一簇与 118.75 GHz 的一条。',
@@ -488,7 +488,7 @@ export const CH10_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's1',
         depth: 'core',
-        tex: 'v=\\sqrt{\\frac{\\mu}{a+\\T{H}{H}}},\\qquad T=2\\pi\\sqrt{\\frac{(a+H)^{3}}{\\mu}}\\qquad(\\mu=3.986\\times10^{14}\\ \\mathrm{m^3/s^2})',
+        tex: 'v=\\sqrt{\\frac{\\T{mu_gm}{\\mu}}{a+\\T{H}{H}}},\\qquad T=2\\pi\\sqrt{\\frac{(a+\\T{H}{H})^{3}}{\\T{mu_gm}{\\mu}}}\\qquad(\\T{mu_gm}{\\mu}=3.986\\times10^{14}\\ \\mathrm{m^3/s^2})',
         narration:
           '圆轨道上，引力提供向心力。550 千米高度：每秒 7.59 千米，95.5 分钟绕地球一圈。',
         sandboxPreset: { hKm: 550, maxElDeg: 90, tMode: 'zenith' },

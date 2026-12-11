@@ -257,7 +257,7 @@ export const APPENDIX_E_GLOSSARY: GlossaryEntry[] = [
   { id: 'gl-ruze', zh: 'Ruze 表面误差公式', en: 'Ruze Surface Tolerance Formula', symbolTex: '\\eta_{\\mathrm{rms}}', definition: '定量刻画大口径反射面均方根加工误差 σ 引起增益指数衰落的统计公式。', chapter: 6, section: '6.6', volume: 'antenna' },
   { id: 'gl-cassegrain', zh: '卡塞格伦双反射面', en: 'Cassegrain Dual-Reflector Antenna', definition: '采用抛物面主镜与双曲面副镜的经典大口径构型，具等效长焦与低溢漏噪声优势。', chapter: 6, section: '6.7', volume: 'antenna' },
   // Ch 7
-  { id: 'gl-eeff', zh: '有效介电常数', en: 'Effective Permittivity', symbolTex: '\\varepsilon_{\\mathrm{eff}}', definition: '折衷微带贴片上方空气与下方介质基片边缘场分布的等效均匀介电常数。', chapter: 7, section: '7.1', volume: 'antenna' },
+  { id: 'gl-eeff', zh: '有效介电常数', en: 'Effective Permittivity', symbolTex: '\\varepsilon_{\\mathrm{eff}}', definition: '折衷微带贴片上方空气与下方介质基片边缘场分布的等效均匀介电常数。', chapter: 7, section: '7.2', volume: 'antenna' },
   { id: 'gl-pifa', abbr: 'PIFA', zh: '平面倒 F 天线', en: 'Planar Inverted-F Antenna', definition: '通过短路壁/短路针将半波贴片折叠为四分之一波长的紧凑型终端平面天线。', chapter: 7, section: '7.6', volume: 'antenna' },
   { id: 'gl-aip', abbr: 'AiP', zh: '封装天线', en: 'Antenna-in-Package', definition: '将毫米波微带贴片阵列直接集成于射频芯片封装基板以大幅缩短馈线损耗的技术。', chapter: 7, section: '7.6', volume: 'antenna' },
   // Ch 8
@@ -291,9 +291,9 @@ export const APPENDIX_E_GLOSSARY: GlossaryEntry[] = [
   { id: 'gl-crlb', abbr: 'CRLB', zh: '克拉美—罗下界', en: 'Cramér-Rao Lower Bound', symbolTex: '\\sigma_R = \\frac{c_0}{4\\pi B_{\\mathrm{rms}}\\sqrt{2\\,\\mathrm{SNR}_{\\mathrm{echo}}}}', definition: '无偏参数估计方差的理论下限，用于量化通感一体化雷达测距精度的物理极限。', chapter: 12, section: '12.5', volume: 'propagation' },
   // Newly added antenna & propagation glossary entries (P1)
   { id: 'gl-spiral', zh: '平面螺旋天线', en: 'Planar Spiral Antenna', symbolTex: 'r = a\\varphi,\\ r = r_0\\mathrm{e}^{a\\varphi}', definition: '包括阿基米德与等角（对数）螺旋两类自互补印刷宽带结构，依赖活动区滑动实现超宽带圆极化。', chapter: 4, section: '4.6', volume: 'antenna' },
-  { id: 'gl-wgslot', zh: '波导宽边纵缝阵', en: 'Longitudinal Slotted Waveguide Array', symbolTex: 'g_n \\propto \\sin^2(\\pi x_n/a)', definition: '沿矩形波导宽边中轴左右交替偏置半波纵缝以补偿导波反相，并用偏置量实现泰勒低副瓣加权。', chapter: 6, section: '6.5', volume: 'antenna' },
+  { id: 'gl-wgslot', zh: '波导宽边纵缝阵', en: 'Longitudinal Slotted Waveguide Array', symbolTex: 'g_n \\propto \\sin^2(\\pi x_n/a)', definition: '沿矩形波导宽边中轴左右交替偏置半波纵缝以补偿导波反相，并用偏置量实现泰勒低副瓣加权。', chapter: 7, section: '7.1', volume: 'antenna' },
   { id: 'gl-ra-ta', zh: '平面反射阵与透射阵', en: 'Reflectarray & Transmitarray', symbolTex: '\\Delta\\phi_{mn}', definition: '空间馈电与平面移相单元结合的高增益薄型口径，靠单元尺寸或转角逐点补偿球面波程差。', chapter: 6, section: '6.5', volume: 'antenna' },
-  { id: 'gl-radar77', zh: '车载 77 GHz 串馈微带 MIMO 阵', en: '77 GHz Automotive Series-Fed MIMO Radar Array', symbolTex: 'N_{\\mathrm{virt}} = N_{\\mathrm{T}} N_{\\mathrm{R}}', definition: '采用低损耗高频基板串馈锥削贴片列与非对称收发阵列（如 3T4R），合成虚拟大孔径用于前向防撞。', chapter: 7, section: '7.1', volume: 'antenna' },
+  { id: 'gl-radar77', zh: '车载 77 GHz 串馈微带 MIMO 阵', en: '77 GHz Automotive Series-Fed MIMO Radar Array', symbolTex: 'N_{\\mathrm{virt}} = N_{\\mathrm{T}} N_{\\mathrm{R}}', definition: '采用低损耗高频基板串馈锥削贴片列与非对称收发阵列（如 3T4R），合成虚拟大孔径用于前向防撞。', chapter: 7, section: '7.2', volume: 'antenna' },
   { id: 'gl-ifa-frame', abbr: 'IFA', zh: '金属边框倒 F 天线', en: 'Metal-Frame Inverted-F Antenna', definition: '利用智能手机 CNC 金属中框分段与纳米注塑断缝构建多频四分之一波长谐振与 4×4 MIMO 解耦。', chapter: 7, section: '7.6', volume: 'antenna' },
   { id: 'gl-luneburg', zh: '龙伯透镜天线', en: 'Luneburg Lens Antenna', symbolTex: 'n(r) = \\sqrt{2-(r/R)^2}', definition: '折射率沿球半径渐变的多波束球形介质透镜，常用于高铁 5G 走廊低切换高增益视距覆盖。', chapter: 9, section: '9.2', volume: 'propagation' },
   { id: 'gl-hfswr', abbr: 'HFSWR', zh: '高频地波超视距雷达', en: 'High-Frequency Surface Wave Radar', definition: '工作于 3–30 MHz 的垂直极化岸基阵列，利用海面高电导率激发诺顿表面波探测超视距舰船。', chapter: 9, section: '9.7', volume: 'propagation' },

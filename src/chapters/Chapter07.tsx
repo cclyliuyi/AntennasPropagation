@@ -1,6 +1,6 @@
 import { ChapterNavControl } from '../publication/ChapterNavControl.tsx';
 import { AntennaShowcasePlate } from '../components/AntennaShowcasePlate.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -21,6 +21,7 @@ import {
   computeQBudget,
   cpAxialRatio,
   aipArrayAnalysis,
+  analyzeSlotWaveguide,
 } from '../kernel/index.ts';
 import {
   CH07_SECTIONS,
@@ -40,21 +41,34 @@ import {
 } from '../components/PedagogyCards.tsx';
 import { StackupScene } from '../components/ch07/StackupScene.tsx';
 import { TradeoffTable, TradeoffRow } from '../components/ch07/TradeoffTable.tsx';
-import { S0PhoneExplode } from '../components/ch07/S0PhoneExplode.tsx';
+import { S0PhoneExplode as RawS0PhoneExplode } from '../components/ch07/S0PhoneExplode.tsx';
 import { ChapterHeroStage } from '../components/hero3d/ChapterHeroStage.tsx';
-import { S1PatchDesigner, S1State } from '../components/ch07/S1PatchDesigner.tsx';
-import { S2CavitySimulator, S2State } from '../components/ch07/S2CavitySimulator.tsx';
-import { S3FeedTuner, S3State } from '../components/ch07/S3FeedTuner.tsx';
-import { S4QBudgetBench, S4State } from '../components/ch07/S4QBudgetBench.tsx';
-import { S5CircularPolTuner, S5State } from '../components/ch07/S5CircularPolTuner.tsx';
-import { S6BroadbandCoupled, S6State } from '../components/ch07/S6BroadbandCoupled.tsx';
-import { S7TerminalFrontier, S7State } from '../components/ch07/S7TerminalFrontier.tsx';
-import { Ch07Workshop } from '../components/ch07/Ch07Workshop.tsx';
+import { S1PatchDesigner as RawS1PatchDesigner, S1State } from '../components/ch07/S1PatchDesigner.tsx';
+import { S2CavitySimulator as RawS2CavitySimulator, S2State } from '../components/ch07/S2CavitySimulator.tsx';
+import { S3FeedTuner as RawS3FeedTuner, S3State } from '../components/ch07/S3FeedTuner.tsx';
+import { S4QBudgetBench as RawS4QBudgetBench, S4State } from '../components/ch07/S4QBudgetBench.tsx';
+import { S5CircularPolTuner as RawS5CircularPolTuner, S5State } from '../components/ch07/S5CircularPolTuner.tsx';
+import { S6BroadbandCoupled as RawS6BroadbandCoupled, S6State } from '../components/ch07/S6BroadbandCoupled.tsx';
+import { S7TerminalFrontier as RawS7TerminalFrontier, S7State } from '../components/ch07/S7TerminalFrontier.tsx';
+import { S7SlotWaveguide as RawS8SlotWaveguide, S7SlotState } from '../components/ch06/S7SlotWaveguide.tsx';
+import { Ch07Workshop as RawCh07Workshop } from '../components/ch07/Ch07Workshop.tsx';
 import { LabExportToolbar } from '../components/LabExportToolbar.tsx';
-import { Ch07KnowledgeGraph } from '../components/ch07/Ch07KnowledgeGraph.tsx';
+import { Ch07KnowledgeGraph as RawCh07KnowledgeGraph } from '../components/ch07/Ch07KnowledgeGraph.tsx';
 import { MathProse } from '../components/RichText.tsx';
 import { EngineeringCaseCard } from '../components/EngineeringCaseCard.tsx';
 import { ENGINEERING_CASES } from '../data/engineeringCasesData.ts';
+
+const S0PhoneExplode = memo(RawS0PhoneExplode);
+const S1PatchDesigner = memo(RawS1PatchDesigner);
+const S2CavitySimulator = memo(RawS2CavitySimulator);
+const S3FeedTuner = memo(RawS3FeedTuner);
+const S4QBudgetBench = memo(RawS4QBudgetBench);
+const S5CircularPolTuner = memo(RawS5CircularPolTuner);
+const S6BroadbandCoupled = memo(RawS6BroadbandCoupled);
+const S7TerminalFrontier = memo(RawS7TerminalFrontier);
+const S8SlotWaveguide = memo(RawS8SlotWaveguide);
+const Ch07Workshop = memo(RawCh07Workshop);
+const Ch07KnowledgeGraph = memo(RawCh07KnowledgeGraph);
 
 const STORAGE_KEY = 'em_ch07_progress_v1';
 
@@ -254,6 +268,18 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
     bits: Infinity,
   });
 
+  const [s8, setS8] = useState<S7SlotState>({
+    freqGhz: 10.0,
+    f0Ghz: 10.0,
+    nSlots: 16,
+    taper: 'cosine',
+  });
+  const handleS8Change = useCallback((p: Partial<S7SlotState>) => setS8((prev) => ({ ...prev, ...p })), []);
+  const s8SlotSnap = useMemo(
+    () => (kernelOpen ? analyzeSlotWaveguide(22.86, s8.freqGhz, s8.f0Ghz, s8.nSlots, s8.taper) : null),
+    [kernelOpen, s8],
+  );
+
   // ---------------- Gate Status (G1, G2, G3) ----------------
   const markGatePassed = useCallback((gateId: 'G1' | 'G2' | 'G3') => {
     setProgress((prev) =>
@@ -339,7 +365,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
   }, []);
 
   // ---------------- Cross-component Sandbox Sync ----------------
-  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>) => {
+  const handleSyncSandbox = useCallback((sandboxId: string, preset: Record<string, unknown>, shouldScroll = true) => {
     if (sandboxId === 'S1') {
       setS1((prev) => {
         const next = { ...prev, ...(preset as Partial<S1State>) };
@@ -352,17 +378,17 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
         }
         return next;
       });
-      scrollToEl('sb-S1');
+      if (shouldScroll) scrollToEl('sb-S1');
       return;
     }
     if (sandboxId === 'S2') {
       setS2((prev) => ({ ...prev, ...(preset as Partial<S2State>) }));
-      scrollToEl('sb-S2');
+      if (shouldScroll) scrollToEl('sb-S2');
       return;
     }
     if (sandboxId === 'S3') {
       setS3((prev) => ({ ...prev, ...(preset as Partial<S3State>) }));
-      scrollToEl('sb-S3');
+      if (shouldScroll) scrollToEl('sb-S3');
       return;
     }
     if (sandboxId === 'S4') {
@@ -378,22 +404,27 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
         }
         return next;
       });
-      scrollToEl('sb-S4');
+      if (shouldScroll) scrollToEl('sb-S4');
       return;
     }
     if (sandboxId === 'S5') {
       setS5((prev) => ({ ...prev, ...(preset as Partial<S5State>) }));
-      scrollToEl('sb-S5');
+      if (shouldScroll) scrollToEl('sb-S5');
       return;
     }
     if (sandboxId === 'S6') {
       setS6((prev) => ({ ...prev, ...(preset as Partial<S6State>) }));
-      scrollToEl('sb-S6');
+      if (shouldScroll) scrollToEl('sb-S6');
       return;
     }
     if (sandboxId === 'S7') {
       setS7((prev) => ({ ...prev, ...(preset as Partial<S7State>) }));
-      scrollToEl('sb-S7');
+      if (shouldScroll) scrollToEl('sb-S7');
+      return;
+    }
+    if (sandboxId === 'S8') {
+      setS8((prev) => ({ ...prev, ...(preset as Partial<S7SlotState>) }));
+      if (shouldScroll) scrollToEl('sb-S8');
     }
   }, []);
 
@@ -441,9 +472,9 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
     for (const [sec, ids] of bySec.entries()) {
       if (ids.every((id) => Boolean(completedMap[id]))) out[sec] = true;
     }
-    if (g1Passed) out['7.1'] = true;
-    if (g2Passed) out['7.3'] = true;
-    if (g3Passed) out['7.4'] = true;
+    if (g1Passed) out['7.2'] = true;
+    if (g2Passed) out['7.4'] = true;
+    if (g3Passed) out['7.5'] = true;
     return out;
   }, [completedMap, g1Passed, g2Passed, g3Passed]);
 
@@ -465,9 +496,9 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
   );
 
   // Three-question contract completion
-  const q1Done = g1Passed || Boolean(masteredSections['7.1']) || Boolean(masteredSections['7.2']);
-  const q2Done = g2Passed || Boolean(masteredSections['7.3']);
-  const q3Done = g3Passed || Boolean(masteredSections['7.4']) || Boolean(masteredSections['7.5']);
+  const q1Done = Boolean(masteredSections['7.1']);
+  const q2Done = g1Passed || g2Passed || Boolean(masteredSections['7.2']) || Boolean(masteredSections['7.3']) || Boolean(masteredSections['7.4']);
+  const q3Done = g3Passed || Boolean(masteredSections['7.5']) || Boolean(masteredSections['7.6']);
 
   return (
     <MathProse>
@@ -570,9 +601,9 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
               <span className="fwd-tag">辐射 · 调谐 · 突破 · 约 45 分钟</span>
             </div>
 
-            <h1>微带与平面天线：把天线印在电路板上</h1>
+            <h1>缝隙天线和微带天线：从磁流元单缝到平面微带</h1>
             <p className="subtitle-serif">
-              本章分析厚仅 <b>1.6 mm</b> 的微带贴片辐射机理、依据 <b>R_edge cos²(πx₀/L)</b> 实现 <b>50 Ω</b> 阻抗匹配的方法、低成本 FR-4 基板中宽 <b>S₁₁</b> 带宽背后隐藏的效率误区，以及宽带化、圆极化与小型化设计技术。
+              前面几章以<strong>电流元 J</strong> 为主角，本章步入<strong>磁流元 M_s</strong> 天线的世界：先从磁流元最典型的代表——<strong>金属单缝与波导宽边纵缝阵</strong>讲起，再揭开悬念：冰冷的金属波导缝隙怎么会和 PCB 上一块薄铜箔扯上关系？进而层层剖析<strong>微带等效双缝</strong>、腔模驻波、<b>R_edge cos²(πx₀/L)</b> 馈电匹配、<b>Q</b> 值权衡与现代终端落地。
             </p>
 
             <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
@@ -581,7 +612,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
                 className="ibtn pri"
                 onClick={() => scrollToEl('sec-7.1')}
               >
-                进入 7.1 传输线与双辐射缝 <ArrowRight size={14} />
+                进入 7.1 磁流元与波导缝隙阵 <ArrowRight size={14} />
               </button>
               <button
                 type="button"
@@ -608,22 +639,71 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
 
       {/* ---------- Main Textbook Sections ---------- */}
       <main>
-        {/* ================= 7.0 开篇与三问契约 ================= */}
+        {/* ================= 7.0 开篇：从电流元到磁流元与三问契约 ================= */}
         <section className="sec" id="sec-7.0">
           <div className="eyebrow">
             <span className="n">7.0</span>
             <span className="ln" data-l="radiate">
-              全章问题契约
+              全章问题契约 · 从电流元到磁流元
             </span>
-            <span>约 2 分钟 · 从拆机疑问出发</span>
+            <span>约 2 分钟 · 为什么缝隙和微带是一家人？</span>
           </div>
-          <h2>开篇：拆开一部手机，先立下三个问题</h2>
+          <h2>开篇：从电流元到磁流元——波导缝隙怎么和微带天线扯上了关系？</h2>
           <p className="prose">
-            在前面的章节里，我们见过高高架起的线天线（第 4 章）、排兵布阵的阵列（第 5 章），也见过金属喇叭与抛物面口径（第 6 章）。但翻开你手边那部厚度不足 1 厘米的手机，找不到一根外露的振子，也塞不进一只金属喇叭——所有的射频辐射都发生在与金属地板相距仅几毫米甚至零点几毫米的平面铜箔上。
+            回顾前面几章：第 2 章赫兹偶极子、第 4 章对称振子与八木天线、第 5 章振子相控阵，本质上都是<strong>电流元 <Formula tex="\mathbf{J}" /></strong> 驱动的辐射器；第 6 章的惠更斯等效原理又为我们打开了一扇新大门——口面上的切向电场可以等价为<strong>面磁流 <Formula tex="\mathbf{M}_{\mathrm{s}} = -\hat{\mathbf{n}}\times\mathbf{E}_{\mathrm{a}}" /></strong>。进入第 7 章，主角正式从电流元交棒给<strong>磁流元</strong>，而磁流元在工程中最典型的代表，就是<strong>缝隙（Slot）</strong>。
           </p>
           <p className="prose">
-            本章围绕毫米尺度结构与实时仿真计算，系统回答以下三个核心问题：
+            沿着“磁流元缝隙”这条主根，现代射频工程长出了两大枝繁叶茂的天线家族：一支是直接刻在金属壁上的<strong>波导缝隙天线</strong>（用于远洋雷达、机载平板阵与高速飞行器共形蒙皮），另一支则是印在电路板上的<strong>微带贴片天线</strong>（遍布汽车 77 GHz 雷达、北斗接收机与智能手机）。你也许立刻会好奇：<strong>波导壁上实实在在铣出来的金属缝隙，怎么会和贴在 PCB 上的一块实心铜箔扯上关系？</strong>带着这个悬念，我们先立下全章三个核心问题：
           </p>
+
+          {/* Visual 2-Branch Magnetic Current Map */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 12,
+              margin: '14px 0 16px',
+            }}
+          >
+            <div
+              style={{
+                padding: '12px 15px',
+                borderRadius: 6,
+                border: '1px solid var(--c-rule2)',
+                borderLeft: '3.5px solid var(--c-beam)',
+                background: 'var(--c-sunk)',
+              }}
+            >
+              <div style={{ fontSize: 12, fontFamily: 'var(--f-mono)', color: 'var(--c-beam)', fontWeight: 600, marginBottom: 4 }}>
+                支脉 ① · 显性磁流缝（§7.1）
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--c-ink)', marginBottom: 4 }}>
+                单缝巴比涅互补与波导缝隙阵
+              </div>
+              <div style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--c-ink2)' }}>
+                在金属导电屏或矩形波导壁上直接切开窄缝，截断壁电流形成显性磁流元 <Formula tex="\mathbf{M}_{\mathrm{s}}" />；全金属无介质损耗、耐千瓦级雷达脉冲。
+              </div>
+            </div>
+            <div
+              style={{
+                padding: '12px 15px',
+                borderRadius: 6,
+                border: '1px solid var(--c-rule2)',
+                borderLeft: '3.5px solid var(--c-efield)',
+                background: 'var(--c-sunk)',
+              }}
+            >
+              <div style={{ fontSize: 12, fontFamily: 'var(--f-mono)', color: 'var(--c-efield)', fontWeight: 600, marginBottom: 4 }}>
+                支脉 ② · 隐性等效缝（§7.2 – §7.6）
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--c-ink)', marginBottom: 4 }}>
+                微带贴片（等效双缝）与现代终端落地
+              </div>
+              <div style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--c-ink2)' }}>
+                把金属腔压扁成薄介质 PCB 贴片——虽未开孔，两端边缘场却等效为<strong>两条同向磁流缝</strong>！随后一路演进至宽带、圆极化、手机边框断缝 IFA/PIFA 与毫米波 AiP。
+              </div>
+            </div>
+          </div>
 
           <div
             style={{
@@ -635,22 +715,22 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           >
             {[
               {
-                num: '问题 ① · 辐射主线',
+                num: '问题 ① · 磁流元与缝隙主线',
                 done: q1Done,
-                q: '紧贴金属地板只有 1.6 mm 的铜片，为什么没有被镜像电流彻底抵消，反而能向正上方辐射？',
+                q: '金属导电壁上切出的窄缝为何与半波振子严格对偶？波导宽边纵缝阵如何靠“交替偏置 ±xₙ”同时解决反相补偿与低副瓣加权？',
                 sec: '7.1',
               },
               {
-                num: '问题 ② · 调谐主线',
+                num: '问题 ② · 从缝隙到微带机理',
                 done: q2Done,
-                q: '为什么贴片边缘电阻高达 321 Ω、带宽只有百分之一二？为何 FR-4 基板测得的阻抗带宽看似更宽，实际辐射性能反而下降？',
-                sec: '7.3',
+                q: '波导缝隙怎么会和 PCB 微带铜箔扯上关系？贴片等效出的“双磁流缝”与薄腔模为何带来 321 Ω 高阻抗和仅百分之一二的窄带宽？',
+                sec: '7.2',
               },
               {
-                num: '问题 ③ · 突破主线',
+                num: '问题 ③ · 微带突破与终端落地',
                 done: q3Done,
-                q: '带宽窄、圆极化娇气、手机净空极小——每一种工程突破，各自付出了什么可量化的物理代价？',
-                sec: '7.4',
+                q: '面对宽带、圆极化、小型化与手机超窄净空，微带与边框断缝如何通过切角微扰、口径开缝耦合、倒 F 短路与毫米波 AiP 实现落地？',
+                sec: '7.5',
               },
             ].map((item) => (
               <button
@@ -680,18 +760,306 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
         </section>
 
-        {/* ================= 7.1 微带贴片天线：传输线模型与双辐射缝直觉 ================= */}
+        {/* ================= 7.1 缝隙天线：磁流元、巴比涅互补与波导宽边纵缝阵 ================= */}
         <section className="sec" id="sec-7.1">
           <div className="eyebrow">
             <span className="n">7.1</span>
             <span className="ln" data-l="radiate">
-              辐射主线 · 模型层① 传输线与双辐射缝
+              辐射主线 · 磁流元的显性代表：单缝与波导纵缝阵
+            </span>
+            <span>约 10 分钟 · LO1 · 巴比涅互补 × 壁电流开缝 × 色散频扫</span>
+          </div>
+          <h2>缝隙天线：磁流元、巴比涅互补与波导宽边纵缝阵</h2>
+
+          <h3 style={{ marginTop: 18 }}>7.1.1 磁流元与巴比涅—布克互补原理：把偶极子“反相刻进金属板”</h3>
+          <p className="prose">
+            第 4 章我们把一根长度 <Formula tex="\lambda/2" /> 的金属细导线放在空气中，通以高频电流 <Formula tex="\mathbf{J}" />，得到了半波对称振子（输入电阻 <Formula tex="Z_{\mathrm{d}} \approx 73.08\ \Omega" />）。现在做一个大胆的几何互补操作：取一块无限大理想导电薄金属板，在正中央掏出一道尺寸完全相同的 <Formula tex="\lambda/2" /> 窄长缝隙，并在缝口中点跨接馈源施加横向电场 <Formula tex="\mathbf{E}_{\mathrm{a}}" />。由第 6 章惠更斯等效原理，缝口切向电场等效为沿缝长方向流动的<strong>面磁流元 <Formula tex="\mathbf{M}_{\mathrm{s}} = -2\hat{\mathbf{n}}\times\mathbf{E}_{\mathrm{a}}" /></strong>——这就是<strong>缝隙天线（Slot Antenna）</strong>，也是电磁学里磁流元辐射最直接、最纯粹的物理载体。
+          </p>
+          <p className="prose">
+            <strong>巴比涅—布克（Babinet–Booker）电磁对偶原理</strong>证明了这道窄缝与互补金属振子之间令人惊叹的严格对称性：二者远场方向图形状完全相同，但电场 <Formula tex="\mathbf{E}" /> 与磁场 <Formula tex="\mathbf{H}" /> 严格互换（即竖直放置的窄缝辐射<strong>水平极化</strong>波，与竖直偶极子正交 <span className="num">90°</span>），且输入阻抗满足精确的倒数关系 <Formula tex="Z_{\mathrm{slot}} Z_{\mathrm{d}} = \eta_0^2 / 4" />。代入自由空间波阻抗 <Formula tex="\eta_0 = 376.73\ \Omega" /> 与半波振子 <Formula tex="Z_{\mathrm{d}} = 73.08\ \Omega" />，立得自由空间双侧辐射半波单缝的谐振输入电阻高达 <b className="num">485.5 Ω</b>；若背面加上金属谐振背腔（或开在波导壁上仅向单侧半空间辐射），辐射功率减半、等效输入电阻还将再翻一倍！
+          </p>
+
+          {/* Editorial SVG: Electric Dipole (J) <-> Babinet Complementary Slot (Ms) */}
+          <div className="sb" style={{ margin: '18px 0' }}>
+            <div className="sb-head">
+              <span className="sb-id">电磁对偶</span>
+              <span className="sb-title">巴比涅—布克互补原理：电流元（半波振子 J）⇄ 磁流元（导电屏半波窄缝 M_s）</span>
+              <span className="sp" />
+              <span className="model-badge schematic">示意 · 电磁对偶</span>
+            </div>
+            <div style={{ padding: 14 }}>
+              <svg
+                viewBox="0 0 720 190"
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  display: 'block',
+                  background: 'var(--c-sunk)',
+                  borderRadius: 6,
+                  border: '1px solid var(--c-rule)',
+                }}
+                role="img"
+                aria-label="巴比涅互补原理示意图：左侧为竖直半波金属偶极子电流元，右侧为金属导电屏上竖直半波窄缝磁流元，二者极化正交且阻抗之积等于自由空间波阻抗平方的四分之一"
+              >
+                <defs>
+                  <marker id="arr-slot-j" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--c-current)" />
+                  </marker>
+                  <marker id="arr-slot-m" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--c-beam)" />
+                  </marker>
+                  <marker id="arr-slot-e" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--c-efield)" />
+                  </marker>
+                </defs>
+
+                {/* Left panel: Half-wave Dipole (Electric Current J) */}
+                <g transform="translate(24, 16)">
+                  <rect x={0} y={0} width={270} height={158} rx={6} fill="var(--c-panel)" stroke="var(--c-rule)" />
+                  <text x={135} y={20} textAnchor="middle" fontSize={12} fill="var(--c-ink)" fontWeight={600}>
+                    ① 电流元代表：半波对称振子（Ch 4）
+                  </text>
+                  {/* Vertical dipole arms */}
+                  <rect x={129} y={36} width={12} height={42} rx={2} fill="var(--c-geom)" stroke="var(--c-ink)" strokeWidth={1.1} />
+                  <rect x={129} y={84} width={12} height={42} rx={2} fill="var(--c-geom)" stroke="var(--c-ink)" strokeWidth={1.1} />
+                  {/* Feed gap */}
+                  <circle cx={135} cy={81} r={3} fill="var(--c-amp)" />
+                  {/* Current J arrows */}
+                  <line x1={116} y1={118} x2={116} y2={44} stroke="var(--c-current)" strokeWidth={2.2} markerEnd="url(#arr-slot-j)" />
+                  <text x={106} y={84} textAnchor="end" fontSize={11} fill="var(--c-current)" fontFamily="var(--f-mono)" fontWeight={600}>
+                    电流 J
+                  </text>
+                  {/* Vertical E polarization arrow */}
+                  <line x1={164} y1={110} x2={164} y2={52} stroke="var(--c-efield)" strokeWidth={2} strokeDasharray="3 2" markerEnd="url(#arr-slot-e)" />
+                  <text x={172} y={76} fontSize={10.5} fill="var(--c-efield)" fontFamily="var(--f-mono)">
+                    E 竖直极化
+                  </text>
+                  <text x={172} y={92} fontSize={10.5} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+                    H 水平环绕
+                  </text>
+                  <text x={135} y={146} textAnchor="middle" fontSize={11} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+                    L = λ/2 · Z_d ≈ 73.08 Ω
+                  </text>
+                </g>
+
+                {/* Center duality badge */}
+                <g transform="translate(302, 54)">
+                  <rect x={4} y={10} width={108} height={62} rx={6} fill="color-mix(in srgb, var(--c-beam) 10%, var(--c-panel))" stroke="var(--c-beam)" strokeWidth={1.2} />
+                  <text x={58} y={31} textAnchor="middle" fontSize={11.5} fill="var(--c-beam)" fontWeight={600}>
+                    巴比涅对偶
+                  </text>
+                  <text x={58} y={48} textAnchor="middle" fontSize={10.5} fill="var(--c-ink)" fontFamily="var(--f-mono)">
+                    E ⇄ H 互换
+                  </text>
+                  <text x={58} y={64} textAnchor="middle" fontSize={10.5} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+                    Z_s·Z_d = η₀²/4
+                  </text>
+                </g>
+
+                {/* Right panel: Complementary Half-wave Slot (Magnetic Current Ms) */}
+                <g transform="translate(426, 16)">
+                  <rect x={0} y={0} width={270} height={158} rx={6} fill="var(--c-panel)" stroke="var(--c-rule)" />
+                  <text x={135} y={20} textAnchor="middle" fontSize={12} fill="var(--c-ink)" fontWeight={600}>
+                    ② 磁流元代表：导电屏半波窄缝（Ch 7）
+                  </text>
+                  {/* Metal conducting sheet */}
+                  <rect x={54} y={32} width={162} height={98} rx={3} fill="color-mix(in srgb, var(--c-geom) 24%, var(--c-sunk))" stroke="var(--c-ink)" strokeWidth={1.2} />
+                  {/* Cut-out slot */}
+                  <rect x={129} y={38} width={12} height={86} rx={2} fill="var(--c-panel)" stroke="var(--c-beam)" strokeWidth={1.5} />
+                  {/* Transverse aperture E_a arrows across slot */}
+                  {[54, 70, 86, 102].map((y) => (
+                    <line key={y} x1={129} y1={y} x2={141} y2={y} stroke="var(--c-efield)" strokeWidth={1.5} markerEnd="url(#arr-slot-e)" />
+                  ))}
+                  {/* Magnetic current M_s arrow along slot */}
+                  <line x1={115} y1={118} x2={115} y2={44} stroke="var(--c-beam)" strokeWidth={2.2} markerEnd="url(#arr-slot-m)" />
+                  <text x={106} y={84} textAnchor="end" fontSize={11} fill="var(--c-beam)" fontFamily="var(--f-mono)" fontWeight={600}>
+                    磁流 M_s
+                  </text>
+                  {/* Horizontal E polarization indicator */}
+                  <line x1={154} y1={72} x2={206} y2={72} stroke="var(--c-efield)" strokeWidth={2} strokeDasharray="3 2" markerEnd="url(#arr-slot-e)" />
+                  <text x={156} y={64} fontSize={10.5} fill="var(--c-efield)" fontFamily="var(--f-mono)">
+                    E 水平极化
+                  </text>
+                  <text x={156} y={92} fontSize={10.5} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+                    正交 90°!
+                  </text>
+                  <text x={135} y={146} textAnchor="middle" fontSize={11} fill="var(--c-ink2)" fontFamily="var(--f-mono)">
+                    L = λ/2 · Z_slot ≈ 485.5 Ω
+                  </text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <h3 style={{ marginTop: 24 }}>7.1.2 矩形波导 <Formula tex="\mathrm{TE}_{10}" /> 壁电流与三类波导开缝法则</h3>
+          <p className="prose">
+            在 X / Ku / Ka 波段高功率雷达与卫星载荷中，单条缝隙增益有限，而用同轴线或微带线去给几十上百条缝隙做并馈功分网络，介质插损和功率击穿会立刻成为灾难。微波工程师想出了一个绝妙的一体化方案：<strong>直接把空心矩形金属波导既当低损耗馈电干线、又当辐射阵列骨架——在波导金属壁上直接铣出一排缝隙！</strong>
+          </p>
+          <p className="prose">
+            但波导壁不是哪里都能乱开缝的。缝隙辐射的铁律是：<strong>只有切开（截断）波导内壁表面电流的缝隙，才能在缝口两岸激起电压差并对外辐射；若缝隙顺着电流线平行切开，电流绕都不必绕，缝隙完全“哑火”！</strong>对于矩形波导主模 <Formula tex="\mathrm{TE}_{10}" />，宽壁上的横向电流满足 <Formula tex="J_x(x) \propto \sin(\pi x/a)" />（正中轴线 <Formula tex="x=0" /> 处严格为零，靠近两侧壁最大），纵向电流满足 <Formula tex="J_z(x) \propto \cos(\pi x/a)" />。由此衍生出工程中最经典的三类波导缝隙构型：
+          </p>
+
+          {/* Engineering Comparison Table: 3 Waveguide Slot Types */}
+          <div className="card" style={{ margin: '16px 0 20px' }}>
+            <div className="card-h">
+              <span className="tag">开缝选位法则</span>
+              <span>矩形波导 <Formula tex="\mathrm{TE}_{10}" /> 模三种经典缝隙构型对比</span>
+            </div>
+            <div className="card-b" style={{ overflowX: 'auto' }}>
+              <table className="cmp">
+                <thead>
+                  <tr>
+                    <th>波导缝隙类型</th>
+                    <th>截断的壁电流分量</th>
+                    <th>等效电路与耦合调节</th>
+                    <th>辐射极化与交叉极化</th>
+                    <th>典型工程场景</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>宽边偏置纵缝（最常用）</strong></td>
+                    <td>截断宽壁横向电流 <Formula tex="J_x \propto \sin(\pi x/a)" /></td>
+                    <td>并联电导 <Formula tex="g_n \propto \sin^2(\pi x_n/a)" />，靠偏心距 <Formula tex="|x_n|" /> 精确调幅</td>
+                    <td>高纯度垂直于波导轴线的线极化，交叉极化极低</td>
+                    <td>船用 X 波段旋转导航雷达、机载平板缝隙火控雷达</td>
+                  </tr>
+                  <tr>
+                    <td><strong>宽边中心斜缝</strong></td>
+                    <td>位于中轴线、以倾角 <Formula tex="\theta_t" /> 截断纵向电流 <Formula tex="J_z" /></td>
+                    <td>串联电阻 <Formula tex="r_n \propto \sin^2\theta_t" />，靠旋转倾角 <Formula tex="\pm\theta_t" /> 调幅反相</td>
+                    <td>平行于波导轴线的线极化，但倾斜角会引入明显交叉极化</td>
+                    <td>需要沿轴向极化的紧凑一维缝隙线阵</td>
+                  </tr>
+                  <tr>
+                    <td><strong>窄边斜缝</strong></td>
+                    <td>截断窄壁竖直电流 <Formula tex="J_y" />（需适当切入宽边保谐振长）</td>
+                    <td>并联电导 <Formula tex="g_n \propto \sin^2\theta_t" />，相邻缝以 <Formula tex="\pm\theta_t" /> 交替倾斜</td>
+                    <td>极化沿波导轴向，易产生倾斜角引起的副瓣与交叉极化</td>
+                    <td>低风阻细长线阵、早期船用雷达扁条阵</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3 style={{ marginTop: 24 }}>7.1.3 交替偏置、Stegen 泰勒加权、驻波阵 vs 行波阵与色散频扫</h3>
+          <p className="prose">
+            在最经典的<strong>宽边偏置纵缝阵</strong>里，所有精妙设计环环相扣：由于波导内导行波以波导波长 <Formula tex="\lambda_{\mathrm{g}} = \lambda_0 / \sqrt{1-(f_c/f)^2} > \lambda_0" /> 传输，沿轴向每隔 <Formula tex="d = \lambda_{\mathrm{g}0}/2" />（WR-90 @ 10 GHz 为 <span className="num">19.85 mm</span>）开一道缝时，相邻两缝处的波导内场本已反相 <span className="num">180°</span>；工程师顺势把纵缝绕宽壁中轴线<strong>左右交替偏置（<Formula tex="+x_1, -x_2, +x_3, \dots" />）</strong>，利用中轴两侧横向壁电流方向相反的天然对称性再翻转 <span className="num">180°</span>，负负得正实现全阵同相边射！同时按 Stegen 归一化电导公式 <Formula tex="g_n \propto \sin^2(\pi x_n/a)" />，让两端缝隙贴近中轴、中间缝隙远离中轴，便无需任何衰减器或功分网，直接雕琢出 <span className="num">−30 dB</span> 以下的泰勒低副瓣！
+          </p>
+          <p className="prose">
+            按波导末端边界不同，纵缝阵又分为两类工程体制：<strong>驻波阵（谐振阵）</strong>在末缝外 <Formula tex="\lambda_{\mathrm{g}}/4" /> 处封死金属短路板，所有缝并联满足 <Formula tex="\sum g_n = 1" />，能实现精准垂直边射与超过 <span className="num">85%</span> 的超高辐射效率，代价是相对带宽仅约 <span className="num">2%–5%</span>；<strong>行波阵（非谐振阵）</strong>则在末端接吸收匹配负载并令缝距略偏离 <Formula tex="\lambda_{\mathrm{g}}/2" /> 以避免各缝反射同相叠加，带宽更宽且主波束略微偏斜，非常适合利用波导强烈色散实现<strong>频率扫描（Beam Squint）</strong>——只需改变发射机频率，无需移相器即可让雷达波束自动偏转。
+          </p>
+
+          <DerivationTheater
+            spec={CH07_DERIVATIONS.D1}
+            onCheckpointPass={() => handlePassDeriv('D1')}
+            onSyncSandbox={handleSyncSandbox}
+          />
+
+          {/* 实物与应用场景图版：图 7.A / 图 7.B WR-90 波导宽边纵缝阵 */}
+          <div className="wide" style={{ marginTop: 20 }}>
+            <AntennaShowcasePlate antennaId="slotted-waveguide" />
+          </div>
+
+          {/* WR-90 Slot Waveguide Interactive Simulator */}
+          <div className="wide" style={{ marginTop: 18 }}>
+            <S8SlotWaveguide sandboxId="S8" badgeLabel="S0 · 缝隙阵" state={s8} onChange={handleS8Change} />
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <MisconceptionCard
+              item={CH07_MISCONCEPTIONS.find((m) => m.id === 'M10')!}
+              onTryPreset={handleSyncSandbox}
+            />
+          </div>
+
+          <MicroCheckGroup
+            section="7.1"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.1')}
+            completedIds={completedMap}
+            onComplete={handleCompleteCheck}
+          />
+
+          {/* Curiosity Transition Bridge: Waveguide Slot -> Microstrip Patch */}
+          <div
+            style={{
+              marginTop: 24,
+              padding: '16px 18px',
+              borderRadius: 8,
+              border: '1.5px solid var(--c-efield)',
+              background: 'color-mix(in srgb, var(--c-efield) 6%, var(--c-panel))',
+            }}
+          >
+            <div style={{ fontSize: 12, fontFamily: 'var(--f-mono)', color: 'var(--c-efield)', fontWeight: 700, marginBottom: 6 }}>
+              悬念转折 · 从显性金属缝到隐性等效缝
+            </div>
+            <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--c-ink)', marginBottom: 6 }}>
+              波导缝隙阵这么强，为什么手机和汽车防撞雷达里装的却是“微带贴片”？它们之间到底藏着什么秘密联系？
+            </div>
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.75, color: 'var(--c-ink2)' }}>
+              波导缝隙阵全金属空腔、效率高达 85%+、能扛千瓦脉冲功率，却厚重刚硬、加工昂贵，既塞不进 1 厘米厚的手机，也做不成几十元一块的批量车载 PCB 雷达。现在做一次思想实验：把这根空心金属波导沿高度<strong>压扁到仅 1.6 mm</strong>、中间填上电路板介质，再把顶壁裁成一块长度约半介质波长的矩形铜箔——表面既没打孔也没铣缝。<strong>它凭什么还能向外辐射？</strong>进入下一节，你会看到惊人的真相：这块实心铜贴片的两端边缘场，恰好等效成<strong>两条同相的磁流缝隙</strong>！
+            </p>
+          </div>
+        </section>
+
+        {/* ================= 7.2 悬念揭晓：微带贴片作为“等效双缝”与传输线模型 ================= */}
+        <section className="sec" id="sec-7.2">
+          <div className="eyebrow">
+            <span className="n">7.2</span>
+            <span className="ln" data-l="radiate">
+              辐射主线 · 从单缝到等效双缝：微带贴片与传输线模型
             </span>
             <span>约 9 分钟 · LO1 / LO2</span>
           </div>
-          <h2>微带贴片天线：传输线模型与双辐射缝直觉</h2>
+          <h2>从缝隙到微带：贴片等效双缝与传输线模型</h2>
           <p className="prose">
-            一块最经典的矩形微带贴片天线只有三层“三明治”结构：底面是整片铜箔地板（<Formula tex="z=0" />），中间是厚度仅 <Formula tex="h\ll\lambda_0" /> 的介质基片（介电常数 <Formula tex="\varepsilon_r" />），顶面蚀刻出一块长 <Formula tex="L" />、宽 <Formula tex="W" /> 的矩形铜贴片（<Formula tex="z=h" />）。拖动下方叠层模型的滑块，把这三层结构拉开看清楚：
+            悬念揭晓！一块最经典的矩形微带贴片天线只有三层“三明治”结构：底面是整片铜箔地板（<Formula tex="z=0" />），中间是厚度仅 <Formula tex="h\ll\lambda_0" /> 的介质基片（介电常数 <Formula tex="\varepsilon_r" />），顶面蚀刻出一块长 <Formula tex="L" />、宽 <Formula tex="W" /> 的矩形铜贴片（<Formula tex="z=h" />）。虽然铜箔表面一片完整，但当它工作在半波谐振状态时，贴片下方受束缚的电磁场从左右两端开口向外鼓出强烈的<strong>边缘场</strong>——这些边缘场在空气侧等价为<strong>两道相距 <Formula tex="L_{\mathrm{eff}}" />、极化完全同向的面磁流辐射缝</strong>！
+          </p>
+
+          {/* Unified Comparison Table: Waveguide Single-Slot Array vs Microstrip Dual-Slot Patch */}
+          <div className="card" style={{ margin: '16px 0 20px' }}>
+            <div className="card-h">
+              <span className="tag">磁流元双子星</span>
+              <span>波导缝隙阵（显性单缝阵）vs 微带贴片天线（介质腔等效双缝）</span>
+            </div>
+            <div className="card-b" style={{ overflowX: 'auto' }}>
+              <table className="cmp">
+                <thead>
+                  <tr>
+                    <th>对比维度</th>
+                    <th>单缝 / 波导宽边纵缝阵（§7.1）</th>
+                    <th>微带贴片天线（§7.2–7.3）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>磁流元实现形态</strong></td>
+                    <td>导电屏或波导壁上实切出的<strong>显性物理缝隙</strong>（单缝与偶极子巴比涅互补）</td>
+                    <td>薄介质谐振腔两端边缘场形成的<strong>隐性等效双缝</strong>（两道同相磁流缝组成二元边射阵）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>激励与馈电方式</strong></td>
+                    <td>矩形波导 <Formula tex="\mathrm{TE}_{10}" /> 壁电流截断（<Formula tex="g_n \propto \sin^2(\pi x_n/a)" />）或背腔馈电</td>
+                    <td>微带线内嵌、同轴探针、邻近耦合，或<strong>地板开缝口径耦合</strong>（§7.4）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>效率、带宽与功率</strong></td>
+                    <td>全金属空腔无介质损耗（效率常 &gt; 85%，千瓦级脉冲功率，驻波阵带宽 2–5%）</td>
+                    <td>受介质 <Formula tex="\tan\delta" /> 与薄腔高 <Formula tex="Q" /> 制约（单层带宽 1–3%，效率 45–92%，瓦级）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>典型工程落地</strong></td>
+                    <td>远洋船舶 X 波段导航雷达、机载平板火控雷达、高速飞行器共形蒙皮</td>
+                    <td>车载 77 GHz 串馈防撞雷达、GNSS 陶瓷贴片、手机边框 IFA/PIFA、5G 毫米波 AiP</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p className="prose">
+            先从毫米尺度建立对微带贴片“三明治”结构的真实手感，拖动下方叠层模型的滑块，把这三层结构拉开看清楚：
           </p>
 
           <div className="sb" style={{ margin: '18px 0' }}>
@@ -709,7 +1077,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
                   在 2.45 GHz（Wi-Fi / 蓝牙频段），自由空间波长 <Formula tex="\lambda_0 = 122.4\ \mathrm{mm}" />，半波长超过 6 厘米。但印在常见 FR-4 电路板（<Formula tex="\varepsilon_r = 4.4,\ h = 1.6\ \mathrm{mm}" />）上时，贴片长度只需要 <b className="num">28.81 mm</b>——只比一枚直径 25 mm 的一元硬币略长一点！
                 </p>
                 <p style={{ margin: 0 }}>
-                  全章仿真实验均以该 <strong>2.45 GHz FR-4 微带贴片（37.23 × 28.81 × 1.60 mm）</strong> 为默认参考算例，可将每一个抽象电磁量都落实到真实电路板的毫米尺度上。
+                  全章微带仿真实验均以该 <strong>2.45 GHz FR-4 微带贴片（37.23 × 28.81 × 1.60 mm）</strong> 为默认参考算例，可将每一个抽象电磁量都落实到真实电路板的毫米尺度上。
                 </p>
               </div>
             </div>
@@ -722,8 +1090,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           <AntennaShowcasePlate antennaId="microstrip-patch" />
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D1}
-            onCheckpointPass={() => handlePassDeriv('D1')}
+            spec={CH07_DERIVATIONS.D2}
+            onCheckpointPass={() => handlePassDeriv('D2')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -750,9 +1118,9 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             extraAction={{ label: '回到 S1 试试其他板材', onClick: () => scrollToEl('sb-S1') }}
           />
 
-          <h3 style={{ marginTop: 28 }}>为什么一块紧贴地板的铜片能向正上方辐射？</h3>
+          <h3 style={{ marginTop: 28 }}>为什么一块紧贴地板的铜片能等效成“两道同向缝隙”并向正上方辐射？</h3>
           <p className="prose">
-            把贴片当成一段宽度为 <Formula tex="W" />、长度约半波长的开路微带传输线。谐振时，贴片下方竖直电场 <Formula tex="E_z" /> 在左端（<Formula tex="x=0" />）与右端（<Formula tex="x=L" />）正好反向（一正一负），但在贴片两端边缘向外鼓出的<strong>边缘场（fringing fields）</strong>里，两端水平分量 <Formula tex="E_x" /> 却指向同一个方向！
+            把贴片当成一段宽度为 <Formula tex="W" />、长度约半波长的开路微带传输线。谐振时，贴片下方竖直电场 <Formula tex="E_z" /> 在左端（<Formula tex="x=0" />）与右端（<Formula tex="x=L" />）正好反向（一正一负），但在贴片两端边缘向外鼓出的<strong>边缘场（fringing fields）</strong>里，两端水平分量 <Formula tex="E_x" /> 却指向同一个方向——就像在地板上同时切开了 7.1 节里的<strong>两道完全同相的磁流缝隙</strong>！
           </p>
 
           {/* Conceptual Side-View Fringing Field Diagram — ONLY place curved field lines are allowed (Iron Rule #4: explicit 示意 badge) */}
@@ -865,6 +1233,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
                 </text>
               </svg>
               <div className="row" style={{ marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
+                <span className="echo-badge">↩ 7.1 单缝磁流元 M_s = −2 n̂ × E</span>
                 <span className="echo-badge">↩ 5.1 二元边射阵（间距 L_e &lt; λ₀/2）</span>
                 <button
                   type="button"
@@ -872,15 +1241,15 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
                   style={{ cursor: 'pointer', background: 'transparent' }}
                   onClick={() => onSelectChapter(6)}
                 >
-                  ↩ 6.1 口径面等效磁流 M_s = −2 n̂ × E（点击跳转第 6 章）
+                  ↩ 6.1 口径面等效磁流（点击跳转第 6 章）
                 </button>
               </div>
             </div>
           </div>
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D2}
-            onCheckpointPass={() => handlePassDeriv('D2')}
+            spec={CH07_DERIVATIONS.D3}
+            onCheckpointPass={() => handlePassDeriv('D3')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -896,25 +1265,25 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
 
           <MicroCheckGroup
-            section="7.1"
-            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.1')}
+            section="7.2"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.2')}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
         </section>
 
-        {/* ================= 7.2 腔模理论与高次模 ================= */}
-        <section className="sec" id="sec-7.2">
+        {/* ================= 7.3 腔模理论与高次模 ================= */}
+        <section className="sec" id="sec-7.3">
           <div className="eyebrow">
-            <span className="n">7.2</span>
+            <span className="n">7.3</span>
             <span className="ln" data-l="radiate">
-              辐射主线 · 模型层② 腔模理论
+              辐射主线 · 模型层② 腔模理论与薄腔高 Q 本质
             </span>
             <span>约 6 分钟 · LO2</span>
           </div>
-          <h2>腔模理论与高次模：介质基片内部的驻波图景</h2>
+          <h2>腔模理论与高次模：薄介质腔内部的驻波图景</h2>
           <p className="prose">
-            传输线模型将贴片简化为一维谐振线，既无法分析宽边方向的高次模，也难以严谨回答一个关键疑问：<strong>贴片上下两条非辐射边同样存在竖直电场，为何却几乎不向法线方向辐射？</strong>为此需要升级至<strong>腔模理论（Cavity Model）</strong>——由于基片厚度 <Formula tex="h \ll \lambda" />，将贴片与地板之间的薄介质腔抽象为上下理想电壁、四周理想磁壁的扁平谐振腔，腔内仅存在竖直电场驻波 <Formula tex="E_z(x,y) = E_0 \cos(m\pi x/L)\cos(n\pi y/W)" />。
+            7.2 节的传输线双缝模型直观揭示了微带贴片与 7.1 节缝隙天线的血缘关系，但一维传输线既无法分析宽边方向的高次模，也难以严谨回答一个关键疑问：<strong>贴片上下两条非辐射边同样存在竖直电场，为何却几乎不向法线方向辐射？</strong>为此需要升级至<strong>腔模理论（Cavity Model）</strong>——由于基片厚度 <Formula tex="h \ll \lambda" />，将贴片与地板之间的薄介质腔抽象为上下理想电壁、四周理想磁壁的扁平谐振腔，腔内仅存在竖直电场驻波 <Formula tex="E_z(x,y) = E_0 \cos(m\pi x/L)\cos(n\pi y/W)" />。
           </p>
           <p className="prose">
             按惠更斯等效原理，腔体四周磁壁的切向电场等效为环绕贴片边缘的面磁流 <Formula tex={String.raw`\mathbf M_s = -2\hat{\mathbf n}\times\hat{\mathbf z}E_z`} />（系数 2 来自金属地板镜像加倍）。观察主模 <Formula tex="\mathrm{TM}_{10}" />：在左右两条辐射边（<Formula tex="x=0" /> 与 <Formula tex="x=L" />）上，不仅竖直电场 <Formula tex="E_z" /> 符号相反，外法向单位矢量 <Formula tex="\hat{\mathbf n}" /> 也恰好相反，负负得正后两条等效面磁流指向<strong>完全相同</strong>，因而在 <Formula tex="+z" /> 法线方向同相相长辐射；而在上下两条非辐射边（<Formula tex="y=0, W" />）上，外法向保持不变，但 <Formula tex="E_z(x) \propto \cos(\pi x/L)" /> 在中点 <Formula tex="x=L/2" /> 处反号，导致左右半边的等效磁流等大反向，在正上方严格抵消。若激励至二阶模 <Formula tex="\mathrm{TM}_{20}" />，左右两辐射边的 <Formula tex="E_z" /> 变为同号而法向仍相反，两条磁流反而反向相消，法线方向随即塌陷为辐射零点。
@@ -963,8 +1332,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
               color: 'var(--c-ink2)',
             }}
           >
-            <strong style={{ color: 'var(--c-ink)' }}>与 7.4 节圆极化设计的衔接（方形贴片简并模）：</strong>
-            在 S2 右上角点击「锁定方形 <Formula tex="W=L" />」，你会看到 <Formula tex="\mathrm{TM}_{10}" /> 与 <Formula tex="\mathrm{TM}_{01}" /> 的频率刻度瞬间重合在同一点。两个极化互相垂直、频率却完全一样的模式叫<strong>简并模（degenerate modes）</strong>——7.4 节只需要在方形对角切掉不到 1% 的面积，就能把它们合成圆极化。
+            <strong style={{ color: 'var(--c-ink)' }}>与 7.5 节圆极化设计的衔接（方形贴片简并模）：</strong>
+            在 S2 右上角点击「锁定方形 <Formula tex="W=L" />」，你会看到 <Formula tex="\mathrm{TM}_{10}" /> 与 <Formula tex="\mathrm{TM}_{01}" /> 的频率刻度瞬间重合在同一点。两个极化互相垂直、频率却完全一样的模式叫<strong>简并模（degenerate modes）</strong>——7.5 节只需要在方形对角切掉不到 1% 的面积，就能把它们合成圆极化。
           </div>
 
           <div style={{ marginTop: 16 }}>
@@ -975,17 +1344,17 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
 
           <MicroCheckGroup
-            section="7.2"
-            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.2')}
+            section="7.3"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.3')}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
         </section>
 
-        {/* ================= 7.3 馈电技术、阻抗匹配与 Q 值预算 ================= */}
-        <section className="sec" id="sec-7.3">
+        {/* ================= 7.4 馈电技术、阻抗匹配与 Q 值预算 ================= */}
+        <section className="sec" id="sec-7.4">
           <div className="eyebrow">
-            <span className="n">7.3</span>
+            <span className="n">7.4</span>
             <span className="ln" data-l="tune">
               调谐主线 · 模型层③ 谐振器电路与 Q 值预算
             </span>
@@ -993,12 +1362,12 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
           <h2>馈电技术、阻抗匹配与 Q 值预算</h2>
           <p className="prose">
-            贴片算出来了，也知道它从两条缝辐射，现在把 50 Ω 同轴线或微带线接上去——问题立刻来了：在 7.1 节算出的边缘输入电阻高达 <b className="num">321 Ω</b>！如果硬从辐射边直接喂进去，超过一半的入射功率会被立刻弹回发射机。幸运的是，贴片内部本身就是半个驻波：沿着长度方向往正中间走，电压按 <Formula tex="\cos(\pi x_0 / L)" /> 下降，输入电阻则按 <Formula tex="\cos^2(\pi x_0 / L)" /> 从 321 Ω 连续降到正中心的 0 Ω——<strong>50 Ω 匹配点天然就藏在贴片里面！</strong>
+            贴片算出来了，也知道它像 7.1 节的缝隙天线一样靠两条等效磁流缝辐射，现在把 50 Ω 同轴线或微带线接上去——问题立刻来了：在 7.2 节算出的边缘输入电阻高达 <b className="num">321 Ω</b>！如果硬从辐射边直接喂进去，超过一半的入射功率会被立刻弹回发射机。幸运的是，贴片内部本身就是半个驻波：沿着长度方向往正中间走，电压按 <Formula tex="\cos(\pi x_0 / L)" /> 下降，输入电阻则按 <Formula tex="\cos^2(\pi x_0 / L)" /> 从 321 Ω 连续降到正中心的 0 Ω——<strong>50 Ω 匹配点天然就藏在贴片里面！</strong>而四种经典馈电方式里的<strong>口径耦合馈电（Aperture-Coupled）</strong>更是妙手：直接在金属地板上切开一道缝隙（7.1 节的磁流单缝！），隔板非接触激励上层微带贴片，让显性缝隙与微带贴片在馈电端再度合流。
           </p>
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D3}
-            onCheckpointPass={() => handlePassDeriv('D3')}
+            spec={CH07_DERIVATIONS.D5}
+            onCheckpointPass={() => handlePassDeriv('D5')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -1036,8 +1405,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </p>
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D5}
-            onCheckpointPass={() => handlePassDeriv('D5')}
+            spec={CH07_DERIVATIONS.D6}
+            onCheckpointPass={() => handlePassDeriv('D6')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -1056,17 +1425,17 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
 
           <MicroCheckGroup
-            section="7.3"
-            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.3')}
+            section="7.4"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.4')}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
         </section>
 
-        {/* ================= 7.4 三大工程难题突破 ================= */}
-        <section className="sec" id="sec-7.4">
+        {/* ================= 7.5 三大工程难题突破 ================= */}
+        <section className="sec" id="sec-7.5">
           <div className="eyebrow">
-            <span className="n">7.4</span>
+            <span className="n">7.5</span>
             <span className="ln" data-l="tradeoff">
               突破主线 · 宽带化 × 圆极化 × 小型化
             </span>
@@ -1090,12 +1459,12 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           {/* Act 2: Circular Polarization */}
           <h3 style={{ marginTop: 32 }}>第二幕 · 圆极化：微扰简并模与轴比带宽瓶颈</h3>
           <p className="prose">
-            GNSS 卫星定位（1575.42 MHz RHCP）与卫星通信都要求圆极化，以消除电离层法拉第旋转和终端姿态变化带来的极化失配。利用 7.2 节发现的方形贴片简并模（<Formula tex="\mathrm{TM}_{10}" /> 与 <Formula tex="\mathrm{TM}_{01}" />），只要把一对角切掉约 <Formula tex="1/(2Q)" /> 的面积，两个正交模频率错开 <Formula tex="\Delta = 1/Q" />，在中心频率上就会恰好等幅且相差 <Formula tex="90^\circ" />！
+            GNSS 卫星定位（1575.42 MHz RHCP）与卫星通信都要求圆极化，以消除电离层法拉第旋转和终端姿态变化带来的极化失配。利用 7.3 节发现的方形贴片简并模（<Formula tex="\mathrm{TM}_{10}" /> 与 <Formula tex="\mathrm{TM}_{01}" />），只要把一对角切掉约 <Formula tex="1/(2Q)" /> 的面积，两个正交模频率错开 <Formula tex="\Delta = 1/Q" />，在中心频率上就会恰好等幅且相差 <Formula tex="90^\circ" />！
           </p>
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D6}
-            onCheckpointPass={() => handlePassDeriv('D6')}
+            spec={CH07_DERIVATIONS.D7}
+            onCheckpointPass={() => handlePassDeriv('D7')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -1197,8 +1566,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           <TradeoffTable title="贴片小型化四种工程路线对比" rows={MINI_TRADEOFF_ROWS} />
 
           <DerivationTheater
-            spec={CH07_DERIVATIONS.D7}
-            onCheckpointPass={() => handlePassDeriv('D7')}
+            spec={CH07_DERIVATIONS.D8}
+            onCheckpointPass={() => handlePassDeriv('D8')}
             onSyncSandbox={handleSyncSandbox}
           />
 
@@ -1214,25 +1583,25 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
 
           <MicroCheckGroup
-            section="7.4"
-            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.4')}
+            section="7.5"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.5')}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
         </section>
 
-        {/* ================= 7.5 终端与前沿平面天线 ================= */}
-        <section className="sec" id="sec-7.5">
+        {/* ================= 7.6 终端与前沿平面天线 ================= */}
+        <section className="sec" id="sec-7.6">
           <div className="eyebrow">
-            <span className="n">7.5</span>
+            <span className="n">7.6</span>
             <span className="ln" data-l="tradeoff">
               突破主线 · 终端与毫米波 / 超表面前沿
             </span>
             <span>约 6 分钟 · LO6</span>
           </div>
-          <h2>终端与前沿平面天线：PIFA/IFA、净空区、AiP 与超表面</h2>
+          <h2>现代落地全景：手机边框断缝 IFA/PIFA、AiP 与超表面</h2>
           <p className="prose">
-            把 7.4 节的短路壁收窄成一根短路脚，就得到了统治手机二十年的<strong>平面倒 F 天线（PIFA）</strong>；而在当代全面屏旗舰手机中，工程师干脆将 CNC 金属中框本身切分出多段纳米注塑断缝，配合多点馈电弹片与接地短路臂构成<strong>多频金属边框倒 F 天线（IFA）</strong>，在极窄净空内兼顾 5G Sub-6 GHz 多频覆盖与 <span className="num">4×4</span> MIMO 解耦。若把频率再拉高十倍到 28 / 39 / 60 GHz，贴片缩到只有 3 毫米大小，则直接封装在射频芯片外壳上（<strong>AiP 封装天线</strong>）；再把大量亚波长单元铺成可编程相位墙，就诞生了改写传统反射定律的<strong>电磁超表面（Metasurface）</strong>。在下方三合一前沿仿真实验里逐一调试：
+            绕回全章起点——当显性金属缝隙（7.1 节）与平面微带贴片（7.2–7.5 节）汇入真实消费终端与前沿系统，二者更是水乳交融：把 7.5 节的短路壁收窄成一根短路脚，就得到了统治手机二十年的<strong>平面倒 F 天线（PIFA）</strong>；而在当代全面屏旗舰手机中，工程师干脆在 CNC 金属中框上直接切开多道纳米注塑<strong>断缝</strong>，配合多点馈电弹片与接地短路臂构成<strong>多频金属边框倒 F / 缝隙复合天线（IFA）</strong>，在极窄净空内兼顾 5G Sub-6 GHz 多频覆盖与 <span className="num">4×4</span> MIMO 解耦。若把频率再拉高十倍到 28 / 39 / 60 GHz，贴片缩到只有 3 毫米大小，则直接封装在射频芯片外壳上（<strong>AiP 封装天线</strong>）；再把大量亚波长单元铺成可编程相位墙，就诞生了改写传统反射定律的<strong>电磁超表面（Metasurface）</strong>。在下方三合一前沿仿真实验里逐一调试：
           </p>
 
           <AntennaShowcasePlate antennaId="pifa-terminal" />
@@ -1254,8 +1623,8 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
           </div>
 
           <MicroCheckGroup
-            section="7.5"
-            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.5')}
+            section="7.6"
+            checks={CH07_MICRO_CHECKS.filter((c) => c.section === '7.6')}
             completedIds={completedMap}
             onComplete={handleCompleteCheck}
           />
@@ -1376,7 +1745,7 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--c-ink)' }}>
-                  em-kernel/patch 实时计算引擎与第 7 章四条铁律核验
+                  缝隙天线和微带天线物理计算引擎与第 7 章核心铁律核验
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--c-ink3)', fontFamily: 'var(--f-mono)' }}>
                   c₀ = {C0.toExponential(6)} m/s · 纯 TypeScript 双精度确定性电磁计算引擎
@@ -1411,6 +1780,11 @@ export function Chapter07({ theme, onToggleTheme, onSelectChapter }: Chapter07Pr
                 <div>{s7.aipBandGhz} GHz · {s7.aipN}×{s7.aipN} ({s7AipSnap.apertureSideMm.toFixed(1)} mm)</div>
                 <div>D_max = {s7AipSnap.apertureLimitDbi.toFixed(2)} dBi</div>
                 <div>扫描 {s7.aipScanDeg}° 变化 = {s7AipSnap.scanLossDb.toFixed(2)} dB</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 6, background: 'var(--c-sunk)', fontSize: 12, fontFamily: 'var(--f-mono)' }}>
+                <div style={{ color: 'var(--c-ink3)', marginBottom: 4 }}>S8 WR-90 波导纵缝阵快照</div>
+                <div>λ_g = {(s8SlotSnap?.lambdaGMm ?? 0).toFixed(2)} mm · f_c = {(s8SlotSnap?.cutoffFreqGhz ?? 0).toFixed(2)} GHz</div>
+                <div>N = {s8.nSlots} 缝 · 频扫 θ_s = {(s8SlotSnap?.squintDeg ?? 0) >= 0 ? '+' : ''}{(s8SlotSnap?.squintDeg ?? 0).toFixed(2)}°</div>
               </div>
             </div>
           </div>

@@ -92,9 +92,11 @@ test('Chapter 7 knowledge graph keeps c.metasurface in Lane 3 (tradeoff) for bal
     if (pn.band !== 'lane') continue;
     counts[pn.node.lane] = (counts[pn.node.lane] ?? 0) + 1;
   }
-  assert.equal(counts.radiate, 7);
+  assert.equal(counts.radiate, 8);
   assert.equal(counts.tune, 6);
   assert.equal(counts.tradeoff, 6);
+  assert.equal(layout.nodeMap['c.slot']?.band, 'lane');
+  assert.equal(layout.nodeMap['c.slot']?.node.lane, 'radiate');
   assert.equal(layout.nodeMap['c.metasurface']?.band, 'lane');
   assert.equal(layout.nodeMap['c.metasurface']?.node.lane, 'tradeoff');
 });

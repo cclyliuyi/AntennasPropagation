@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Database, RotateCcw, Eye } from 'lucide-react';
 import {
   dryWet,
@@ -144,9 +144,11 @@ export function S1RefractionDuct({
 
   const xMaxKm = zoom200m ? 120 : 200;
   const hCeilForTrace = zoom200m ? 400 : 1400;
+  const deferredKnots = useDeferredValue(knots);
+  const deferredTxHeightM = useDeferredValue(txHeightM);
   const rayFan = useMemo(
-    () => traceRayFan(knots, txHeightM, 0.5, 21, xMaxKm, hCeilForTrace),
-    [knots, txHeightM, xMaxKm, hCeilForTrace],
+    () => traceRayFan(deferredKnots, deferredTxHeightM, 0.5, 21, xMaxKm, hCeilForTrace),
+    [deferredKnots, deferredTxHeightM, xMaxKm, hCeilForTrace],
   );
   const rays = rayFan.rays;
 

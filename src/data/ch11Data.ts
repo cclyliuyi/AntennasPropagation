@@ -80,7 +80,7 @@ export const CH11_DERIVATIONS: Record<'D1' | 'D2' | 'D3' | 'D4' | 'D5' | 'D6', D
       {
         id: 's2',
         depth: 'core',
-        tex: 'n_{\\text{气}}\\propto e^{-z},\\qquad I=I_\\infty\\exp\\!\\big(-\\sec\\chi\\;e^{-z}\\big),\\qquad z=\\frac{h-h_m}{\\T{geom}{H}}',
+        tex: 'n_{\\text{气}}\\propto e^{-z},\\qquad I=I_\\infty\\exp\\!\\big(-\\sec\\chi\\;e^{-z}\\big),\\qquad z=\\frac{h-h_m}{\\T{H_sc}{H}}',
         narration:
           '气体密度随高度指数下降，标高 H 是它降到 1/e 的距离。辐射沿斜路径穿过大气被吸收，太阳越斜（天顶角 χ 越大），路越长，吸收越多。',
       },
